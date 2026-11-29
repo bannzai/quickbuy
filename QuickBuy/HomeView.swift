@@ -58,14 +58,11 @@ struct HomeView: View {
         var id: String { "\(shopDomain) \(product.id)" }
     }
 
-    /// 検索窓・案内・検索語・商品の並び。
+    /// 検索窓・検索語・商品の並び。アプリの使い方を説明する案内は置かない (issue #101)。
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    if searchText.isEmpty && shownQuery == homeFeaturedSearchQuery {
-                        guideBanner
-                    }
                     suggestedQueries
                     results
                 }
@@ -118,21 +115,6 @@ struct HomeView: View {
                 self.addingProduct = nil
             }
         }
-    }
-
-    /// アプリの使い方を 2 行で伝える案内。
-    private var guideBanner: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("いつもの商品を探さずに買い直す")
-                .font(.headline)
-            Text("お気に入りに入れるとホーム画面のウィジェットから買い直せます")
-                .font(.footnote)
-                .foregroundStyle(.white.opacity(0.85))
-        }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(quickBuyAccentColor, in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// 買い直す物の検索語の並び。押すとその語で検索する。
