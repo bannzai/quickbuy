@@ -92,6 +92,13 @@
         userDefaults.removeObject(forKey: notificationPermissionExplanationPresentedKey)
     }
 
+    /// オンボーディングを終えた記録を消す (オンボーディングをもう一度出して確かめるために使う)。記録が無い時は何も変わらない。
+    ///
+    /// 出すかはアプリの画面ができた時に記録を読んで決めるため、次にアプリを起動した時に出る。
+    func resetOnboardingCompleted(userDefaults: UserDefaults) {
+        userDefaults.removeObject(forKey: onboardingCompletedKey)
+    }
+
     /// 追加の画面の見本に使う商品ページの URL。店のドメインは実在しない `.example` (RFC 2606 の予約済みのドメイン)。
     let sampleProductPageURLText = "https://mori-coffee.example/products/coffee-beans"
 
@@ -323,6 +330,17 @@
                         }
                     } header: {
                         Text("通知の許可の説明")
+                    }
+                    Section {
+                        Button("オンボーディングを終えた記録を消す") {
+                            finish {
+                                resetOnboardingCompleted(userDefaults: .standard)
+                            }
+                        }
+                    } header: {
+                        Text("オンボーディング")
+                    } footer: {
+                        Text("次にアプリを起動した時に出ます")
                     }
                 }
                 .navigationTitle("開発者メニュー")

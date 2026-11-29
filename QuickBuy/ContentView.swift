@@ -12,6 +12,8 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// 前面に来た時のリマインドの予約の復元 (日数の数え直しを保存に書く) を終えた時刻。まだ終えていない時は nil。
     @State private var remindersRestoredAt: Date?
+    /// オンボーディングを出している間は true。この端末で終えた記録が無い時だけ、開いた時に出す。
+    @State private var isOnboardingPresented = !isOnboardingCompleted(userDefaults: .standard)
 
     /// トップページとお気に入りの一覧のタブ、または保存先を開けないことの表示。
     var body: some View {
@@ -30,6 +32,11 @@ struct ContentView: View {
                     .tag(AppTab.favorites)
             }
             .tint(quickBuyAccentColor)
+            .fullScreenCover(isPresented: $isOnboardingPresented) {
+                OnboardingView(userDefaults: .standard) {
+                    isOnboardingPresented = false
+                }
+            }
             .onOpenURL { openedURL in
                 if let openedTab = appTab(openedURL: openedURL) {
                     selectedTab = openedTab
