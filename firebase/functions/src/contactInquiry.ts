@@ -57,6 +57,7 @@ export function contactInquiryMessage(inquiry: ContactInquiry, contactInquiryID:
     `[種別] ${inquiryTypeLabels[inquiry.inquiryType]}`,
     `[返信先] ${escapedSlackText(inquiry.emailAddress)}`,
     `[UserID] ${escapedSlackText(inquiry.userID)}`,
+    // アプリが Info.plist からバージョンを読めなかった時はキーが無い。運営者が「空」と取り違えないよう、読めなかったことを文字で出す
     `[AppVersion] ${inquiry.appVersion === undefined ? "不明" : escapedSlackText(inquiry.appVersion)}`,
     // コンソールの URL はパスの `/` を `~2F` にした形 (Firebase のコンソールで文書を開いた時のアドレスバーの形)
     `[Firestore] https://console.firebase.google.com/project/${projectID}/firestore/databases/-default-/data/~2FcontactInquiries~2F${encodeURIComponent(contactInquiryID)}`,
@@ -80,6 +81,23 @@ export function contactInquiryChannel(test: boolean): string {
 
 /** Slack の chat.postMessage で本文を 1 件投稿し、応答の `ok` と `error` を返す関数。テストでは送らずに受け取った引数を記録するものに差し替える */
 export type PostSlackMessage = (channel: string, text: string) => Promise<{ ok: boolean; error?: string }>;
+
+/**
+ * chat.postMessage の HTTP の応答から、投稿できたかを返す。
+ * HTTP の失敗と、Slack が HTTP 200 で返す `ok: false` (https://docs.slack.dev/reference/methods/chat.postMessage の Errors) の両方を失敗にする。
+ * @param httpOK HTTP の状態が 2xx か
+ * @param httpStatus HTTP の状態の番号
+ * @param body 応答の本文を JSON として読んだ値 (読めなかった時は undefined)
+ * @return 投稿できたかと、失敗の時のエラーの名前
+ */
+export function slackPostResult(httpOK: boolean, httpStatus: number, body: unknown): { ok: boolean; error?: string } {
+  const slackBody = typeof body === "object" && body !== null ? (body as { ok?: unknown; error?: unknown }) : {};
+  if (httpOK && slackBody.ok === true) {
+    return { ok: true };
+  }
+  // Slack が error を返さない失敗 (HTTP の失敗で本文が JSON でない時) は、ログで見分けられるよう HTTP の状態の番号を名前にする
+  return { ok: false, error: typeof slackBody.error === "string" ? slackBody.error : `http_${httpStatus}` };
+}
 
 /** 問い合わせの文書 1 件を通知した結果。`skipped` は形の合わない文書で、Slack に送らなかった */
 export type ContactInquiryNotificationResult = { kind: "notified"; test: boolean } | { kind: "skipped"; issues: { path: PropertyKey[]; code: string }[] };
@@ -109,6 +127,7 @@ export async function notifyContactInquiryDocument(
     contactInquiryMessage(result.data, contactInquiryID, projectID)
   );
   if (!response.ok) {
+    // error は slackPostResult が失敗の時に必ず入れる。差し替えた投稿の関数が入れなかった時だけ、名前が無いことを示す unknown にする
     throw new Error(`Slack chat.postMessage failed (${response.error ?? "unknown"}) for contact inquiry ${contactInquiryID}`);
   }
   return { kind: "notified", test: result.data.test };

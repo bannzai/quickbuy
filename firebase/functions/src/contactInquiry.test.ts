@@ -8,6 +8,7 @@ import {
   contactInquiryMessage,
   escapedSlackText,
   notifyContactInquiryDocument,
+  slackPostResult,
 } from "./contactInquiry";
 
 /** iOS の `sendContactInquiry` が書くのと同じキーの文書の中身 (送った時刻を含む) */
@@ -167,5 +168,23 @@ describe("notifyContactInquiryDocument", () => {
   it("Slack が失敗を返した時は、Slack のエラーの名前を付けて throw する", async () => {
     const { post } = recordingPost({ ok: false, error: "not_in_channel" });
     await assert.rejects(notifyContactInquiryDocument(documentData, "inquiry-1", "p", post), /not_in_channel.*inquiry-1/);
+  });
+});
+
+describe("slackPostResult", () => {
+  it("HTTP 200 で ok: true なら投稿できた", () => {
+    assert.deepEqual(slackPostResult(true, 200, { ok: true, ts: "1" }), { ok: true });
+  });
+
+  it("HTTP 200 でも ok: false なら、Slack のエラーの名前で失敗にする", () => {
+    assert.deepEqual(slackPostResult(true, 200, { ok: false, error: "channel_not_found" }), { ok: false, error: "channel_not_found" });
+  });
+
+  it("本文が JSON でない時は、HTTP の状態の番号で失敗にする", () => {
+    assert.deepEqual(slackPostResult(true, 200, undefined), { ok: false, error: "http_200" });
+  });
+
+  it("HTTP 500 は本文に ok: true があっても失敗にする", () => {
+    assert.deepEqual(slackPostResult(false, 500, { ok: true }), { ok: false, error: "http_500" });
   });
 });

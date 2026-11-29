@@ -1,7 +1,7 @@
 import { logger } from "firebase-functions";
 import { defineSecret, projectID } from "firebase-functions/params";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
-import { notifyContactInquiryDocument } from "./contactInquiry";
+import { notifyContactInquiryDocument, slackPostResult } from "./contactInquiry";
 
 /** slack-notification-setup skill の通知 bot の bot token (chat:write)。Secret Manager から起動時に読む。bannzai/Focus の通知と同じ bot */
 const slackBotToken = defineSecret("SLACK_BOT_TOKEN");
@@ -29,10 +29,7 @@ export const notifyContactInquiry = onDocumentCreated(
           headers: { "Content-Type": "application/json; charset=utf-8", authorization: `Bearer ${slackBotToken.value()}` },
           body: JSON.stringify({ channel, text }),
         });
-        // HTTP の失敗と、Slack が 200 で返す ok: false (https://docs.slack.dev/reference/methods/chat.postMessage の Errors) の両方を失敗にする
-        const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-        // Slack が error を返さない失敗 (HTTP の失敗で本文が JSON でない時) は、ログで見分けられるよう HTTP の状態の番号を名前にする
-        return { ok: response.ok && body.ok === true, error: body.error ?? `http_${response.status}` };
+        return slackPostResult(response.ok, response.status, await response.json().catch(() => undefined));
       }
     );
     // 文書の中身はメールアドレスと内容を含むため、ログには文書の ID と結果 (形の誤りの場所) だけを残す

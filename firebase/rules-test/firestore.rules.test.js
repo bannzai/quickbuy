@@ -145,6 +145,14 @@ describe("contactInquiries の作成", () => {
     );
   });
 
+  it("content が文字列でない文書は作れない", async () => {
+    await assertFails(addDoc(collection(aliceFirestore(), "contactInquiries"), contactInquiry("alice", { content: 15 })));
+  });
+
+  it("emailAddress が文字列でない文書は作れない", async () => {
+    await assertFails(addDoc(collection(aliceFirestore(), "contactInquiries"), contactInquiry("alice", { emailAddress: ["user@example.com"] })));
+  });
+
   it("appVersion が文字列でない文書は作れない", async () => {
     await assertFails(addDoc(collection(aliceFirestore(), "contactInquiries"), contactInquiry("alice", { appVersion: 15 })));
   });
