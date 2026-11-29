@@ -120,7 +120,9 @@ struct ContactInquiryTests {
     @MainActor @Test func 完了が先なら後の時間切れを無視する() async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let completion = ContactInquirySendCompletion(continuation: continuation)
+            #expect(!completion.isFinished)
             completion.finish(result: .success(()))
+            #expect(completion.isFinished)
             completion.finish(result: .failure(ContactInquirySendTimeoutError()))
         }
     }

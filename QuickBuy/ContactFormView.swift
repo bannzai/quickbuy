@@ -23,41 +23,63 @@ func contactInquiryUserID() async throws -> String {
     return try await Auth.auth().signInAnonymously().user.uid
 }
 
-/// フォームの入力を問い合わせとして Firestore に 1 件書く。書き込みがサーバーに届くまで待ち、届かなければ throw する。
+/// フォームの入力を問い合わせとして Firestore に 1 件書く。匿名のサインインと書き込みがサーバーに届くまでを `contactInquirySendTimeout` の間だけ待ち、
+/// 届かなければ `ContactInquirySendTimeoutError` を、サインインか書き込みが失敗すればその error を throw する。
 ///
 /// 送った人の uid は `contactInquiryUserID()` で得る (セキュリティルールが送った人の uid を求めるため)。
+/// Firestore は通信が切れている間の書き込みを端末に保留し、届くまで完了を返さないため、時間切れで待ちを打ち切る
+/// (打ち切っても保留した書き込みは消えず、通信が戻った時に届く。届いた問い合わせが 2 件になることは、利用者が送り直した時に限られる)。
+/// サインインが時間切れの後に終わった時は、書き込みを始めない。
 /// 冪等でない: 呼ぶたびに文書が 1 つ増える。送信のボタンを押した回数だけ問い合わせを残すのが仕様のため。
 @MainActor
 func sendContactInquiry(inquiryType: ContactInquiryType, content: String, emailAddress: String) async throws {
-    var documentData = try Firestore.Encoder().encode(
-        ContactInquiry(
-            inquiryType: inquiryType,
-            content: trimmedContactFormText(text: content),
-            emailAddress: trimmedContactFormText(text: emailAddress),
-            userID: try await contactInquiryUserID(),
-            appVersion: appVersionText(infoDictionary: Bundle.main.infoDictionary),
-            test: isDebugBuildForContactInquiry
-        )
-    )
-    documentData["createdDateTime"] = FieldValue.serverTimestamp()
-    try await addContactInquiryDocument(documentData: documentData, timeout: contactInquirySendTimeout)
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        let completion = ContactInquirySendCompletion(continuation: continuation)
+        Task { @MainActor in
+            do {
+                let userID = try await contactInquiryUserID()
+                guard !completion.isFinished else {
+                    return
+                }
+                var documentData = try Firestore.Encoder().encode(
+                    ContactInquiry(
+                        inquiryType: inquiryType,
+                        content: trimmedContactFormText(text: content),
+                        emailAddress: trimmedContactFormText(text: emailAddress),
+                        userID: userID,
+                        appVersion: appVersionText(infoDictionary: Bundle.main.infoDictionary),
+                        test: isDebugBuildForContactInquiry
+                    )
+                )
+                documentData["createdDateTime"] = FieldValue.serverTimestamp()
+                _ = try await Firestore.firestore().collection(contactInquiriesCollectionPath).addDocument(data: documentData)
+                completion.finish(result: .success(()))
+            } catch {
+                completion.finish(result: .failure(error))
+            }
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: contactInquirySendTimeout)
+            completion.finish(result: .failure(ContactInquirySendTimeoutError()))
+        }
+    }
 }
 
-/// 問い合わせの書き込みがサーバーに届くまで待つ上限。
+/// 問い合わせの匿名のサインインと書き込みがサーバーに届くまで待つ上限。
 ///
 /// 15 秒は agent の決めた値。文書 1 件の書き込みは普段 1 秒かからず、遅い回線でも届く長さで、届かない時に利用者を長く待たせない。
 let contactInquirySendTimeout: Duration = .seconds(15)
 
-/// 送信の書き込みが `contactInquirySendTimeout` の間にサーバーに届かなかったことを表すエラー。
+/// 送信のサインインと書き込みが `contactInquirySendTimeout` の間に終わらなかったことを表すエラー。
 struct ContactInquirySendTimeoutError: Error {}
 
-/// `addContactInquiryDocument(documentData:timeout:)` の待ちを、書き込みの完了と時間切れのうち先に来た方で 1 回だけ終える。
+/// `sendContactInquiry(inquiryType:content:emailAddress:)` の待ちを、書き込みの完了と時間切れのうち先に来た方で 1 回だけ終える。
 ///
-/// 書き込みの完了の処理と時間切れの処理の両方から呼ばれるため、2 回目以降を無視する印を持つ (クラスにしたのは、2 つの処理で同じ印を共有するため)。
+/// 書き込みの処理と時間切れの処理の両方から呼ばれるため、2 回目以降を無視する印を持つ (クラスにしたのは、2 つの処理で同じ印を共有するため)。
 @MainActor
 final class ContactInquirySendCompletion {
-    /// 待ちを終えたら true。
-    private var isFinished = false
+    /// 待ちを終えたら true。書き込みの処理は、サインインの後にこれを見て、時間切れの後なら書き込みを始めない。
+    private(set) var isFinished = false
     /// 待っている呼び出し元。
     private let continuation: CheckedContinuation<Void, Error>
 
@@ -73,26 +95,6 @@ final class ContactInquirySendCompletion {
         }
         isFinished = true
         continuation.resume(with: result)
-    }
-}
-
-/// `contactInquiries` に文書を 1 つ足し、サーバーに届くまで待つ。`timeout` の間に届かなければ `ContactInquirySendTimeoutError` を throw する。
-///
-/// Firestore は通信が切れている間の書き込みを端末に保留し、届くまで完了を返さないため、時間切れで待ちを打ち切る
-/// (打ち切っても保留した書き込みは消えず、通信が戻った時に届く。届いた問い合わせが 2 件になることは、利用者が送り直した時に限られる)。
-@MainActor
-func addContactInquiryDocument(documentData: [String: Any], timeout: Duration) async throws {
-    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-        let completion = ContactInquirySendCompletion(continuation: continuation)
-        Firestore.firestore().collection(contactInquiriesCollectionPath).addDocument(data: documentData) { error in
-            Task { @MainActor in
-                completion.finish(result: error.map { .failure($0) } ?? .success(()))
-            }
-        }
-        Task { @MainActor in
-            try? await Task.sleep(for: timeout)
-            completion.finish(result: .failure(ContactInquirySendTimeoutError()))
-        }
     }
 }
 
