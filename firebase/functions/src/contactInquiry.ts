@@ -23,7 +23,7 @@ export const ContactInquirySchema = z.object({
 /** Slack に通知する問い合わせ 1 件 */
 export type ContactInquiry = z.infer<typeof ContactInquirySchema>;
 
-/** 種別ごとの、通知に出す日本語の名前。アプリのフォームの選択肢の名前 (`ContactInquiryType.title`) と同じ */
+/** 種別ごとの、通知に出す日本語の名前。アプリのフォームの選択肢の日本語の名前 (`contactInquiryTypeTitle(inquiryType:locale:)`) と同じ */
 const inquiryTypeLabels: Record<ContactInquiry["inquiryType"], string> = {
   bug: "バグ・不具合",
   feedback: "ご意見・ご要望",

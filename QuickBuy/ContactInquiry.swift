@@ -13,14 +13,14 @@ enum ContactInquiryType: String, CaseIterable, Codable, Identifiable {
 
     /// `ForEach` で並べる時の識別子。
     var id: Self { self }
+}
 
-    /// フォームの種別の選択肢に出す名前。
-    var title: LocalizedStringResource {
-        switch self {
-        case .bug: "バグ・不具合"
-        case .feedback: "ご意見・ご要望"
-        case .other: "その他"
-        }
+/// フォームの種別の選択肢に出す種別の名前を `locale` の言語で返す。画面に渡す `locale` は `appTextLocale`。
+func contactInquiryTypeTitle(inquiryType: ContactInquiryType, locale: Locale) -> String {
+    switch inquiryType {
+    case .bug: String(localized: LocalizedStringResource("バグ・不具合", locale: locale))
+    case .feedback: String(localized: LocalizedStringResource("ご意見・ご要望", locale: locale))
+    case .other: String(localized: LocalizedStringResource("その他", locale: locale))
     }
 }
 

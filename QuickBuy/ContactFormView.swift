@@ -68,7 +68,7 @@ struct ContactFormView: View {
             Section {
                 Picker("種別", selection: $inquiryType) {
                     ForEach(ContactInquiryType.allCases) { inquiryType in
-                        Text(inquiryType.title).tag(inquiryType)
+                        Text(contactInquiryTypeTitle(inquiryType: inquiryType, locale: appTextLocale)).tag(inquiryType)
                     }
                 }
             }

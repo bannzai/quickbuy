@@ -252,11 +252,8 @@ struct LocalizationTests {
     /// お問い合わせのフォームの種別の名前は英語になる。
     @Test func 問い合わせの種別の名前は英語() {
         #expect(
-            ContactInquiryType.allCases.map { inquiryType in
-                var title = inquiryType.title
-                title.locale = englishLocale
-                return String(localized: title)
-            } == ["Bugs and issues", "Feedback & suggestions", "Other"]
+            ContactInquiryType.allCases.map { contactInquiryTypeTitle(inquiryType: $0, locale: englishLocale) }
+                == ["Bugs and issues", "Feedback & suggestions", "Other"]
         )
     }
 
