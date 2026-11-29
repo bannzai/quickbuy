@@ -25,7 +25,7 @@ struct ContentView: View {
                         Label("ホーム", systemImage: "magnifyingglass")
                     }
                     .tag(AppTab.home)
-                FavoritesListView(favoritesFileURL: favoritesFileURL, remindersRestoredAt: remindersRestoredAt)
+                FavoritesListView(favoritesFileURL: favoritesFileURL, remindersRestoredAt: remindersRestoredAt, isOnboardingPresented: isOnboardingPresented)
                     .tabItem {
                         Label("お気に入り", systemImage: "star")
                     }
@@ -75,6 +75,8 @@ struct FavoritesListView: View {
     let favoritesFileURL: URL
     /// `ContentView` が前面に来た時のリマインドの予約の復元を終えた時刻。変わった時に、数え直した「次の知らせは N 日後」を読み直す。
     let remindersRestoredAt: Date?
+    /// `ContentView` がオンボーディングを出している間は true。出している間は通知の許可の説明の画面を出さず、閉じた時に出す。
+    let isOnboardingPresented: Bool
 
     /// 店の購入画面を開く処理 (既定のブラウザで開く)。
     @Environment(\.openURL) private var openURL
@@ -154,6 +156,12 @@ struct FavoritesListView: View {
         // 復元はタブの外の別の task で行い、上の読み直しより後に保存に書くことがあるため、終えた時にもう一度読み直す。
         .onChange(of: remindersRestoredAt) {
             reload()
+        }
+        // ウィジェットや通知のタップでオンボーディングの下でこのタブが開いた時は説明の画面を出さずにおき、オンボーディングを閉じた時に出す。
+        .onChange(of: isOnboardingPresented) {
+            Task {
+                await presentNotificationPermissionExplanationIfNeeded()
+            }
         }
         .sheet(item: $editingFavorite, onDismiss: reload) { favorite in
             EditFavoriteView(favorite: favorite, favoritesFileURL: favoritesFileURL) {
@@ -359,13 +367,13 @@ struct FavoritesListView: View {
 
     /// 通知の許可の説明の画面を出す条件 (`shouldPresentNotificationPermissionExplanation`) を満たしていれば出す。
     ///
-    /// 追加・編集・設定の画面が出ている間は出さない (同時には表示されず、出したつもりのまま表示されないため)。次にこの関数が呼ばれた時に出す。
+    /// 追加・編集・設定の画面とオンボーディングが出ている間は出さない (同時には表示されず、出したつもりのまま表示されないため)。次にこの関数が呼ばれた時に出す。
     private func presentNotificationPermissionExplanationIfNeeded() async {
         guard shouldPresentNotificationPermissionExplanation(
             favoriteCount: favorites.count,
             authorizationStatus: await UNUserNotificationCenter.current().notificationSettings().authorizationStatus,
             isExplanationPresented: isNotificationPermissionExplanationPresented(userDefaults: .standard),
-            isAnotherScreenPresented: editingFavorite != nil || isAddingFavorite || isSettingsPresented
+            isAnotherScreenPresented: editingFavorite != nil || isAddingFavorite || isSettingsPresented || isOnboardingPresented
         ) else {
             return
         }
