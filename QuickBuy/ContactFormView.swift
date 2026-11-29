@@ -55,7 +55,7 @@ struct ContactInquirySendTimeoutError: Error {}
 ///
 /// 書き込みの完了の処理と時間切れの処理の両方から呼ばれるため、2 回目以降を無視する印を持つ (クラスにしたのは、2 つの処理で同じ印を共有するため)。
 @MainActor
-private final class ContactInquirySendCompletion {
+final class ContactInquirySendCompletion {
     /// 待ちを終えたら true。
     private var isFinished = false
     /// 待っている呼び出し元。

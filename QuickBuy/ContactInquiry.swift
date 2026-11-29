@@ -46,7 +46,7 @@ struct ContactInquiry: Codable, Equatable {
 
 /// 問い合わせの内容の文字数 (Unicode のスカラー値の数) の上限。`firebase/firestore.rules` の `content.size()` の上限と同じ値にする。
 ///
-/// 10,000 は agent の決めた値。不具合の説明を長く書いても収まり、内容をそのまま載せる Slack の投稿の文字数の上限 (40,000。https://docs.slack.dev/reference/methods/chat.postMessage の `text` の説明) を、ほかの行を足しても超えない
+/// 10,000 は agent の決めた値。不具合の説明を長く書いても収まる長さ。通知の本文は、記号の置き換えで長くなった時に Functions が Slack の投稿の上限 (40,000 文字。https://docs.slack.dev/reference/methods/chat.postMessage ) に収まるよう切る (`firebase/functions/src/contactInquiry.ts` の `slackContentMaxLength`)
 let contactInquiryContentMaxLength = 10_000
 
 /// 返信先のメールアドレスの文字数の上限。`firebase/firestore.rules` の `emailAddress.size()` の上限と同じ値にする。

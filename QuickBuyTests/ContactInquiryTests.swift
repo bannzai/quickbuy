@@ -113,4 +113,31 @@ struct ContactInquiryTests {
         #expect(try repositoryFileText(relativePath: "firebase/firestore.rules").contains("match /contactInquiries/{contactInquiryID}"))
         #expect(try repositoryFileText(relativePath: "firebase/functions/src/notifyContactInquiry.ts").contains("document: \"contactInquiries/{contactInquiryID}\""))
     }
+
+    // MARK: - 送信の待ちの終え方
+
+    /// 書き込みの完了が先に来た時は成功で終わり、後から来た時間切れは無視される。
+    @MainActor @Test func 完了が先なら後の時間切れを無視する() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let completion = ContactInquirySendCompletion(continuation: continuation)
+            completion.finish(result: .success(()))
+            completion.finish(result: .failure(ContactInquirySendTimeoutError()))
+        }
+    }
+
+    /// 時間切れが先に来た時は時間切れのエラーで終わり、後から来た書き込みの完了は無視される。
+    @MainActor @Test func 時間切れが先なら時間切れのエラーで終わる() async {
+        await #expect(throws: ContactInquirySendTimeoutError.self) {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                let completion = ContactInquirySendCompletion(continuation: continuation)
+                completion.finish(result: .failure(ContactInquirySendTimeoutError()))
+                completion.finish(result: .success(()))
+            }
+        }
+    }
+
+    /// 送信の待ちの上限は 15 秒 (ADR 0004 の「送信の待ち」)。
+    @Test func 送信の待ちの上限は15秒() {
+        #expect(contactInquirySendTimeout == .seconds(15))
+    }
 }

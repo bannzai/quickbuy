@@ -7,6 +7,8 @@ import {
   contactInquiryChannel,
   contactInquiryMessage,
   escapedSlackText,
+  slackContentMaxLength,
+  slackContentText,
   notifyContactInquiryDocument,
   slackPostResult,
 } from "./contactInquiry";
@@ -202,5 +204,32 @@ describe("slackPostResult", () => {
 
   it("HTTP 500 は本文に ok: true があっても失敗にする", () => {
     assert.deepEqual(slackPostResult(false, 500, { ok: true }), { ok: false, error: "http_500" });
+  });
+});
+
+describe("Slack の本文の長さ", () => {
+  it("内容が上限 10,000 文字のすべてを置き換える記号でも、本文は Slack の上限 40,000 文字に収まる", () => {
+    const message = contactInquiryMessage(
+      { inquiryType: "bug", content: "<".repeat(10000), emailAddress: `${"a".repeat(242)}@example.com`, userID: "u".repeat(128), appVersion: "<".repeat(64), test: false },
+      "i".repeat(20),
+      "quickbuy-app-prod"
+    );
+    assert.ok(Array.from(message).length <= 40000, `本文の長さ ${Array.from(message).length}`);
+    assert.match(message, /全文は下の Firestore の文書にある/);
+  });
+
+  it("上限ちょうどの内容は切らない", () => {
+    const content = "あ".repeat(slackContentMaxLength);
+    assert.equal(slackContentText(content), content);
+  });
+
+  it("上限を 1 文字超える内容は上限までにして、続きがあることを書き足す", () => {
+    const text = slackContentText("あ".repeat(slackContentMaxLength + 1));
+    assert.ok(text.startsWith("あ".repeat(slackContentMaxLength) + "\n…"));
+    assert.ok(!text.startsWith("あ".repeat(slackContentMaxLength + 1)));
+  });
+
+  it("サロゲートペアの文字を途中で切らない", () => {
+    assert.ok(slackContentText("😀".repeat(slackContentMaxLength + 1)).startsWith("😀".repeat(slackContentMaxLength) + "\n"));
   });
 });

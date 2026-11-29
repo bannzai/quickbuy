@@ -43,6 +43,28 @@ export function escapedSlackText(text: string): string {
 }
 
 /**
+ * Slack の投稿の本文に載せる、問い合わせの内容の文字数の上限 (エスケープした後の数)。
+ * Slack の text の上限 40,000 文字 (https://docs.slack.dev/reference/methods/chat.postMessage ) から、ほかの行 (返信先 254 文字・UserID・
+ * バージョン 64 文字・コンソールの URL のエスケープ後) に 5,000 文字を残した値。内容の上限 10,000 文字は、`&` `<` `>` を 5 文字に置き換えると
+ * 最大 50,000 文字になるため、ここで切る
+ */
+export const slackContentMaxLength = 35_000;
+
+/**
+ * エスケープした内容を、Slack の本文に載せられる長さにして返す。上限を超える時は先頭から上限までにし、続きが Firestore にあることを書き足す。
+ * 文字はコードポイントで数え、サロゲートペアの途中で切らない。
+ * @param escapedContent `escapedSlackText` を通した内容
+ * @return 本文に載せる内容
+ */
+export function slackContentText(escapedContent: string): string {
+  const characters = Array.from(escapedContent);
+  if (characters.length <= slackContentMaxLength) {
+    return escapedContent;
+  }
+  return `${characters.slice(0, slackContentMaxLength).join("")}\n…(長いため途中まで。全文は下の Firestore の文書にある)`;
+}
+
+/**
  * 問い合わせ 1 件を Slack に投稿する本文にして返す。文書の値は `escapedSlackText` を通して載せる。
  * 本文はメールアドレスと内容を含むため、ログに出さない。
  * @param inquiry 問い合わせの文書の中身
@@ -63,7 +85,7 @@ export function contactInquiryMessage(inquiry: ContactInquiry, contactInquiryID:
     `[Firestore] https://console.firebase.google.com/project/${projectID}/firestore/databases/-default-/data/~2FcontactInquiries~2F${encodeURIComponent(contactInquiryID)}`,
     "",
     "━━━━━━━━━━━━━━━━━━━━",
-    escapedSlackText(inquiry.content),
+    slackContentText(escapedSlackText(inquiry.content)),
     "━━━━━━━━━━━━━━━━━━━━",
   ].join("\n");
 }

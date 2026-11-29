@@ -40,7 +40,7 @@ beforeEach(async () => {
  * @return {object} addDoc に渡す文書の中身
  */
 function contactInquiry(userID, overrides = {}) {
-  const data = {
+  const contactInquiryData = {
     inquiryType: "bug",
     content: "カートインを押しても購入画面が開かない",
     emailAddress: "user@example.com",
@@ -50,12 +50,12 @@ function contactInquiry(userID, overrides = {}) {
     createdDateTime: serverTimestamp(),
     ...overrides,
   };
-  for (const [key, value] of Object.entries(data)) {
+  for (const [key, value] of Object.entries(contactInquiryData)) {
     if (value === undefined) {
-      delete data[key];
+      delete contactInquiryData[key];
     }
   }
-  return data;
+  return contactInquiryData;
 }
 
 /**
