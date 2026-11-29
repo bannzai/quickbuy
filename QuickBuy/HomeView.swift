@@ -4,6 +4,7 @@ import SwiftUI
 ///
 /// 日用品・食品のうち、同じ物を定期的に買い直す物として agent が選んだ語 (issue #34。documents/DIRECTION.md「決めたこと」)。
 /// 端末の言語の語で出し、その語で検索する (英語の各語でも Catalog が 20 件を返すことを 2026-11-19 に確かめた。issue #54)。
+/// 「緑茶」から後の 10 語は issue #102 で足した。2026-11-29 に、アプリと同じ要求で日本語と英語の各語を検索し、英語の「Cat food」は 16 件、ほかは 20 件が返った。
 func homeSuggestedSearchQueries(locale: Locale) -> [String] {
     [
         String(localized: LocalizedStringResource("コーヒー豆", locale: locale)),
@@ -12,7 +13,34 @@ func homeSuggestedSearchQueries(locale: Locale) -> [String] {
         String(localized: LocalizedStringResource("洗濯洗剤", locale: locale)),
         String(localized: LocalizedStringResource("プロテイン", locale: locale)),
         String(localized: LocalizedStringResource("ドッグフード", locale: locale)),
+        String(localized: LocalizedStringResource("緑茶", locale: locale)),
+        String(localized: LocalizedStringResource("ミネラルウォーター", locale: locale)),
+        String(localized: LocalizedStringResource("米", locale: locale)),
+        String(localized: LocalizedStringResource("サプリメント", locale: locale)),
+        String(localized: LocalizedStringResource("ボディソープ", locale: locale)),
+        String(localized: LocalizedStringResource("歯磨き粉", locale: locale)),
+        String(localized: LocalizedStringResource("柔軟剤", locale: locale)),
+        String(localized: LocalizedStringResource("食器用洗剤", locale: locale)),
+        String(localized: LocalizedStringResource("トイレットペーパー", locale: locale)),
+        String(localized: LocalizedStringResource("キャットフード", locale: locale)),
     ]
+}
+
+/// 利用者が検索窓に入れて検索した語を、検索語の並びに残す数の上限。
+///
+/// 決まった語 (`homeSuggestedSearchQueries(locale:)` の 16 語) が、検索した語に押されて並びの奥へ行きすぎないよう、決まった語より少ない 10 にした (agent の判断。実測していない。issue #102)。
+let homeSearchedQueriesLimit = 10
+
+/// 検索窓に入れて検索した語 `query` (前後の空白を除いたもの) を、検索した語の並び `searchedQueries` (新しい順) の先頭に入れた並びを返す。
+///
+/// 同じ語 (文字が完全に同じもの) が既にあれば、2 つにせず先頭へ移す。`homeSearchedQueriesLimit` 個を超えた分は古い方から除く。
+func insertingHomeSearchedQuery(query: String, searchedQueries: [String]) -> [String] {
+    Array(([query] + searchedQueries.filter { $0 != query }).prefix(homeSearchedQueriesLimit))
+}
+
+/// トップページに並べる検索語を返す。検索した語 `searchedQueries` (新しい順) を先に、決まった語 `suggestedQueries` のうち検索した語と同じでないものを後に並べる。
+func homeSearchTagQueries(searchedQueries: [String], suggestedQueries: [String]) -> [String] {
+    searchedQueries + suggestedQueries.filter { !searchedQueries.contains($0) }
 }
 
 /// トップページを開いた時に、検索の前に結果を並べておく決まった検索語。
@@ -32,6 +60,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// 検索窓の文字列。
     @State private var searchText = ""
+    /// 検索窓に入れて検索した語 (新しい順)。端末には保存せず、アプリを終えると消える (プライバシーポリシーの「本サービスは検索した語を端末に保存しません」。issue #102)。
+    @State private var searchedQueries: [String] = []
     /// 並べている商品の検索語。
     @State private var shownQuery = homeFeaturedSearchQuery
     /// 並べている商品と、取得した時刻。まだ取得していない時と取得できなかった時は nil。
@@ -75,6 +105,10 @@ struct HomeView: View {
             .navigationTitle("Quick Buy")
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "商品を検索")
             .onSubmit(of: .search) {
+                // 検索語の並びの語を押した時・取り直し・「もう一度検索する」では並びを入れ替えないため、検索窓から検索した時だけ足す。
+                if let trimmedQuery = shopifyCatalogSearchQuery(text: searchText) {
+                    searchedQueries = insertingHomeSearchedQuery(query: trimmedQuery, searchedQueries: searchedQueries)
+                }
                 search(query: searchText)
             }
             .navigationDestination(isPresented: Binding(get: { detailProduct != nil }, set: { if !$0 { detailProduct = nil } })) {
@@ -135,14 +169,14 @@ struct HomeView: View {
         .background(quickBuyAccentColor, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    /// 買い直す物の検索語の並び。押すとその語で検索する。
+    /// 検索した語と買い直す物の検索語の並び。押すとその語で検索する。
     private var suggestedQueries: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("買い直す物から探す")
                 .font(.headline)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(homeSuggestedSearchQueries(locale: appTextLocale), id: \.self) { query in
+                    ForEach(homeSearchTagQueries(searchedQueries: searchedQueries, suggestedQueries: homeSuggestedSearchQueries(locale: appTextLocale)), id: \.self) { query in
                         Button(query) {
                             searchText = query
                             search(query: query)

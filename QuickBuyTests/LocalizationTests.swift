@@ -124,9 +124,27 @@ struct LocalizationTests {
     }
 
     /// ホームの検索語の候補は、英語では英語の語、日本語では今の語になる。先頭の語が最初に検索する語になる。
+    /// 英語の語は、2026-11-29 に Catalog で検索して結果が返ることを確かめた語 (issue #102)。
     @Test func 検索語の候補は言語ごとの語() {
-        #expect(homeSuggestedSearchQueries(locale: englishLocale) == ["Coffee beans", "Black tea", "Shampoo", "Laundry detergent", "Protein", "Dog food"])
-        #expect(homeSuggestedSearchQueries(locale: Locale(identifier: "ja")) == ["コーヒー豆", "紅茶", "シャンプー", "洗濯洗剤", "プロテイン", "ドッグフード"])
+        #expect(homeSuggestedSearchQueries(locale: englishLocale) == [
+            "Coffee beans", "Black tea", "Shampoo", "Laundry detergent", "Protein", "Dog food",
+            "Green tea", "Mineral water", "Rice", "Supplements", "Body wash", "Toothpaste", "Fabric softener", "Dish soap", "Toilet paper", "Cat food",
+        ])
+        #expect(homeSuggestedSearchQueries(locale: Locale(identifier: "ja")) == [
+            "コーヒー豆", "紅茶", "シャンプー", "洗濯洗剤", "プロテイン", "ドッグフード",
+            "緑茶", "ミネラルウォーター", "米", "サプリメント", "ボディソープ", "歯磨き粉", "柔軟剤", "食器用洗剤", "トイレットペーパー", "キャットフード",
+        ])
+    }
+
+    /// issue #102 で足した 10 語は、足した 7 つの言語でもその言語の訳で引ける (訳が無いと日本語の語がそのまま出る)。
+    @Test(arguments: ["es", "fr", "de", "pt-BR", "ko", "zh-Hans", "zh-Hant"])
+    func 足した検索語の候補は七つの言語の訳(localeIdentifier: String) {
+        let japaneseQueries = homeSuggestedSearchQueries(locale: Locale(identifier: "ja"))
+        let queries = homeSuggestedSearchQueries(locale: Locale(identifier: localeIdentifier))
+        #expect(queries.count == japaneseQueries.count)
+        for (query, japaneseQuery) in zip(queries, japaneseQueries).dropFirst(6) {
+            #expect(query != japaneseQuery, "\(localeIdentifier) \(japaneseQuery)")
+        }
     }
 
     /// 文言の言語は、bundle が選んだ言語の並びの先頭にする。並びが空の時だけ渡した代わりの locale にする。
