@@ -99,16 +99,24 @@ export function slackPostResult(httpOK: boolean, httpStatus: number, body: unkno
   return { ok: false, error: typeof slackBody.error === "string" ? slackBody.error : `http_${httpStatus}` };
 }
 
-/** 問い合わせの文書 1 件を通知した結果。`skipped` は形の合わない文書で、Slack に送らなかった */
-export type ContactInquiryNotificationResult = { kind: "notified"; test: boolean } | { kind: "skipped"; issues: { path: PropertyKey[]; code: string }[] };
+/**
+ * 問い合わせの文書 1 件を通知した結果。
+ * `skipped` は形の合わない文書、`duplicate` は同じ文書の作成のイベントが前に通知を済ませていた (Firestore は 1 つのイベントを複数回届けることがある) ことを表し、どちらも Slack に送らなかった
+ */
+export type ContactInquiryNotificationResult =
+  | { kind: "notified"; test: boolean }
+  | { kind: "skipped"; issues: { path: PropertyKey[]; code: string }[] }
+  | { kind: "duplicate" };
 
 /**
  * 作られた問い合わせの文書 1 件を Slack に通知する。
- * 形の合わない文書 (文書が無い時を含む) は送らずに `skipped` を返す。Slack が失敗 (`ok` が false) を返した時は throw する。
- * 冪等でない: 呼ぶたびに Slack に 1 件投稿する (Functions はこれを文書の作成のイベント 1 回につき 1 回だけ呼び、再試行しない)。
+ * 形の合わない文書 (文書が無い時を含む) は送らずに `skipped` を返す。投稿の前に `claimNotification` で文書に通知の印を付け、
+ * 既に印があれば送らずに `duplicate` を返す (Firestore は同じ作成のイベントを複数回届けることがある。https://firebase.google.com/docs/functions/firestore-events#limitations )。
+ * 印を付けてから投稿するため、投稿に失敗した文書は通知されないまま残る (同じ通知を 2 回送らない方を選んだ)。Slack が失敗 (`ok` が false) を返した時は throw する。
  * @param documentData 文書の中身 (Firestore のイベントの `data()`)
  * @param contactInquiryID 文書の ID
  * @param projectID 文書のある Firebase のプロジェクトの ID
+ * @param claimNotification 文書に通知の印を付け、付けられたら true、既に付いていたら false を返す関数
  * @param postSlackMessage 本文を送る関数
  * @return 通知した結果
  */
@@ -116,11 +124,15 @@ export async function notifyContactInquiryDocument(
   documentData: unknown,
   contactInquiryID: string,
   projectID: string,
+  claimNotification: () => Promise<boolean>,
   postSlackMessage: PostSlackMessage
 ): Promise<ContactInquiryNotificationResult> {
   const result = ContactInquirySchema.safeParse(documentData);
   if (!result.success) {
     return { kind: "skipped", issues: result.error.issues.map((issue) => ({ path: issue.path, code: issue.code })) };
+  }
+  if (!(await claimNotification())) {
+    return { kind: "duplicate" };
   }
   const response = await postSlackMessage(
     contactInquiryChannel(result.data.test),

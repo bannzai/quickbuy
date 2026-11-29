@@ -40,7 +40,60 @@ func sendContactInquiry(inquiryType: ContactInquiryType, content: String, emailA
         )
     )
     documentData["createdDateTime"] = FieldValue.serverTimestamp()
-    _ = try await Firestore.firestore().collection(contactInquiriesCollectionPath).addDocument(data: documentData)
+    try await addContactInquiryDocument(documentData: documentData, timeout: contactInquirySendTimeout)
+}
+
+/// 問い合わせの書き込みがサーバーに届くまで待つ上限。
+///
+/// 15 秒は agent の決めた値。文書 1 件の書き込みは普段 1 秒かからず、遅い回線でも届く長さで、届かない時に利用者を長く待たせない。
+let contactInquirySendTimeout: Duration = .seconds(15)
+
+/// 送信の書き込みが `contactInquirySendTimeout` の間にサーバーに届かなかったことを表すエラー。
+struct ContactInquirySendTimeoutError: Error {}
+
+/// `addContactInquiryDocument(documentData:timeout:)` の待ちを、書き込みの完了と時間切れのうち先に来た方で 1 回だけ終える。
+///
+/// 書き込みの完了の処理と時間切れの処理の両方から呼ばれるため、2 回目以降を無視する印を持つ (クラスにしたのは、2 つの処理で同じ印を共有するため)。
+@MainActor
+private final class ContactInquirySendCompletion {
+    /// 待ちを終えたら true。
+    private var isFinished = false
+    /// 待っている呼び出し元。
+    private let continuation: CheckedContinuation<Void, Error>
+
+    /// 待っている呼び出し元を受け取る。
+    init(continuation: CheckedContinuation<Void, Error>) {
+        self.continuation = continuation
+    }
+
+    /// まだ終えていなければ、`result` で待ちを終える。終えた後の呼び出しは何もしない。
+    func finish(result: Result<Void, Error>) {
+        guard !isFinished else {
+            return
+        }
+        isFinished = true
+        continuation.resume(with: result)
+    }
+}
+
+/// `contactInquiries` に文書を 1 つ足し、サーバーに届くまで待つ。`timeout` の間に届かなければ `ContactInquirySendTimeoutError` を throw する。
+///
+/// Firestore は通信が切れている間の書き込みを端末に保留し、届くまで完了を返さないため、時間切れで待ちを打ち切る
+/// (打ち切っても保留した書き込みは消えず、通信が戻った時に届く。届いた問い合わせが 2 件になることは、利用者が送り直した時に限られる)。
+@MainActor
+func addContactInquiryDocument(documentData: [String: Any], timeout: Duration) async throws {
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        let completion = ContactInquirySendCompletion(continuation: continuation)
+        Firestore.firestore().collection(contactInquiriesCollectionPath).addDocument(data: documentData) { error in
+            Task { @MainActor in
+                completion.finish(result: error.map { .failure($0) } ?? .success(()))
+            }
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: timeout)
+            completion.finish(result: .failure(ContactInquirySendTimeoutError()))
+        }
+    }
 }
 
 /// 設定の画面から開くお問い合わせのフォーム。種別・内容・返信先のメールアドレスを入れて運営者に送る。

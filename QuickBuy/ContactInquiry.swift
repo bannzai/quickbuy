@@ -27,6 +27,7 @@ func contactInquiryTypeTitle(inquiryType: ContactInquiryType, locale: Locale) ->
 /// 設定の画面のお問い合わせのフォームから運営者に送る 1 件の問い合わせ。Firestore の `contactInquiries/{自動の ID}` の文書のうち、送った時刻を除く中身。
 ///
 /// 送った時刻 `createdDateTime` は、書き込む時にサーバーの時刻で足す (`sendContactInquiry(inquiryType:content:emailAddress:)`)。
+/// 文書には後から Functions が通知の印 `notifiedDateTime` を書く (アプリは読まない)。
 /// 文書を受け取る側は、作成だけを許すセキュリティルール (`firebase/firestore.rules`) と、Slack に通知する Functions (`firebase/functions/src/contactInquiry.ts`)。
 struct ContactInquiry: Codable, Equatable {
     /// 問い合わせの種別。

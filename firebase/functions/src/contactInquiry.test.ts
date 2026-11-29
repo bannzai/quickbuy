@@ -136,9 +136,25 @@ describe("notifyContactInquiryDocument", () => {
     };
   }
 
+  /** 通知の印をまだ付けていない文書として、印を付けられたと答える */
+  const claimed = async () => true;
+
+  it("同じ文書の通知の印が既にある時は投稿しない (同じイベントが 2 回届いた時)", async () => {
+    const { post, calls } = recordingPost({ ok: true });
+    assert.deepEqual(await notifyContactInquiryDocument(documentData, "inquiry-1", "p", async () => false, post), { kind: "duplicate" });
+    assert.equal(calls.length, 0);
+  });
+
+  it("形の合わない文書は、通知の印を付けずに終える", async () => {
+    const { post } = recordingPost({ ok: true });
+    let claimCount = 0;
+    await notifyContactInquiryDocument({ ...documentData, test: "yes" }, "inquiry-1", "p", async () => { claimCount += 1; return true; }, post);
+    assert.equal(claimCount, 0);
+  });
+
   it("アプリが書く文書を本番のチャンネルに 1 件投稿する", async () => {
     const { post, calls } = recordingPost({ ok: true });
-    assert.deepEqual(await notifyContactInquiryDocument(documentData, "inquiry-1", "quickbuy-app-prod", post), { kind: "notified", test: false });
+    assert.deepEqual(await notifyContactInquiryDocument(documentData, "inquiry-1", "quickbuy-app-prod", claimed, post), { kind: "notified", test: false });
     assert.equal(calls.length, 1);
     assert.equal(calls[0].channel, "#quickbuy-notification");
     assert.equal(calls[0].text, contactInquiryMessage(ContactInquirySchema.parse(documentData), "inquiry-1", "quickbuy-app-prod"));
@@ -146,13 +162,13 @@ describe("notifyContactInquiryDocument", () => {
 
   it("DEBUG ビルドからの文書はテスト用のチャンネルに投稿する", async () => {
     const { post, calls } = recordingPost({ ok: true });
-    assert.deepEqual(await notifyContactInquiryDocument({ ...documentData, test: true }, "inquiry-1", "p", post), { kind: "notified", test: true });
+    assert.deepEqual(await notifyContactInquiryDocument({ ...documentData, test: true }, "inquiry-1", "p", claimed, post), { kind: "notified", test: true });
     assert.equal(calls[0].channel, "#test-notification");
   });
 
   it("形の合わない文書は投稿せず、誤りの場所だけを返す (値は返さない)", async () => {
     const { post, calls } = recordingPost({ ok: true });
-    const result = await notifyContactInquiryDocument({ ...documentData, inquiryType: "bugs" }, "inquiry-1", "p", post);
+    const result = await notifyContactInquiryDocument({ ...documentData, inquiryType: "bugs" }, "inquiry-1", "p", claimed, post);
     assert.equal(calls.length, 0);
     assert.equal(result.kind, "skipped");
     assert.deepEqual(result.kind === "skipped" ? result.issues.map((issue) => issue.path) : [], [["inquiryType"]]);
@@ -161,13 +177,13 @@ describe("notifyContactInquiryDocument", () => {
 
   it("文書が無い時は投稿しない", async () => {
     const { post, calls } = recordingPost({ ok: true });
-    assert.equal((await notifyContactInquiryDocument(undefined, "inquiry-1", "p", post)).kind, "skipped");
+    assert.equal((await notifyContactInquiryDocument(undefined, "inquiry-1", "p", claimed, post)).kind, "skipped");
     assert.equal(calls.length, 0);
   });
 
   it("Slack が失敗を返した時は、Slack のエラーの名前を付けて throw する", async () => {
     const { post } = recordingPost({ ok: false, error: "not_in_channel" });
-    await assert.rejects(notifyContactInquiryDocument(documentData, "inquiry-1", "p", post), /not_in_channel.*inquiry-1/);
+    await assert.rejects(notifyContactInquiryDocument(documentData, "inquiry-1", "p", claimed, post), /not_in_channel.*inquiry-1/);
   });
 });
 
