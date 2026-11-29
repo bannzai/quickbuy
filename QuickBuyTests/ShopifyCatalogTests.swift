@@ -440,6 +440,40 @@ import Testing
         #expect(!shouldRefreshShopifyCatalogSearch(fetchedAt: nil, isSearching: false, isShowingError: true, now: fetchedAt))
     }
 
+    // MARK: - トップページの検索語の並び (issue #102)
+
+    /// 検索した語は並びの先頭に入り、前に検索した語はその後ろへ下がる。
+    @Test func 検索した語は並びの先頭に入る() {
+        #expect(insertingHomeSearchedQuery(query: "紅茶", searchedQueries: []) == ["紅茶"])
+        #expect(insertingHomeSearchedQuery(query: "味噌", searchedQueries: ["紅茶", "醤油"]) == ["味噌", "紅茶", "醤油"])
+    }
+
+    /// 既に検索した語をもう一度検索すると、2 つにせず先頭へ移す。文字が完全に同じでない語 (大文字と小文字の違い) は別の語として足す。
+    @Test func 同じ語をもう一度検索すると先頭へ移す() {
+        #expect(insertingHomeSearchedQuery(query: "醤油", searchedQueries: ["紅茶", "醤油", "味噌"]) == ["醤油", "紅茶", "味噌"])
+        #expect(insertingHomeSearchedQuery(query: "紅茶", searchedQueries: ["紅茶", "醤油"]) == ["紅茶", "醤油"])
+        #expect(insertingHomeSearchedQuery(query: "coffee beans", searchedQueries: ["Coffee beans"]) == ["coffee beans", "Coffee beans"])
+    }
+
+    /// 検索した語は 10 個まで残し、11 個目を足すと一番古い語を除く。10 個ある時に既にある語を検索しても、どの語も除かない。
+    @Test func 検索した語は10個まで残す() {
+        let nineQueries = (1 ... 9).map { "語\($0)" }
+        let tenQueries = insertingHomeSearchedQuery(query: "語10", searchedQueries: nineQueries)
+        #expect(tenQueries == ["語10"] + nineQueries)
+        #expect(insertingHomeSearchedQuery(query: "語11", searchedQueries: tenQueries) == ["語11", "語10"] + (1 ... 8).map { "語\($0)" })
+        #expect(insertingHomeSearchedQuery(query: "語5", searchedQueries: tenQueries) == ["語5", "語10", "語1", "語2", "語3", "語4", "語6", "語7", "語8", "語9"])
+    }
+
+    /// 並べる検索語は、検索した語 (新しい順) の後に決まった語を並べる。決まった語と同じ語を検索した時は、決まった語の側から除いて 1 つだけにする。
+    @Test func 並べる検索語は検索した語の後に決まった語() {
+        let suggestedQueries = ["コーヒー豆", "紅茶", "シャンプー"]
+        #expect(homeSearchTagQueries(searchedQueries: [], suggestedQueries: suggestedQueries) == ["コーヒー豆", "紅茶", "シャンプー"])
+        #expect(homeSearchTagQueries(searchedQueries: ["味噌", "醤油"], suggestedQueries: suggestedQueries) == ["味噌", "醤油", "コーヒー豆", "紅茶", "シャンプー"])
+        #expect(homeSearchTagQueries(searchedQueries: ["紅茶", "味噌"], suggestedQueries: suggestedQueries) == ["紅茶", "味噌", "コーヒー豆", "シャンプー"])
+        // 決まった語に似ているが同じでない語 (「紅茶 」の前後の空白は検索窓で除くため、ここでは別の語の「紅茶葉」) は、決まった語を除かない。
+        #expect(homeSearchTagQueries(searchedQueries: ["紅茶葉"], suggestedQueries: suggestedQueries) == ["紅茶葉", "コーヒー豆", "紅茶", "シャンプー"])
+    }
+
     // MARK: - 検索からの追加の画面の個数とボタン
 
     /// 検索からの追加の画面を開いた時の保存済みの並び: 利用者が名前を変えてリマインドを付けたこの店の「粉」が 4 個、別の店の商品 (この店の「豆」と同じ商品バリアントの ID) が 9 個、別の店の「洗剤」。
