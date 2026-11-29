@@ -54,7 +54,7 @@ let contactInquiryContentMaxLength = 10_000
 let contactInquiryEmailAddressMaxLength = 254
 
 /// フォームの入力の前後の空白と改行を除いた値を返す。送る値と、送信できるかの判定の両方で使う。
-func trimmedContactFormText(_ text: String) -> String {
+func trimmedContactFormText(text: String) -> String {
     text.trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
@@ -63,8 +63,8 @@ func trimmedContactFormText(_ text: String) -> String {
 /// 前後の空白と改行を除いた内容とメールアドレスが空でなく、上限の文字数以内で、メールアドレスが `@` を 1 つだけ含みその前後に文字がある時に true。
 /// メールアドレスが実在するか・受け取れるかは確かめない (確かめる手段がアプリに無いため。フォームの説明文で、返信を受け取れるアドレスを入れるよう頼む)。
 func isContactFormSubmittable(content: String, emailAddress: String) -> Bool {
-    let content = trimmedContactFormText(content)
-    let emailAddress = trimmedContactFormText(emailAddress)
+    let content = trimmedContactFormText(text: content)
+    let emailAddress = trimmedContactFormText(text: emailAddress)
     guard !content.isEmpty, content.unicodeScalars.count <= contactInquiryContentMaxLength,
           emailAddress.unicodeScalars.count <= contactInquiryEmailAddressMaxLength
     else {

@@ -52,15 +52,15 @@ struct ContactInquiryTests {
 
     /// 内容は上限の文字数ちょうどまで送信でき、1 文字超えると送信できない。日本語の文字も 1 文字と数える。
     @Test func 内容は上限の文字数まで送信できる() {
-        #expect(isContactFormSubmittable(content: String(repeating: "あ", count: 10_000), emailAddress: "user@example.com"))
-        #expect(!isContactFormSubmittable(content: String(repeating: "あ", count: 10_001), emailAddress: "user@example.com"))
+        #expect(isContactFormSubmittable(content: String(repeating: "あ", count: contactInquiryContentMaxLength), emailAddress: "user@example.com"))
+        #expect(!isContactFormSubmittable(content: String(repeating: "あ", count: contactInquiryContentMaxLength + 1), emailAddress: "user@example.com"))
     }
 
     /// メールアドレスは上限の文字数ちょうどまで送信でき、1 文字超えると送信できない。
     @Test func メールアドレスは上限の文字数まで送信できる() {
         let domain = "@example.com"
-        #expect(isContactFormSubmittable(content: "開かない", emailAddress: String(repeating: "a", count: 254 - domain.count) + domain))
-        #expect(!isContactFormSubmittable(content: "開かない", emailAddress: String(repeating: "a", count: 255 - domain.count) + domain))
+        #expect(isContactFormSubmittable(content: "開かない", emailAddress: String(repeating: "a", count: contactInquiryEmailAddressMaxLength - domain.count) + domain))
+        #expect(!isContactFormSubmittable(content: "開かない", emailAddress: String(repeating: "a", count: contactInquiryEmailAddressMaxLength + 1 - domain.count) + domain))
     }
 
     /// アプリの上限は、セキュリティルールが拒む上限と同じ値にする (片方だけ変えると、アプリで送れるのにルールが拒む)。

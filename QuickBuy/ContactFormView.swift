@@ -32,8 +32,8 @@ func sendContactInquiry(inquiryType: ContactInquiryType, content: String, emailA
     var documentData = try Firestore.Encoder().encode(
         ContactInquiry(
             inquiryType: inquiryType,
-            content: trimmedContactFormText(content),
-            emailAddress: trimmedContactFormText(emailAddress),
+            content: trimmedContactFormText(text: content),
+            emailAddress: trimmedContactFormText(text: emailAddress),
             userID: try await contactInquiryUserID(),
             appVersion: appVersionText(infoDictionary: Bundle.main.infoDictionary),
             test: isDebugBuildForContactInquiry
@@ -74,6 +74,7 @@ struct ContactFormView: View {
             }
             Section {
                 TextEditor(text: $content)
+                    // 本文の行の高さで 7 行ほど。不具合の手順を数行書いても入力欄の中で読み返せる高さとして agent が決めた
                     .frame(minHeight: 160)
                     .accessibilityLabel(Text("内容"))
             } header: {
