@@ -20,7 +20,8 @@ service cloud.firestore {
         && request.resource.data.emailAddress is string
         && request.resource.data.emailAddress.size() > 0
         && request.resource.data.emailAddress.size() <= 254
-        && (!('appVersion' in request.resource.data) || request.resource.data.appVersion is string)
+        // appVersion はアプリが `1.0.0 (15)` の形で書く。64 文字は版とビルド番号が桁を増やしても収まる長さとして agent が決めた上限で、通知の本文が長くなりすぎないようにする
+        && (!('appVersion' in request.resource.data) || (request.resource.data.appVersion is string && request.resource.data.appVersion.size() <= 64))
         && request.resource.data.test is bool
         && request.resource.data.createdDateTime == request.time;
     }

@@ -31,38 +31,85 @@ const inquiryTypeLabels: Record<ContactInquiry["inquiryType"], string> = {
 };
 
 /**
- * 問い合わせ 1 件を Slack に投稿する本文にして返す。
+ * 利用者が入れた文字列を、Slack の投稿の本文にそのまま文字として出す形にして返す。
+ * Slack は本文の `<` と `>` の間を、メンション (`<!channel>`) とリンク (`<URL|表示の文字>`) として読むため、
+ * `&`・`<`・`>` を `&amp;`・`&lt;`・`&gt;` にする (https://docs.slack.dev/messaging/formatting-message-text#escaping)。
+ * 文書はセキュリティルールを満たせばアプリを通さずにも作れるため、どの値も利用者が自由に入れたものとして扱う。
+ * @param text 文書の値
+ * @return Slack の書式として読まれない形の値
+ */
+export function escapedSlackText(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * 問い合わせ 1 件を Slack に投稿する本文にして返す。文書の値は `escapedSlackText` を通して載せる。
  * 本文はメールアドレスと内容を含むため、ログに出さない。
  * @param inquiry 問い合わせの文書の中身
  * @param contactInquiryID 文書の ID。Firebase のコンソールで文書を開く URL に使う
  * @param projectID 文書のある Firebase のプロジェクトの ID
- * @return Slack の投稿の本文 (Incoming Webhook の `text`)
+ * @return Slack の投稿の本文 (chat.postMessage の `text`)
  */
 export function contactInquiryMessage(inquiry: ContactInquiry, contactInquiryID: string, projectID: string): string {
   return [
     "📬 新しいお問い合わせ",
     "",
     `[種別] ${inquiryTypeLabels[inquiry.inquiryType]}`,
-    `[返信先] ${inquiry.emailAddress}`,
-    `[UserID] ${inquiry.userID}`,
-    `[AppVersion] ${inquiry.appVersion ?? "不明"}`,
+    `[返信先] ${escapedSlackText(inquiry.emailAddress)}`,
+    `[UserID] ${escapedSlackText(inquiry.userID)}`,
+    `[AppVersion] ${inquiry.appVersion === undefined ? "不明" : escapedSlackText(inquiry.appVersion)}`,
     // コンソールの URL はパスの `/` を `~2F` にした形 (Firebase のコンソールで文書を開いた時のアドレスバーの形)
-    `[Firestore] https://console.firebase.google.com/project/${projectID}/firestore/databases/-default-/data/~2FcontactInquiries~2F${contactInquiryID}`,
+    `[Firestore] https://console.firebase.google.com/project/${projectID}/firestore/databases/-default-/data/~2FcontactInquiries~2F${encodeURIComponent(contactInquiryID)}`,
     "",
     "━━━━━━━━━━━━━━━━━━━━",
-    inquiry.content,
+    escapedSlackText(inquiry.content),
     "━━━━━━━━━━━━━━━━━━━━",
   ].join("\n");
 }
 
 /**
- * 通知を送る Incoming Webhook の URL を選ぶ。
+ * 通知を投稿する Slack のチャンネルを選ぶ。
  * DEBUG ビルドからの問い合わせ (`test` が true) はテスト用のチャンネル `#test-notification`、それ以外は `#quickbuy-notification` に送る
  * (決まりは bannzai/castle の `home/.claude/documents/rules/slack-test-notification-channel.md`)。
  * @param test 問い合わせの `test`
- * @param webhookURLs 本番 (`production`) とテスト用 (`test`) の webhook の URL
- * @return 送り先の webhook の URL
+ * @return 投稿先のチャンネル名
  */
-export function contactInquiryWebhookURL(test: boolean, webhookURLs: { production: string; test: string }): string {
-  return test ? webhookURLs.test : webhookURLs.production;
+export function contactInquiryChannel(test: boolean): string {
+  return test ? "#test-notification" : "#quickbuy-notification";
+}
+
+/** Slack の chat.postMessage で本文を 1 件投稿し、応答の `ok` と `error` を返す関数。テストでは送らずに受け取った引数を記録するものに差し替える */
+export type PostSlackMessage = (channel: string, text: string) => Promise<{ ok: boolean; error?: string }>;
+
+/** 問い合わせの文書 1 件を通知した結果。`skipped` は形の合わない文書で、Slack に送らなかった */
+export type ContactInquiryNotificationResult = { kind: "notified"; test: boolean } | { kind: "skipped"; issues: { path: PropertyKey[]; code: string }[] };
+
+/**
+ * 作られた問い合わせの文書 1 件を Slack に通知する。
+ * 形の合わない文書 (文書が無い時を含む) は送らずに `skipped` を返す。Slack が失敗 (`ok` が false) を返した時は throw する。
+ * 冪等でない: 呼ぶたびに Slack に 1 件投稿する (Functions はこれを文書の作成のイベント 1 回につき 1 回だけ呼び、再試行しない)。
+ * @param documentData 文書の中身 (Firestore のイベントの `data()`)
+ * @param contactInquiryID 文書の ID
+ * @param projectID 文書のある Firebase のプロジェクトの ID
+ * @param postSlackMessage 本文を送る関数
+ * @return 通知した結果
+ */
+export async function notifyContactInquiryDocument(
+  documentData: unknown,
+  contactInquiryID: string,
+  projectID: string,
+  postSlackMessage: PostSlackMessage
+): Promise<ContactInquiryNotificationResult> {
+  const result = ContactInquirySchema.safeParse(documentData);
+  if (!result.success) {
+    return { kind: "skipped", issues: result.error.issues.map((issue) => ({ path: issue.path, code: issue.code })) };
+  }
+  const response = await postSlackMessage(
+    contactInquiryChannel(result.data.test),
+    contactInquiryMessage(result.data, contactInquiryID, projectID)
+  );
+  if (!response.ok) {
+    throw new Error(`Slack chat.postMessage failed (${response.error ?? "unknown"}) for contact inquiry ${contactInquiryID}`);
+  }
+  return { kind: "notified", test: result.data.test };
 }

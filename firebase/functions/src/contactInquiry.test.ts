@@ -1,6 +1,14 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { ContactInquiry, ContactInquirySchema, contactInquiryMessage, contactInquiryWebhookURL } from "./contactInquiry";
+import {
+  ContactInquiry,
+  ContactInquirySchema,
+  PostSlackMessage,
+  contactInquiryChannel,
+  contactInquiryMessage,
+  escapedSlackText,
+  notifyContactInquiryDocument,
+} from "./contactInquiry";
 
 /** iOS の `sendContactInquiry` が書くのと同じキーの文書の中身 (送った時刻を含む) */
 const documentData = {
@@ -75,15 +83,89 @@ describe("contactInquiryMessage", () => {
   });
 });
 
-describe("contactInquiryWebhookURL", () => {
-  /** 本番とテスト用の webhook の URL */
-  const webhookURLs = { production: "https://hooks.slack.com/services/production", test: "https://hooks.slack.com/services/test" };
-
+describe("contactInquiryChannel", () => {
   it("DEBUG ビルドからの問い合わせはテスト用のチャンネルに送る", () => {
-    assert.equal(contactInquiryWebhookURL(true, webhookURLs), "https://hooks.slack.com/services/test");
+    assert.equal(contactInquiryChannel(true), "#test-notification");
   });
 
   it("それ以外は本番のチャンネルに送る", () => {
-    assert.equal(contactInquiryWebhookURL(false, webhookURLs), "https://hooks.slack.com/services/production");
+    assert.equal(contactInquiryChannel(false), "#quickbuy-notification");
+  });
+});
+
+describe("escapedSlackText", () => {
+  it("& < > を Slack の書式として読まれない形にする", () => {
+    assert.equal(escapedSlackText("<!channel> & <https://example.com|コンソール>"), "&lt;!channel&gt; &amp; &lt;https://example.com|コンソール&gt;");
+  });
+
+  it("既に &amp; の形の文字列も、& を先に置き換えてそのまま文字として出す", () => {
+    assert.equal(escapedSlackText("&lt;"), "&amp;lt;");
+  });
+
+  it("書式の記号を含まない文字列はそのまま返す", () => {
+    assert.equal(escapedSlackText("カートインが開かない * _ ~ `"), "カートインが開かない * _ ~ `");
+  });
+});
+
+describe("contactInquiryMessage の、利用者が入れた値の扱い", () => {
+  it("内容・返信先・UserID・バージョンのメンションとリンクの記号を文字として出す", () => {
+    const message = contactInquiryMessage(
+      { inquiryType: "other", content: "<!channel> 見て", emailAddress: "<mailto:a@b|x>", userID: "<@U1>", appVersion: "<1.0>", test: false },
+      "inquiry-1",
+      "p"
+    );
+    assert.doesNotMatch(message, /<!channel>|<mailto:|<@U1>|<1\.0>/);
+    assert.match(message, /^&lt;!channel&gt; 見て$/m);
+    assert.match(message, /^\[返信先\] &lt;mailto:a@b\|x&gt;$/m);
+    assert.match(message, /^\[UserID\] &lt;@U1&gt;$/m);
+    assert.match(message, /^\[AppVersion\] &lt;1\.0&gt;$/m);
+  });
+});
+
+describe("notifyContactInquiryDocument", () => {
+  /** 受け取った投稿先と本文を記録し、決めた応答を返す投稿の関数を作る */
+  function recordingPost(response: { ok: boolean; error?: string }): { post: PostSlackMessage; calls: { channel: string; text: string }[] } {
+    const calls: { channel: string; text: string }[] = [];
+    return {
+      calls,
+      post: async (channel, text) => {
+        calls.push({ channel, text });
+        return response;
+      },
+    };
+  }
+
+  it("アプリが書く文書を本番のチャンネルに 1 件投稿する", async () => {
+    const { post, calls } = recordingPost({ ok: true });
+    assert.deepEqual(await notifyContactInquiryDocument(documentData, "inquiry-1", "quickbuy-app-prod", post), { kind: "notified", test: false });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].channel, "#quickbuy-notification");
+    assert.equal(calls[0].text, contactInquiryMessage(ContactInquirySchema.parse(documentData), "inquiry-1", "quickbuy-app-prod"));
+  });
+
+  it("DEBUG ビルドからの文書はテスト用のチャンネルに投稿する", async () => {
+    const { post, calls } = recordingPost({ ok: true });
+    assert.deepEqual(await notifyContactInquiryDocument({ ...documentData, test: true }, "inquiry-1", "p", post), { kind: "notified", test: true });
+    assert.equal(calls[0].channel, "#test-notification");
+  });
+
+  it("形の合わない文書は投稿せず、誤りの場所だけを返す (値は返さない)", async () => {
+    const { post, calls } = recordingPost({ ok: true });
+    const result = await notifyContactInquiryDocument({ ...documentData, inquiryType: "bugs" }, "inquiry-1", "p", post);
+    assert.equal(calls.length, 0);
+    assert.equal(result.kind, "skipped");
+    assert.deepEqual(result.kind === "skipped" ? result.issues.map((issue) => issue.path) : [], [["inquiryType"]]);
+    assert.doesNotMatch(JSON.stringify(result), /user@example\.com|カートイン/);
+  });
+
+  it("文書が無い時は投稿しない", async () => {
+    const { post, calls } = recordingPost({ ok: true });
+    assert.equal((await notifyContactInquiryDocument(undefined, "inquiry-1", "p", post)).kind, "skipped");
+    assert.equal(calls.length, 0);
+  });
+
+  it("Slack が失敗を返した時は、Slack のエラーの名前を付けて throw する", async () => {
+    const { post } = recordingPost({ ok: false, error: "not_in_channel" });
+    await assert.rejects(notifyContactInquiryDocument(documentData, "inquiry-1", "p", post), /not_in_channel.*inquiry-1/);
   });
 });

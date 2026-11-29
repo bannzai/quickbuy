@@ -149,6 +149,14 @@ describe("contactInquiries の作成", () => {
     await assertFails(addDoc(collection(aliceFirestore(), "contactInquiries"), contactInquiry("alice", { appVersion: 15 })));
   });
 
+  it("appVersion が 64 文字ちょうどの文書は作れる", async () => {
+    await assertSucceeds(addDoc(collection(aliceFirestore(), "contactInquiries"), contactInquiry("alice", { appVersion: "1".repeat(64) })));
+  });
+
+  it("appVersion が 65 文字の文書は作れない", async () => {
+    await assertFails(addDoc(collection(aliceFirestore(), "contactInquiries"), contactInquiry("alice", { appVersion: "1".repeat(65) })));
+  });
+
   it("test が真偽値でない文書は作れない", async () => {
     await assertFails(addDoc(collection(aliceFirestore(), "contactInquiries"), contactInquiry("alice", { test: "true" })));
   });
