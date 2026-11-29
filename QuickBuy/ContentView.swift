@@ -12,6 +12,8 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// 前面に来た時のリマインドの予約の復元 (日数の数え直しを保存に書く) を終えた時刻。まだ終えていない時は nil。
     @State private var remindersRestoredAt: Date?
+    /// オンボーディングを出している間は true。この端末で終えた記録が無い時だけ、開いた時に出す。
+    @State private var isOnboardingPresented = !isOnboardingCompleted(userDefaults: .standard)
 
     /// トップページとお気に入りの一覧のタブ、または保存先を開けないことの表示。
     var body: some View {
@@ -23,13 +25,18 @@ struct ContentView: View {
                         Label("ホーム", systemImage: "magnifyingglass")
                     }
                     .tag(AppTab.home)
-                FavoritesListView(favoritesFileURL: favoritesFileURL, remindersRestoredAt: remindersRestoredAt)
+                FavoritesListView(favoritesFileURL: favoritesFileURL, remindersRestoredAt: remindersRestoredAt, isOnboardingPresented: isOnboardingPresented)
                     .tabItem {
                         Label("お気に入り", systemImage: "star")
                     }
                     .tag(AppTab.favorites)
             }
             .tint(quickBuyAccentColor)
+            .fullScreenCover(isPresented: $isOnboardingPresented) {
+                OnboardingView(userDefaults: .standard) {
+                    isOnboardingPresented = false
+                }
+            }
             .onOpenURL { openedURL in
                 if let openedTab = appTab(openedURL: openedURL) {
                     selectedTab = openedTab
@@ -61,6 +68,11 @@ struct ContentView: View {
     }
 }
 
+/// お気に入りの一覧の上に、通知の許可の説明の画面と同時には表示できない画面 (編集・追加・設定の画面とオンボーディング) が出ているかを返す。
+func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bool, isSettingsPresented: Bool, isOnboardingPresented: Bool) -> Bool {
+    isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented
+}
+
 /// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」で「購入画面を開きますか？」の確認を出して、確認の「開く」で店の購入画面を開く。
 /// 追加・名前と個数の変更・並べ替え・削除・設定画面の入口を持つ。
 struct FavoritesListView: View {
@@ -68,6 +80,8 @@ struct FavoritesListView: View {
     let favoritesFileURL: URL
     /// `ContentView` が前面に来た時のリマインドの予約の復元を終えた時刻。変わった時に、数え直した「次の知らせは N 日後」を読み直す。
     let remindersRestoredAt: Date?
+    /// `ContentView` がオンボーディングを出している間は true。出している間は通知の許可の説明の画面を出さず、閉じた時に出す。
+    let isOnboardingPresented: Bool
 
     /// 店の購入画面を開く処理 (既定のブラウザで開く)。
     @Environment(\.openURL) private var openURL
@@ -147,6 +161,12 @@ struct FavoritesListView: View {
         // 復元はタブの外の別の task で行い、上の読み直しより後に保存に書くことがあるため、終えた時にもう一度読み直す。
         .onChange(of: remindersRestoredAt) {
             reload()
+        }
+        // ウィジェットや通知のタップでオンボーディングの下でこのタブが開いた時は説明の画面を出さずにおき、オンボーディングを閉じた時に出す。
+        .onChange(of: isOnboardingPresented) {
+            Task {
+                await presentNotificationPermissionExplanationIfNeeded()
+            }
         }
         .sheet(item: $editingFavorite, onDismiss: reload) { favorite in
             EditFavoriteView(favorite: favorite, favoritesFileURL: favoritesFileURL) {
@@ -352,13 +372,18 @@ struct FavoritesListView: View {
 
     /// 通知の許可の説明の画面を出す条件 (`shouldPresentNotificationPermissionExplanation`) を満たしていれば出す。
     ///
-    /// 追加・編集・設定の画面が出ている間は出さない (同時には表示されず、出したつもりのまま表示されないため)。次にこの関数が呼ばれた時に出す。
+    /// 追加・編集・設定の画面とオンボーディングが出ている間は出さない (同時には表示されず、出したつもりのまま表示されないため)。次にこの関数が呼ばれた時に出す。
     private func presentNotificationPermissionExplanationIfNeeded() async {
         guard shouldPresentNotificationPermissionExplanation(
             favoriteCount: favorites.count,
             authorizationStatus: await UNUserNotificationCenter.current().notificationSettings().authorizationStatus,
             isExplanationPresented: isNotificationPermissionExplanationPresented(userDefaults: .standard),
-            isAnotherScreenPresented: editingFavorite != nil || isAddingFavorite || isSettingsPresented
+            isAnotherScreenPresented: isScreenCoveringFavoritesList(
+                isEditingFavorite: editingFavorite != nil,
+                isAddingFavorite: isAddingFavorite,
+                isSettingsPresented: isSettingsPresented,
+                isOnboardingPresented: isOnboardingPresented
+            )
         ) else {
             return
         }
