@@ -68,6 +68,11 @@ struct ContentView: View {
     }
 }
 
+/// お気に入りの一覧の上に、通知の許可の説明の画面と同時には表示できない画面 (編集・追加・設定の画面とオンボーディング) が出ているかを返す。
+func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bool, isSettingsPresented: Bool, isOnboardingPresented: Bool) -> Bool {
+    isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented
+}
+
 /// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」で「購入画面を開きますか？」の確認を出して、確認の「開く」で店の購入画面を開く。
 /// 追加・名前と個数の変更・並べ替え・削除・設定画面の入口を持つ。
 struct FavoritesListView: View {
@@ -373,7 +378,12 @@ struct FavoritesListView: View {
             favoriteCount: favorites.count,
             authorizationStatus: await UNUserNotificationCenter.current().notificationSettings().authorizationStatus,
             isExplanationPresented: isNotificationPermissionExplanationPresented(userDefaults: .standard),
-            isAnotherScreenPresented: editingFavorite != nil || isAddingFavorite || isSettingsPresented || isOnboardingPresented
+            isAnotherScreenPresented: isScreenCoveringFavoritesList(
+                isEditingFavorite: editingFavorite != nil,
+                isAddingFavorite: isAddingFavorite,
+                isSettingsPresented: isSettingsPresented,
+                isOnboardingPresented: isOnboardingPresented
+            )
         ) else {
             return
         }
