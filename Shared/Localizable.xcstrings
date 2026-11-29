@@ -1170,58 +1170,6 @@
         }
       }
     },
-    "いつもの商品を探さずに買い直す" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaufe deine gewohnten Produkte erneut, ohne danach zu suchen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebuy your usual items without searching"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vuelve a comprar tus productos habituales sin buscarlos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rachetez vos produits habituels sans les chercher"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "늘 사는 상품, 찾지 않고 다시 구매"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compre de novo seus produtos de sempre sem procurar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不用搜索，直接回购常买的商品"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不用搜尋，直接回購常買的商品"
-          }
-        }
-      }
-    },
     "いつも買っている店か確かめてください" : {
       "localizations" : {
         "de" : {
@@ -1478,58 +1426,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每件收藏商品達到你設定的天數後，我們會提醒你"
-          }
-        }
-      }
-    },
-    "お気に入りに入れるとホーム画面のウィジェットから買い直せます" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge es zu deinen Favoriten hinzu, um es über das Widget auf dem Home-Bildschirm erneut zu kaufen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add favorites to rebuy them from your Home Screen widget"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añádelo a favoritos para volver a comprarlo desde el widget de la pantalla de inicio"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez-le aux favoris pour le racheter depuis le widget de l’écran d’accueil"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "즐겨찾기에 추가하면 홈 화면 위젯에서 다시 구매할 수 있습니다"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adicione aos favoritos para comprar de novo pelo widget da tela inicial"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入收藏后，就能通过主屏幕小组件再次购买"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入收藏後，就能透過主畫面小工具再次購買"
           }
         }
       }
