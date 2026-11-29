@@ -215,7 +215,7 @@ describe("Slack の本文の長さ", () => {
       "quickbuy-app-prod"
     );
     assert.ok(Array.from(message).length <= 40000, `本文の長さ ${Array.from(message).length}`);
-    assert.match(message, /全文は下の Firestore の文書にある/);
+    assert.match(message, /全文は上の Firestore の文書にある/);
   });
 
   it("上限ちょうどの内容は切らない", () => {
