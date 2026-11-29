@@ -33,6 +33,25 @@ struct OnboardingTests {
         }
     }
 
+    /// 記録のキーは、配布済みのアプリが書いた記録を読めるよう変えない。変えると、終えた人にもオンボーディングがもう一度出る。
+    @Test func 記録のキーが変わっていない() throws {
+        try withTemporaryUserDefaults { userDefaults in
+            userDefaults.set(true, forKey: "isOnboardingCompleted")
+            #expect(isOnboardingCompleted(userDefaults: userDefaults))
+        }
+    }
+
+    /// 開発者メニューで記録を消すと、終えていない状態に戻る (次の起動でもう一度出る)。記録が無い時に消しても変わらない。
+    @Test func 記録を消すと終えていない状態に戻る() throws {
+        try withTemporaryUserDefaults { userDefaults in
+            resetOnboardingCompleted(userDefaults: userDefaults)
+            #expect(!isOnboardingCompleted(userDefaults: userDefaults))
+            recordOnboardingCompleted(userDefaults: userDefaults)
+            resetOnboardingCompleted(userDefaults: userDefaults)
+            #expect(!isOnboardingCompleted(userDefaults: userDefaults))
+        }
+    }
+
     // MARK: - ページ
 
     /// ページは、どんなアプリか → 使い方 → 向いている商品 の順に進み、最後のページの次は無い (「はじめる」で閉じる)。
