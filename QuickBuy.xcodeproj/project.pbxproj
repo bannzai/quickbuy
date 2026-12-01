@@ -68,8 +68,10 @@
 		B70000000000000000000004 /* ReminderSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = A40000000000000000000001 /* ReminderSchedule.swift */; };
 		B70000000000000000000005 /* CartInConfirmationNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A70000000000000000000003 /* CartInConfirmationNotificationTests.swift */; };
 		B60000000000000000000001 /* NotificationPermissionExplanation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000001 /* NotificationPermissionExplanation.swift */; };
+		BD0000000000000000000001 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000001 /* Onboarding.swift */; };
 		B60000000000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000003 /* PrivacyInfo.xcprivacy */; };
 		B60000000000000000000002 /* NotificationPermissionExplanationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A60000000000000000000002 /* NotificationPermissionExplanationTests.swift */; };
+		BD0000000000000000000002 /* OnboardingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000002 /* OnboardingTests.swift */; };
 		E10000000000000000000001 /* AppAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000001 /* AppAnalytics.swift */; };
 		E10000000000000000000002 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000003 /* GoogleService-Info.plist */; };
 		E10000000000000000000003 /* AppAnalyticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* AppAnalyticsTests.swift */; };
@@ -176,8 +178,10 @@
 		A70000000000000000000002 /* CartInIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartInIntent.swift; sourceTree = "<group>"; };
 		A70000000000000000000003 /* CartInConfirmationNotificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartInConfirmationNotificationTests.swift; sourceTree = "<group>"; };
 		A60000000000000000000001 /* NotificationPermissionExplanation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionExplanation.swift; sourceTree = "<group>"; };
+		AD0000000000000000000001 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
 		A60000000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A60000000000000000000002 /* NotificationPermissionExplanationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionExplanationTests.swift; sourceTree = "<group>"; };
+		AD0000000000000000000002 /* OnboardingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingTests.swift; sourceTree = "<group>"; };
 		D10000000000000000000001 /* AppAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAnalytics.swift; sourceTree = "<group>"; };
 		D10000000000000000000002 /* Info-Debug.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-Debug.plist"; sourceTree = "<group>"; };
 		D10000000000000000000003 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
@@ -213,6 +217,7 @@
 				DB475B718CDC27643AF3FAA8 /* ContentView.swift */,
 				A20000000000000000000005 /* DeveloperMenuView.swift */,
 				A60000000000000000000001 /* NotificationPermissionExplanation.swift */,
+				AD0000000000000000000001 /* Onboarding.swift */,
 				A40000000000000000000002 /* ReminderNotifications.swift */,
 				A20000000000000000000004 /* EditFavoriteView.swift */,
 				A30000000000000000000001 /* SettingsView.swift */,
@@ -291,6 +296,7 @@
 				A50000000000000000000003 /* FavoritesWidgetTests.swift */,
 				A90000000000000000000002 /* LocalizationTests.swift */,
 				A60000000000000000000002 /* NotificationPermissionExplanationTests.swift */,
+				AD0000000000000000000002 /* OnboardingTests.swift */,
 				A40000000000000000000003 /* ReminderTests.swift */,
 				A2000000000000000000000B /* ShopifyProductPageTests.swift */,
 				A30000000000000000000002 /* SettingsTests.swift */,
@@ -560,6 +566,7 @@
 				B2000000000000000000000F /* FavoritesListTests.swift in Sources */,
 				B50000000000000000000006 /* FavoritesWidgetTests.swift in Sources */,
 				B60000000000000000000002 /* NotificationPermissionExplanationTests.swift in Sources */,
+				BD0000000000000000000002 /* OnboardingTests.swift in Sources */,
 				B40000000000000000000003 /* ReminderTests.swift in Sources */,
 				B30000000000000000000002 /* SettingsTests.swift in Sources */,
 				BD0000000000000000000003 /* ContactInquiryTests.swift in Sources */,
@@ -587,6 +594,7 @@
 				B40000000000000000000001 /* ReminderSchedule.swift in Sources */,
 				B40000000000000000000002 /* ReminderNotifications.swift in Sources */,
 				B60000000000000000000001 /* NotificationPermissionExplanation.swift in Sources */,
+				BD0000000000000000000001 /* Onboarding.swift in Sources */,
 				B20000000000000000000002 /* ShopifyProductPage.swift in Sources */,
 				B20000000000000000000004 /* AddFavoriteView.swift in Sources */,
 				B20000000000000000000006 /* EditFavoriteView.swift in Sources */,
