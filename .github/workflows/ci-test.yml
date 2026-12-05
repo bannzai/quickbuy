@@ -1,3 +1,6 @@
+# test の job は macOS の runner を 5 分以上使うため、PR の push では動かさず (job の if)、マージの前の手動起動で確かめる。
+# 次の行の印がある workflow は、auto-merge-pr.sh がマージの前に PR の head で起動して成功を確かめる
+# dispatch-before-merge: paths-ignore=\.md$
 name: CI Test (xcode)
 
 # setup-ci (bannzai/castle) が作った workflow に、Firebase の設定ファイルを secret から書き出す手順を足したため、手動管理に切り替えた。
@@ -29,6 +32,7 @@ jobs:
         run: bash scripts/test/test-resolve-ios-device.sh
 
   test:
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     # スクリーンショットのテストが 9 言語の画像を描いて文字を読むようになり、run 45964679019 で 20 分を超えて止められたため。
     # 9 言語で通った run 45980593368 は 17 分 23 秒、45997154138 は 19 分 9 秒で、20 分に近い。長い方の 19 分 9 秒に、runner の混み具合の揺れを見込んで 1.8 倍ほどの 35 分にした。

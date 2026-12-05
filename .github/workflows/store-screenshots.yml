@@ -1,3 +1,7 @@
+# この workflow は macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前の手動起動で確かめる。
+# 画像はテストのコードのほか、テストが呼ぶアプリの関数 (QuickBuy/・Shared/ の文言・開発者メニューの見本) からも作るため、それらを変えた PR で描き直してレビューで画像を見られるようにする。
+# 次の行の印がある workflow は、auto-merge-pr.sh が、印の paths に合うファイルを変えた PR のマージの前に PR の head で起動して成功を確かめる
+# dispatch-before-merge: paths=^(QuickBuyTests/AppStoreScreenshot[^/]*\.swift$|QuickBuy/|Shared/|\.github/workflows/store-screenshots\.yml$)
 name: App Store のスクリーンショット
 
 # QuickBuyTests/AppStoreScreenshotTests.swift が描いた App Store のスクリーンショットを artifact にする。
@@ -5,14 +9,6 @@ name: App Store のスクリーンショット
 # artifact の中身を fastlane/screenshots/ に置いてコミットする: gh run download <run ID> -n store-screenshots -D fastlane/screenshots
 
 on:
-  # スクリーンショットの画面か文言を変えた PR で描き直し、レビューで画像を見られるようにする。
-  # 画像はテストのコードのほか、テストが呼ぶアプリの関数 (QuickBuy/・Shared/ の文言・開発者メニューの見本) からも作るため、それらの変更でも描き直す。
-  pull_request:
-    paths:
-      - QuickBuyTests/AppStoreScreenshot*.swift
-      - QuickBuy/**
-      - Shared/**
-      - .github/workflows/store-screenshots.yml
   workflow_dispatch:
 
 concurrency:

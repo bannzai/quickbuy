@@ -17,9 +17,9 @@ Shopify の店のいつもの商品を、探さずに買い直すアプリ。
 
 ビルド・simulator・ブラウザの動作確認は、作業用の Mac (agent が動いているマシン) で実行せず、外部のマシンで行う (owner の指定。立ち上げの依頼 https://github.com/bannzai/IdeaMemo/issues/398 を受けたセッションで 2026-11-17 に決定)。本リポジトリは public のため GitHub Actions の runner (PR の CI・simtunnel・webtunnel) を使い、private / internal に変わった時は Devin (`/devin-macos-e2e` skill) を使う。
 
-- ビルド・ユニットテスト: PR の CI (`.github/workflows/ci-test.yml` の job `test`。macOS runner で `xcodebuild test`) の結果で確かめる。作業用の Mac で `xcodebuild`・`make build-ios`・`make test` を実行しない
-  - 確認は `gh pr checks <PR 番号> --watch`。失敗した check は `gh run view <run ID> --log-failed` でログを読み、warning も確認する
-  - PR の無いブランチは `gh workflow run ci-test.yml --ref <ブランチ>` で流す (実行場所の判定の SSOT は `/verify` skill「実行場所の判定」)
+- ビルド・ユニットテスト: `.github/workflows/ci-test.yml` の job `test` (macOS runner で `xcodebuild test`) の結果で確かめる。作業用の Mac で `xcodebuild`・`make build-ios`・`make test` を実行しない
+  - `test` は macOS の runner を 5 分以上使うため、PR の push では動かない (`ci-release-build.yml`・`store-screenshots.yml`・`codeql.yml` の swift の解析も同じ)。ブランチを push してから `gh workflow run ci-test.yml --ref <ブランチ>` で起動して確かめる。PR のマージの前は auto-merge-pr.sh が PR の head で起動して成功を確かめる (実行場所の判定の SSOT は `/verify` skill「実行場所の判定」)
+  - 起動した run は `gh run list --workflow ci-test.yml --branch <ブランチ> --event workflow_dispatch --limit 1` で探す。PR の push で動く check (`shell-test` 等) は `gh pr checks <PR 番号> --watch` で見る。失敗した run は `gh run view <run ID> --log-failed` でログを読み、warning も確認する
 - 動作確認 (UI・挙動): `/ios-simulator` skill を起点にし、**特別な理由がない限り simtunnel (GitHub Actions macOS Runner 上のリモート iOS Simulator) で行う**。ローカル simulator (sim-boot) は使わない。issue や手順書にローカル前提の記述 (`make ios` 等) があっても、ローカルに倒す理由にしない
   - 手順: 検証対象のブランチを push してから `SIMTUNNEL_REPO=bannzai/quickbuy ~/ghq/github.com/bannzai/simtunnel/local/simtunnel up <セッション名> --ref <ブランチ> --wait` で起動する (`--ref` を省略すると main がビルドされる)。caller workflow は `.github/workflows/simulator-session.yml`、セッション名は `quickbuy-<worktree 名>` (例: `quickbuy-issue-12`。tailnet ホスト名が repo 横断で衝突しないよう worktree 名だけにしない)。操作・スクリーンショットは `/ios-simulator` skill の `scripts/ios-wda.sh --session <セッション名>` (セッション途中から使う場合) か、`.mcp.json` に書き込んだ mobile-mcp 互換ツールで行う。確認が終わったら `SIMTUNNEL_REPO=bannzai/quickbuy ~/ghq/github.com/bannzai/simtunnel/local/simtunnel down <セッション名>` で閉じる (macOS runner の並列上限を CI と共有するため放置しない)
   - 到達困難な状態 (お気に入りが入った状態等) は開発者メニューで作る。リモートでは `xcrun simctl` を使えないため、必要な操作が無ければ開発者メニューに追加してから検証する。ロケールの切り替えのようにアプリ起動前に効かせる設定は、`ios-wda.sh launch` の `--arg` (例: `--arg -AppleLanguages --arg '(ja)'`) で起動引数として渡す

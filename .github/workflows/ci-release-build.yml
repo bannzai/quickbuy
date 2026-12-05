@@ -1,9 +1,11 @@
+# この workflow は macOS の runner を 5 分以上使うため、PR の push では動かさず、マージの前の手動起動で確かめる。
+# 次の行の印がある workflow は、auto-merge-pr.sh がマージの前に PR の head で起動して成功を確かめる
+# dispatch-before-merge: paths-ignore=\.md$
 name: CI Release Build (xcode)
 
 # Release ビルドが通ることと、DEBUG ビルドだけの開発者メニューが Release ビルドのアプリに入っていないことを確かめる。
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
