@@ -1,6 +1,6 @@
 # TestFlight への配布
 
-Quick Buy の iOS アプリを TestFlight (App Store Connect) に上げる手順と決まり。配布の workflow は `.github/workflows/ios-deploy.yml` (castle の ios-deploy-actions skill が生成したもの)。
+Matakau の iOS アプリを TestFlight (App Store Connect) に上げる手順と決まり。配布の workflow は `.github/workflows/ios-deploy.yml` (castle の ios-deploy-actions skill が生成したもの)。
 
 ## 起動
 

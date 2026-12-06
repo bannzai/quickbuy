@@ -56,12 +56,12 @@ protocol ReminderNotificationCenter {
     func add(_ request: UNNotificationRequest, withCompletionHandler completionHandler: (@Sendable (Error?) -> Void)?)
     /// まだ届いていない予約の一覧を返す。
     func pendingNotificationRequests() async -> [UNNotificationRequest]
-    /// Quick Buy の通知の許可の状態を返す。
+    /// Matakau の通知の許可の状態を返す。
     func authorizationStatus() async -> UNAuthorizationStatus
 }
 
 extension UNUserNotificationCenter: ReminderNotificationCenter {
-    /// 端末の通知の設定から、Quick Buy の通知の許可の状態を返す。
+    /// 端末の通知の設定から、Matakau の通知の許可の状態を返す。
     func authorizationStatus() async -> UNAuthorizationStatus {
         await notificationSettings().authorizationStatus
     }

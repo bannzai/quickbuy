@@ -255,7 +255,7 @@ struct AppStoreScreenshotTests {
 
     /// `language` の言語の 1 枚を描いて、`regionOfInterest` の範囲に写っている文字を Vision の文字の認識 (その言語と英語) で読み、行を改行でつないで返す。描けない時は投げる。
     ///
-    /// 英語を足すのは、どの言語の画像にも英語の文字 (店のドメイン・「Quick Buy」) が写るため。
+    /// 英語を足すのは、どの言語の画像にも英語の文字 (店のドメイン・「Matakau」) が写るため。
     private func recognizedText(
         screen: AppStoreScreenshotScreen,
         language: AppStoreScreenshotLanguage,

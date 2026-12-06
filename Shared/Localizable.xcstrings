@@ -209,54 +209,54 @@
         }
       }
     },
-    "%@\n次の知らせは %@ です\n通知が許可されていません\n設定アプリで Quick Buy の通知を許可すると届きます" : {
+    "%@\n次の知らせは %@ です\n通知が許可されていません\n設定アプリで Matakau の通知を許可すると届きます" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nNächste Erinnerung: %@\nMitteilungen sind nicht erlaubt\nErlaube Mitteilungen von Quick Buy in den Einstellungen, um sie zu erhalten"
+            "value" : "%@\nNächste Erinnerung: %@\nMitteilungen sind nicht erlaubt\nErlaube Mitteilungen von Matakau in den Einstellungen, um sie zu erhalten"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nNext reminder: %@\nNotifications aren't allowed\nAllow notifications for Quick Buy in Settings to get reminders"
+            "value" : "%@\nNext reminder: %@\nNotifications aren't allowed\nAllow notifications for Matakau in Settings to get reminders"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nLa próxima notificación es el %@\nLas notificaciones no están permitidas\nActiva las notificaciones de Quick Buy en Ajustes para recibirlas"
+            "value" : "%@\nLa próxima notificación es el %@\nLas notificaciones no están permitidas\nActiva las notificaciones de Matakau en Ajustes para recibirlas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nLa prochaine notification est prévue pour %@\nLes notifications ne sont pas autorisées\nAutorisez les notifications de Quick Buy dans Réglages pour les recevoir"
+            "value" : "%@\nLa prochaine notification est prévue pour %@\nLes notifications ne sont pas autorisées\nAutorisez les notifications de Matakau dans Réglages pour les recevoir"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\n다음 알림은 %@입니다\n알림이 허용되지 않았습니다\n설정 앱에서 Quick Buy 알림을 허용하면 받을 수 있습니다"
+            "value" : "%@\n다음 알림은 %@입니다\n알림이 허용되지 않았습니다\n설정 앱에서 Matakau 알림을 허용하면 받을 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nA próxima notificação será em %@\nAs notificações não estão permitidas\nAtive as notificações do Quick Buy nos Ajustes para recebê-las"
+            "value" : "%@\nA próxima notificação será em %@\nAs notificações não estão permitidas\nAtive as notificações do Matakau nos Ajustes para recebê-las"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\n下次通知时间是 %@\n通知未获允许\n在“设置”中允许 Quick Buy 发送通知后即可收到"
+            "value" : "%@\n下次通知时间是 %@\n通知未获允许\n在“设置”中允许 Matakau 发送通知后即可收到"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\n下次通知時間是 %@\n通知未獲允許\n在「設定」中允許 Quick Buy 傳送通知後即可收到"
+            "value" : "%@\n下次通知時間是 %@\n通知未獲允許\n在「設定」中允許 Matakau 傳送通知後即可收到"
           }
         }
       }
@@ -748,57 +748,57 @@
         }
       }
     },
-    "Quick Buy" : {
+    "Matakau" : {
       "shouldTranslate" : false
     },
-    "Quick Buy のお気に入り" : {
+    "Matakau のお気に入り" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Quick Buy-Favoriten"
+            "value" : "Deine Matakau-Favoriten"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quick Buy Favorites"
+            "value" : "Matakau Favorites"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favoritos de Quick Buy"
+            "value" : "Favoritos de Matakau"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favoris de Quick Buy"
+            "value" : "Favoris de Matakau"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quick Buy 즐겨찾기"
+            "value" : "Matakau 즐겨찾기"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favoritos do Quick Buy"
+            "value" : "Favoritos do Matakau"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quick Buy 收藏"
+            "value" : "Matakau 收藏"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quick Buy 收藏"
+            "value" : "Matakau 收藏"
           }
         }
       }

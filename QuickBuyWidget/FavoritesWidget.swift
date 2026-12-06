@@ -99,7 +99,7 @@ struct FavoritesWidgetView: View {
             } else {
                 VStack(alignment: .leading, spacing: isFavoritesWidgetLargeLayout(widgetFamily: widgetFamily) ? 10 : 8) {
                     if isFavoritesWidgetLargeLayout(widgetFamily: widgetFamily) {
-                        Text("Quick Buy のお気に入り")
+                        Text("Matakau のお気に入り")
                             .font(.footnote.weight(.heavy))
                             .foregroundStyle(quickBuyAccentColor)
                     }

@@ -2,7 +2,7 @@ import FirebaseCore
 import SwiftUI
 import UserNotifications
 
-/// Quick Buy のアプリ本体の入口。
+/// Matakau のアプリ本体の入口。
 @main
 struct QuickBuyApp: App {
     /// リマインドの通知のタップを受け取るオブジェクト。通知の仕組みはこのオブジェクトを弱い参照でしか持たないため、アプリが動いている間ここで持ち続ける。

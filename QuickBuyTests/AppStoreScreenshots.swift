@@ -519,7 +519,7 @@ private struct AppStoreScreenshotNotification: View {
                 .frame(width: 38, height: 38)
                 .background(quickBuyAccentColor, in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Quick Buy").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                Text(verbatim: "Matakau").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
                 Text(title).font(.system(size: 15, weight: .bold))
                 Text(message).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
             }
@@ -588,7 +588,7 @@ private struct AppStoreScreenshotWidgetScreen: View {
     /// お気に入りの行を並べたウィジェット (QuickBuyWidget/FavoritesWidget.swift の大サイズの行と同じ並びと文言。左は買い物袋のアイコン)。
     private var widget: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(localized(key: "Quick Buy のお気に入り", locale: locale))
+            Text(localized(key: "Matakau のお気に入り", locale: locale))
                 .font(.system(size: 13, weight: .heavy))
                 .foregroundStyle(quickBuyAccentColor)
             ForEach(favorites) { favorite in
@@ -754,7 +754,7 @@ private struct AppStoreScreenshotSearchScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             AppStoreScreenshotStatusBar(color: .black)
-            Text(verbatim: "Quick Buy")
+            Text(verbatim: "Matakau")
                 .font(.system(size: 30, weight: .bold))
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)

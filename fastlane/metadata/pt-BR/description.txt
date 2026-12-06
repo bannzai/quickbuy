@@ -1,4 +1,4 @@
-O Quick Buy guarda como favoritos os produtos que você compra sempre em lojas Shopify, para você recomprá-los pelo app ou por um widget na Tela de Início. Toda vez que você toca em "Ao carrinho", é pedida uma confirmação antes de abrir qualquer coisa. Ao confirmar, a página de pagamento da loja abre com o produto já no carrinho. Você sempre confirma o pagamento por conta própria na loja.
+O Matakau guarda como favoritos os produtos que você compra sempre em lojas Shopify, para você recomprá-los pelo app ou por um widget na Tela de Início. Toda vez que você toca em "Ao carrinho", é pedida uma confirmação antes de abrir qualquer coisa. Ao confirmar, a página de pagamento da loja abre com o produto já no carrinho. Você sempre confirma o pagamento por conta própria na loja.
 
 COMO FUNCIONA
 1. Pesquise e salve favoritos
@@ -15,7 +15,7 @@ Defina quantos dias esperar para cada favorito e você receberá uma notificaç�
 
 FEITO PARA QUEM
 - Não quer assinatura e prefere recomprar quando realmente precisa
-- Quer decidir cada compra. O Quick Buy nunca compra nada sozinho
+- Quer decidir cada compra. O Matakau nunca compra nada sozinho
 - Quer evitar procurar na loja e adicionar o produto ao carrinho toda vez
 
 TRANQUILIDADE
@@ -28,4 +28,4 @@ LOJAS COMPATÍVEIS
 - Lojas Shopify que deixam públicas as informações dos produtos
 A pesquisa encontra produtos de lojas Shopify no Japão que entregam dentro do Japão. Produtos vendidos só por assinatura abrem a página inicial da loja em vez da página de pagamento.
 
-O Quick Buy é gratuito. Em caso de dúvidas, fale conosco por e-mail em Configurações no app.
+O Matakau é gratuito. Em caso de dúvidas, fale conosco por e-mail em Configurações no app.
