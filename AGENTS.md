@@ -27,7 +27,7 @@ Shopify の店のいつもの商品を、探さずに買い直すアプリ。
   - simtunnel が使えない時 (Secrets 未登録・macOS Runner の並列上限・Maestro や XCUITest や `xcrun simctl` が検証の本体である手順) は、`/ios-simulator` skill Phase 1 の順で、余った Mac (`remote-mac check bannzai/quickbuy` が exit 0 なら `remote-mac`)、Devin の macOS セッションを試す。どちらも作業用の Mac の外で動く
   - ホーム画面へのウィジェットの配置と「カートイン」も simtunnel の `ios-wda.sh` で確かめる (2026-11-19 に iPhone 17・iOS 26.5 の simulator で、小・中・大サイズの配置、通知の許可の前後の表示、「カートイン」から確認の通知が届き、通知のタップで Safari に店のドメインが開くところまで実測。https://github.com/bannzai/quickbuy/issues/33 )。座標は毎回 `elements` で取り直す
     1. `button home` の後、ホーム画面のアイコンの無い所を `longpress <x> <y> 2000` し、左上の「Edit」、続けて「Add Widget」を `tap` する。長押しから「Edit」の `tap` までに間が空くと編集の状態が解けるので、続けて実行する
-    2. ウィジェットの一覧は開いた直後は空のままなので、検索欄を `tap` して `keys Quick` と入れ、出てきた「Quick Buy」の行を `tap` する
+    2. ウィジェットの一覧は開いた直後は空のままなので、検索欄を `tap` して `keys Mata` と入れ、出てきた「Matakau」の行を `tap` する (2026-12-06 に名前を変えた後の simtunnel で実測)
     3. 小サイズが最初に出る。中サイズ・大サイズは左へ `swipe` して切り替える。「Add Widget」を `tap` し、`button home` で編集の状態を終える
     4. お気に入りが入った状態は、アプリの開発者メニューの「見本のお気に入りを入れる」で作る。ホーム画面に戻るとウィジェットに並ぶ。通知の許可は、開発者メニューの「先頭のお気に入りの通知を 5 秒後に出す」で出る許可の確認に「Allow」と答えて作る。許可の前のウィジェットは「カートイン」の代わりに「カートインには通知の許可が要ります」を出す
     5. 行の「カートイン」を `tap` すると、アプリが開かずに「購入画面を開きますか？」のバナーが出る。バナーは数秒で消え、消えた後の `tap` はバナーの下のウィジェットに当たってアプリの一覧が開く (購入画面は開かない)。「カートイン」の `tap`、`elements` で `NotificationShortLookView` が出るまで待つ、その `rect` の中心を `tap` する、をモデルの手番を挟まない 1 つのスクリプトで続けて行う。結果は数秒待ってから `shot` で Safari の URL 欄の店のドメインを見る。Safari を開いた直後の `elements` は 60 秒で時間切れになったので、タップの結果は `shot` で確かめる
