@@ -1,4 +1,4 @@
-Quick Buy enregistre en favoris les produits que vous achetez régulièrement dans des boutiques Shopify, pour les racheter depuis l'app ou depuis un widget de l'écran d'accueil. Chaque fois que vous touchez « Au panier », une confirmation vous est demandée avant toute ouverture. Après confirmation, la page de paiement de la boutique s'ouvre avec le produit déjà dans le panier. Vous validez toujours le paiement vous-même dans la boutique.
+Matakau enregistre en favoris les produits que vous achetez régulièrement dans des boutiques Shopify, pour les racheter depuis l'app ou depuis un widget de l'écran d'accueil. Chaque fois que vous touchez « Au panier », une confirmation vous est demandée avant toute ouverture. Après confirmation, la page de paiement de la boutique s'ouvre avec le produit déjà dans le panier. Vous validez toujours le paiement vous-même dans la boutique.
 
 FONCTIONNEMENT
 1. Recherchez et enregistrez vos favoris
@@ -15,7 +15,7 @@ Choisissez un nombre de jours pour chaque favori et recevez une notification une
 
 POUR CELLES ET CEUX QUI
 - Ne veulent pas d'abonnement et préfèrent racheter quand ils en ont vraiment besoin
-- Veulent décider de chaque achat. Quick Buy n'achète jamais rien tout seul
+- Veulent décider de chaque achat. Matakau n'achète jamais rien tout seul
 - Veulent éviter de chercher dans la boutique et d'ajouter le produit au panier à chaque fois
 
 EN TOUTE SÉRÉNITÉ
@@ -28,4 +28,4 @@ BOUTIQUES COMPATIBLES
 - Boutiques Shopify qui rendent publiques les informations de leurs produits
 La recherche trouve des produits de boutiques Shopify au Japon qui livrent au Japon. Les produits vendus uniquement par abonnement ouvrent la page d'accueil de la boutique au lieu de la page de paiement.
 
-Quick Buy est gratuit. Pour toute question, contactez-nous par e-mail depuis Réglages dans l'app.
+Matakau est gratuit. Pour toute question, contactez-nous par e-mail depuis Réglages dans l'app.

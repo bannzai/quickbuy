@@ -99,7 +99,7 @@ struct HomeView: View {
                 .padding(16)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Quick Buy")
+            .navigationTitle("Matakau")
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "商品を検索")
             .onSubmit(of: .search) {
                 // 検索語の並びの語を押した時・取り直し・「もう一度検索する」では並びを入れ替えないため、検索窓から検索した時だけ足す。

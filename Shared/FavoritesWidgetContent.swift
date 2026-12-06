@@ -40,7 +40,7 @@ func favoritesWidgetCapacity(widgetFamily: WidgetFamily) -> Int {
     }
 }
 
-/// ウィジェットの大きさが、見出し「Quick Buy のお気に入り」と大きいアイコンの行で並べる大きさ (大サイズと縦長の特大サイズ) かを返す。
+/// ウィジェットの大きさが、見出し「Matakau のお気に入り」と大きいアイコンの行で並べる大きさ (大サイズと縦長の特大サイズ) かを返す。
 func isFavoritesWidgetLargeLayout(widgetFamily: WidgetFamily) -> Bool {
     #if compiler(>=6.4)
         if #available(iOS 27.0, *), widgetFamily == .systemExtraLargePortrait {

@@ -1,4 +1,4 @@
-Quick Buy speichert die Produkte, die du in Shopify-Shops immer wieder kaufst, als Favoriten, damit du sie in der App oder über ein Widget auf dem Home-Bildschirm nachkaufen kannst. Jedes Mal, wenn du auf „In den Korb“ tippst, wirst du um eine Bestätigung gebeten, bevor sich etwas öffnet. Nach der Bestätigung öffnet sich die Kasse des Shops mit dem Produkt bereits im Warenkorb. Die Zahlung bestätigst du immer selbst im Shop.
+Matakau speichert die Produkte, die du in Shopify-Shops immer wieder kaufst, als Favoriten, damit du sie in der App oder über ein Widget auf dem Home-Bildschirm nachkaufen kannst. Jedes Mal, wenn du auf „In den Korb“ tippst, wirst du um eine Bestätigung gebeten, bevor sich etwas öffnet. Nach der Bestätigung öffnet sich die Kasse des Shops mit dem Produkt bereits im Warenkorb. Die Zahlung bestätigst du immer selbst im Shop.
 
 SO FUNKTIONIERT ES
 1. Suchen und als Favorit speichern
@@ -15,7 +15,7 @@ Lege für jeden Favoriten fest, nach wie vielen Tagen du erinnert werden möchte
 
 FÜR ALLE, DIE
 - Kein Abo möchten und lieber nachkaufen, wenn sie etwas wirklich brauchen
-- Jeden Kauf selbst entscheiden möchten. Quick Buy kauft nie etwas von selbst
+- Jeden Kauf selbst entscheiden möchten. Matakau kauft nie etwas von selbst
 - Sich das Suchen im Shop und das Hinzufügen zum Warenkorb jedes Mal sparen möchten
 
 SICHERHEIT
@@ -28,4 +28,4 @@ UNTERSTÜTZTE SHOPS
 - Shopify-Shops, die ihre Produktinformationen öffentlich machen
 Die Suche findet Produkte aus Shopify-Shops in Japan, die innerhalb Japans liefern. Produkte, die nur im Abo verkauft werden, öffnen statt der Kasse die Startseite des Shops.
 
-Quick Buy ist kostenlos. Bei Fragen schreib uns per E-Mail über die Einstellungen in der App.
+Matakau ist kostenlos. Bei Fragen schreib uns per E-Mail über die Einstellungen in der App.

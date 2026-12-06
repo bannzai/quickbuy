@@ -13,7 +13,7 @@ struct EditFavoriteView: View {
 
     /// 保存に失敗したことを知らせる表示を出している間は true。
     @State private var isSaveFailed = false
-    /// 端末の設定で Quick Buy の通知が拒否されている時は true。
+    /// 端末の設定で Matakau の通知が拒否されている時は true。
     @State private var isNotificationDenied = false
     /// この画面でリマインドのオン・オフか日数を操作した時は true。操作していない保存では、保存先のリマインドを書き換えない
     /// (画面を開いている間に保存先のリマインドが数え直されていても、名前だけの保存で数え直さず、通知も予約し直さないため)。
@@ -53,7 +53,7 @@ struct EditFavoriteView: View {
                 } footer: {
                     if let reminder = favorite.reminder {
                         if isNotificationDenied {
-                            Text("\(reminderRecountText(locale: appTextLocale))\n次の知らせは \(nextReminderDate(reminder: reminder, now: .now).formatted(.dateTime.month().day())) です\n通知が許可されていません\n設定アプリで Quick Buy の通知を許可すると届きます")
+                            Text("\(reminderRecountText(locale: appTextLocale))\n次の知らせは \(nextReminderDate(reminder: reminder, now: .now).formatted(.dateTime.month().day())) です\n通知が許可されていません\n設定アプリで Matakau の通知を許可すると届きます")
                         } else {
                             Text("\(reminderRecountText(locale: appTextLocale))\n次の知らせは \(nextReminderDate(reminder: reminder, now: .now).formatted(.dateTime.month().day())) です")
                         }
@@ -124,7 +124,7 @@ struct EditFavoriteView: View {
         }
     }
 
-    /// 端末の通知の設定を読み、Quick Buy の通知が拒否されているかを表示に反映する。
+    /// 端末の通知の設定を読み、Matakau の通知が拒否されているかを表示に反映する。
     private func refreshNotificationDenied() async {
         isNotificationDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
     }

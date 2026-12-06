@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 共有メニューから Quick Buy を選んだ時に表示される画面。渡された URL を、アプリの中と同じお気に入りの追加の画面 (`AddFavoriteView`) に渡す。
+/// 共有メニューから Matakau を選んだ時に表示される画面。渡された URL を、アプリの中と同じお気に入りの追加の画面 (`AddFavoriteView`) に渡す。
 ///
 /// 拡張からアプリ本体を開かず、拡張の中で確認の画面を出して、アプリとウィジェット拡張が共有する領域へ保存する。
 final class ShareViewController: UIViewController {

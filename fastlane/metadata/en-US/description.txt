@@ -1,4 +1,4 @@
-Quick Buy keeps the items you buy again and again from Shopify stores as favorites, so you can rebuy them from the app or from a Home Screen widget. Every time you tap "Add to Cart", you are asked to confirm before anything opens. When you confirm, the store's checkout opens with the item already in the cart. You always confirm payment yourself in the store.
+Matakau keeps the items you buy again and again from Shopify stores as favorites, so you can rebuy them from the app or from a Home Screen widget. Every time you tap "Add to Cart", you are asked to confirm before anything opens. When you confirm, the store's checkout opens with the item already in the cart. You always confirm payment yourself in the store.
 
 HOW IT WORKS
 1. Search and save favorites
@@ -15,7 +15,7 @@ Set how many days to wait for each favorite, and you'll get a notification when 
 
 MADE FOR PEOPLE WHO
 - Don't want a subscription and prefer to rebuy when they actually need something
-- Want to decide every purchase themselves. Quick Buy never buys anything on its own
+- Want to decide every purchase themselves. Matakau never buys anything on its own
 - Want to skip searching the store and adding the item to the cart every time
 
 PEACE OF MIND
@@ -28,4 +28,4 @@ SUPPORTED STORES
 - Shopify stores that make their product information public
 Search finds products from Shopify stores in Japan that ship within Japan. Subscription-only products open the store's home page instead of checkout.
 
-Quick Buy is free. For questions, contact us by email from Settings in the app.
+Matakau is free. For questions, contact us by email from Settings in the app.

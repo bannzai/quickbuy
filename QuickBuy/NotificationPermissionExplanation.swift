@@ -126,7 +126,7 @@ struct NotificationPermissionExplanationView: View {
                     RoundedRectangle(cornerRadius: 5)
                         .fill(.tint)
                         .frame(width: 20, height: 20)
-                    Text("Quick Buy")
+                    Text("Matakau")
                         .font(.caption2.weight(.black))
                 }
                 Text("購入画面を開きますか？")
