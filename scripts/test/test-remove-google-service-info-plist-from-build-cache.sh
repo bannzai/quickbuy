@@ -71,6 +71,41 @@ check "API_KEY を含むファイルが残れば exit 1" test "$status" -eq 1
 check "残ったファイルのパスを出す" bash -c 'grep -q "Intermediates.noindex/copied-resource.plist" <<<"$1"' _ "$output"
 check "残った時も API_KEY の値をログに出さない" bash -c '! grep -q marker-api-key-5d81 <<<"$1"' _ "$output"
 
+# 異常系: 値を含むファイルと読めないファイルが並ぶ時 (grep が一致を出しつつ exit 2 で終わる) も exit 1 で、パスを出す
+# (PR #118 の観点レビュー reproduce-breakage の指摘)。root は読めないファイルも読めるため、root 以外の時だけ確かめる
+if [ "$(id -u)" -ne 0 ]; then
+  workdir="$(make_workdir)"
+  cp "$workdir/source.plist" "$workdir/DerivedData/Build/Intermediates.noindex/copied-resource.plist"
+  printf 'x' > "$workdir/DerivedData/Build/Intermediates.noindex/locked"
+  chmod 000 "$workdir/DerivedData/Build/Intermediates.noindex/locked"
+  output="$(bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+  status=$?
+  chmod 600 "$workdir/DerivedData/Build/Intermediates.noindex/locked"
+  check "読めないファイルがあっても値を含むファイルが残れば exit 1" test "$status" -eq 1
+  check "読めないファイルがあっても残ったファイルのパスを出す" bash -c 'grep -q "Intermediates.noindex/copied-resource.plist" <<<"$1"' _ "$output"
+
+  # 異常系: 値を含むファイルは無いが読めないファイルがある時は、確かめきれないので exit 1
+  workdir="$(make_workdir)"
+  printf 'x' > "$workdir/DerivedData/Build/Intermediates.noindex/locked"
+  chmod 000 "$workdir/DerivedData/Build/Intermediates.noindex/locked"
+  output="$(bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+  status=$?
+  chmod 600 "$workdir/DerivedData/Build/Intermediates.noindex/locked"
+  check "読めないファイルがあれば exit 1" test "$status" -eq 1
+  check "読めないファイルがあれば理由を出す" bash -c 'grep -q "読めないファイルがあり" <<<"$1"' _ "$output"
+else
+  echo "SKIP 読めないファイルのケース (root で実行しているため)"
+fi
+
+# 異常系: 作業ディレクトリに標準ライブラリと同じ名前の plistlib.py があっても、それを読まない
+# (PR #118 の観点レビュー security の指摘。置いた plistlib.py は API_KEY に別の値を返す)
+workdir="$(make_workdir)"
+cp "$workdir/source.plist" "$workdir/DerivedData/Build/Intermediates.noindex/copied-resource.plist"
+printf '%s\n' 'def load(f):' '    return {"API_KEY": "not-the-real-key"}' > "$workdir/plistlib.py"
+output="$(cd "$workdir" && bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+status=$?
+check "作業ディレクトリの plistlib.py を読まず、残ったファイルで exit 1" test "$status" -eq 1
+
 # 異常系: Swift Package の checkout の下に設定ファイルの中身があれば、消さずに exit 1
 workdir="$(make_workdir)"
 cp "$workdir/source.plist" "$workdir/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Tests/GoogleService-Info.plist"

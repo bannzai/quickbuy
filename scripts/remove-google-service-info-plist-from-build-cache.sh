@@ -10,7 +10,7 @@
 # 1. <保存するディレクトリ> の下の GoogleService-Info.plist という名前のファイルを、<保存するディレクトリ>/SourcePackages の下を除いてすべて消す
 # 2. 名前を変えて写された分が残っていないかを、<書き出した設定ファイル> の API_KEY の値を含むファイルを探して確かめる
 #    (GOOGLE_APP_ID はリポジトリで管理するファイルにも書かれているため、探す値に使わない)
-# 終了コード: 0 = 消して、値を含むファイルも無い / 1 = 値を含むファイルが残っている、または引数・設定ファイルが読めない。
+# 終了コード: 0 = 消して、値を含むファイルも無い / 1 = 値を含むファイルが残っている、保存するディレクトリに読めないファイルがある、または引数・設定ファイルが読めない。
 # 1 の時はキャッシュを保存しない (呼び出し側の step が失敗し、保存の step は動かない)
 # テスト: scripts/test/test-remove-google-service-info-plist-from-build-cache.sh
 # 何度実行しても、消した後の状態は同じ。
@@ -26,7 +26,8 @@ if [ ! -d "$target_dir" ]; then
 fi
 
 # plutil は macOS にしか無く、テストを ubuntu の runner (ci-test.yml の shell-test) で回すため、python3 の plistlib で読む
-api_key="$(python3 -c 'import plistlib, sys; print(plistlib.load(open(sys.argv[1], "rb")).get("API_KEY", ""))' "$source_plist" 2>/dev/null)" || api_key=""
+# -I は、作業ディレクトリ (checkout したリポジトリのルート) に置かれた plistlib.py を読まないため
+api_key="$(python3 -I -c 'import plistlib, sys; print(plistlib.load(open(sys.argv[1], "rb")).get("API_KEY", ""))' "$source_plist" 2>/dev/null)" || api_key=""
 if [ -z "$api_key" ]; then
   echo "$source_plist から API_KEY を読めない。残っていないかを確かめられないため止める" >&2
   exit 1
@@ -40,9 +41,16 @@ fi
 # そのため -exec rm で消す
 find "$target_dir" -path "$target_dir/SourcePackages" -prune -o -type f -name 'GoogleService-Info.plist' -print -exec rm -f -- {} +
 
-if leftovers="$(grep -rlF -- "$api_key" "$target_dir")"; then
+# grep は一致があっても、読めないファイルがあれば exit 2 で終わる。一致の有無は出力で、読み切れたかは exit code で見る
+grep_status=0
+leftovers="$(grep -rlF -- "$api_key" "$target_dir")" || grep_status=$?
+if [ -n "$leftovers" ]; then
   echo "設定ファイルの API_KEY を含むファイルが残っている。キャッシュに保存しない:" >&2
   echo "$leftovers" >&2
+  exit 1
+fi
+if [ "$grep_status" -ne 1 ]; then
+  echo "$target_dir に読めないファイルがあり、API_KEY を含むファイルが無いと確かめきれない (grep の exit code: $grep_status)。キャッシュに保存しない" >&2
   exit 1
 fi
 echo "$target_dir に設定ファイルの API_KEY を含むファイルは無い"
