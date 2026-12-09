@@ -1,0 +1,63 @@
+# simulator-session.yml の検証用アプリのビルドが復元する、ビルドの中間成果物のキャッシュを作る。
+# ブランチの run は同じブランチとデフォルトブランチのキャッシュしか読めないため、main への push で保存する。
+# 参照: https://github.com/bannzai/simtunnel の PROJECT.md「アプリのビルドキャッシュ」
+name: simulator-build-cache
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "QuickBuy/**"
+      - "QuickBuy.xcodeproj/**"
+      - "QuickBuyShare/**"
+      - "QuickBuyWidget/**"
+      - "Shared/**"
+      - "scripts/restore-google-service-info-plist.sh"
+      - ".github/workflows/simulator-build-cache.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: simulator-build-cache
+  cancel-in-progress: true
+
+jobs:
+  build-cache:
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: ビルドキャッシュを復元
+        id: restore
+        uses: bannzai/simtunnel/actions/build-cache-restore@e2bcf5492bde278d0def4c5fe317802b74e7ba1d # main 2026-12-09
+        with:
+          path: tmp/DerivedData
+          key-prefix: quickbuy-dd-Debug
+      - name: Firebase の設定ファイルを secret から書き出す
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: scripts/restore-google-service-info-plist.sh
+      - name: Simulator 用 Debug ビルド
+        # 成果物をセッションのビルドが使えるよう、xcodebuild の引数を simulator-session.yml の build job と同じにする
+        run: |
+          mkdir -p tmp
+          xcodebuild -project QuickBuy.xcodeproj -scheme QuickBuy \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath tmp/DerivedData \
+            build > tmp/app-build.log 2>&1 || {
+              echo "ビルドに失敗。ログ末尾:" >&2
+              tail -n 150 tmp/app-build.log >&2
+              exit 1
+            }
+          grep -E 'warning:|\*\* BUILD' tmp/app-build.log || true
+      - name: ビルドキャッシュを保存
+        uses: bannzai/simtunnel/actions/build-cache-save@e2bcf5492bde278d0def4c5fe317802b74e7ba1d # main 2026-12-09
+        with:
+          path: tmp/DerivedData
+          key: ${{ steps.restore.outputs.key }}
+          cache-hit: ${{ steps.restore.outputs.cache-hit }}
