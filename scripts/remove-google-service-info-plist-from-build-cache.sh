@@ -34,8 +34,11 @@ fi
 
 # SourcePackages は Swift Package の checkout で、firebase-ios-sdk が自分のテスト用の同名のファイルを持つ
 # (2026-12-09 の run 48400832706 で 9 個消していた)。checkout の中身を変えると Swift Package Manager が
-# 変更のある checkout として扱い得るため消さない。中身が API_KEY を含めば下の検査で止まる
-find "$target_dir" -path "$target_dir/SourcePackages" -prune -o -type f -name 'GoogleService-Info.plist' -print -delete
+# 変更のある checkout として扱い得るため消さない。中身が API_KEY を含めば下の検査で止まる。
+# find の -delete は -depth を伴い、-depth の下では -prune が効かない (man find)。-delete と -prune を組むと、
+# ubuntu (GNU find) では exit 0 で終わらず (run 48407959269)、macOS (BSD find) では checkout の下も消した (run 48407796875)。
+# そのため -exec rm で消す
+find "$target_dir" -path "$target_dir/SourcePackages" -prune -o -type f -name 'GoogleService-Info.plist' -print -exec rm -f -- {} +
 
 if leftovers="$(grep -rlF -- "$api_key" "$target_dir")"; then
   echo "設定ファイルの API_KEY を含むファイルが残っている。キャッシュに保存しない:" >&2
