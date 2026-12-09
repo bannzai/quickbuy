@@ -37,6 +37,9 @@ make_workdir() {
   # 名前が似ているが別のファイル (消さない側)
   printf 'other' > "$app/GoogleService-Info.plist.json"
   printf 'other' > "$app/MyGoogleService-Info.plist"
+  # Swift Package の checkout が持つ同名のテスト用ファイル (中身は書き出した設定ファイルと別。消さない側)
+  mkdir -p "$workdir/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Tests"
+  printf 'sdk-test-plist' > "$workdir/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Tests/GoogleService-Info.plist"
   echo "$workdir"
 }
 
@@ -51,6 +54,7 @@ check "appex の設定ファイルを消す" test ! -e "$app/PlugIns/QuickBuyWid
 check ".app のほかのファイルは残す" test -f "$app/Info.plist" -a -f "$app/QuickBuy"
 check "名前が似ているだけのファイルは残す" test -f "$app/GoogleService-Info.plist.json" -a -f "$app/MyGoogleService-Info.plist"
 check "書き出した設定ファイル自体は消さない" test -f "$workdir/source.plist"
+check "Swift Package の checkout の同名のファイルは消さない" test -f "$workdir/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Tests/GoogleService-Info.plist"
 check "API_KEY の値をログに出さない" bash -c '! grep -q marker-api-key-5d81 <<<"$1"' _ "$output"
 
 # 冪等: もう一度実行しても exit 0
@@ -66,6 +70,14 @@ status=$?
 check "API_KEY を含むファイルが残れば exit 1" test "$status" -eq 1
 check "残ったファイルのパスを出す" bash -c 'grep -q "Intermediates.noindex/copied-resource.plist" <<<"$1"' _ "$output"
 check "残った時も API_KEY の値をログに出さない" bash -c '! grep -q marker-api-key-5d81 <<<"$1"' _ "$output"
+
+# 異常系: Swift Package の checkout の下に設定ファイルの中身があれば、消さずに exit 1
+workdir="$(make_workdir)"
+cp "$workdir/source.plist" "$workdir/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Tests/GoogleService-Info.plist"
+output="$(bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+status=$?
+check "checkout の下に API_KEY を含むファイルがあれば exit 1" test "$status" -eq 1
+check "checkout の下の残ったファイルのパスを出す" bash -c 'grep -q "SourcePackages/checkouts/firebase-ios-sdk/Tests/GoogleService-Info.plist" <<<"$1"' _ "$output"
 
 # 異常系: 書き出した設定ファイルが無ければ、確かめられないので exit 1 で、何も消さない
 workdir="$(make_workdir)"
