@@ -1,0 +1,95 @@
+#!/bin/bash
+# scripts/remove-google-service-info-plist-from-build-cache.sh のテスト。
+# 一時ディレクトリに DerivedData に似た木と設定ファイルを作って実行する。
+set -uo pipefail
+
+script_path="$(cd "$(dirname "$0")/.." && pwd)/remove-google-service-info-plist-from-build-cache.sh"
+failures=0
+
+# 条件が真なら PASS、偽なら FAIL を出して数える。
+check() {
+  local name="$1"
+  shift
+  if "$@"; then
+    echo "PASS $name"
+  else
+    echo "FAIL $name"
+    failures=$((failures + 1))
+  fi
+}
+
+# API_KEY の値 marker-api-key-5d81 は、ログに出ていないかを下で探す印
+plist="<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
+<plist version=\"1.0\"><dict><key>API_KEY</key><string>marker-api-key-5d81</string><key>GOOGLE_APP_ID</key><string>1:0:ios:0</string></dict></plist>"
+
+# 新しい一時ディレクトリに、設定ファイル (source.plist) と、それを .app と appex に写した DerivedData を作ってパスを返す。
+make_workdir() {
+  local workdir app
+  workdir="$(mktemp -d)"
+  printf '%s' "$plist" > "$workdir/source.plist"
+  app="$workdir/DerivedData/Build/Products/Debug-iphonesimulator/QuickBuy.app"
+  mkdir -p "$app/PlugIns/QuickBuyWidget.appex" "$workdir/DerivedData/Build/Intermediates.noindex"
+  cp "$workdir/source.plist" "$app/GoogleService-Info.plist"
+  cp "$workdir/source.plist" "$app/PlugIns/QuickBuyWidget.appex/GoogleService-Info.plist"
+  printf 'app-info' > "$app/Info.plist"
+  printf 'binary' > "$app/QuickBuy"
+  # 名前が似ているが別のファイル (消さない側)
+  printf 'other' > "$app/GoogleService-Info.plist.json"
+  printf 'other' > "$app/MyGoogleService-Info.plist"
+  echo "$workdir"
+}
+
+# 正常系: 設定ファイルの名前のファイルを .app と appex の両方から消し、ほかのファイルは残して exit 0
+workdir="$(make_workdir)"
+app="$workdir/DerivedData/Build/Products/Debug-iphonesimulator/QuickBuy.app"
+output="$(bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+status=$?
+check "設定ファイルを消せたら exit 0" test "$status" -eq 0
+check ".app の設定ファイルを消す" test ! -e "$app/GoogleService-Info.plist"
+check "appex の設定ファイルを消す" test ! -e "$app/PlugIns/QuickBuyWidget.appex/GoogleService-Info.plist"
+check ".app のほかのファイルは残す" test -f "$app/Info.plist" -a -f "$app/QuickBuy"
+check "名前が似ているだけのファイルは残す" test -f "$app/GoogleService-Info.plist.json" -a -f "$app/MyGoogleService-Info.plist"
+check "書き出した設定ファイル自体は消さない" test -f "$workdir/source.plist"
+check "API_KEY の値をログに出さない" bash -c '! grep -q marker-api-key-5d81 <<<"$1"' _ "$output"
+
+# 冪等: もう一度実行しても exit 0
+bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" >/dev/null 2>&1
+status=$?
+check "2 回目も exit 0" test "$status" -eq 0
+
+# 異常系: 別の名前で写された中身が残っていれば exit 1 で、パスだけを出す
+workdir="$(make_workdir)"
+cp "$workdir/source.plist" "$workdir/DerivedData/Build/Intermediates.noindex/copied-resource.plist"
+output="$(bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+status=$?
+check "API_KEY を含むファイルが残れば exit 1" test "$status" -eq 1
+check "残ったファイルのパスを出す" bash -c 'grep -q "Intermediates.noindex/copied-resource.plist" <<<"$1"' _ "$output"
+check "残った時も API_KEY の値をログに出さない" bash -c '! grep -q marker-api-key-5d81 <<<"$1"' _ "$output"
+
+# 異常系: 書き出した設定ファイルが無ければ、確かめられないので exit 1 で、何も消さない
+workdir="$(make_workdir)"
+app="$workdir/DerivedData/Build/Products/Debug-iphonesimulator/QuickBuy.app"
+bash "$script_path" "$workdir/DerivedData" "$workdir/missing.plist" >/dev/null 2>&1
+status=$?
+check "設定ファイルが無ければ exit 1" test "$status" -eq 1
+check "設定ファイルが無ければ消さない" test -f "$app/GoogleService-Info.plist"
+
+# 異常系 (境界値): 設定ファイルが API_KEY を持たなければ exit 1
+workdir="$(make_workdir)"
+printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>GOOGLE_APP_ID</key><string>1:0:ios:0</string></dict></plist>' > "$workdir/no-key.plist"
+bash "$script_path" "$workdir/DerivedData" "$workdir/no-key.plist" >/dev/null 2>&1
+status=$?
+check "API_KEY を持たない設定ファイルなら exit 1" test "$status" -eq 1
+
+# 異常系: 保存するディレクトリが無ければ exit 1
+workdir="$(make_workdir)"
+bash "$script_path" "$workdir/no-such-dir" "$workdir/source.plist" >/dev/null 2>&1
+status=$?
+check "保存するディレクトリが無ければ exit 1" test "$status" -eq 1
+
+if [ "$failures" -ne 0 ]; then
+  echo "FAILED: $failures"
+  exit 1
+fi
+echo "ALL PASS"
