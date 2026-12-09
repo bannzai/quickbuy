@@ -71,6 +71,11 @@ jobs:
             }
           grep -E 'warning:|\*\* BUILD' tmp/app-build.log || true
           test -d tmp/DerivedData/Build/Products/Debug-iphonesimulator/QuickBuy.app
+          # 復元したキャッシュは設定ファイルを消してある (simulator-build-cache.yml) ため、ビルドが写し直したかを確かめる
+          test -f tmp/DerivedData/Build/Products/Debug-iphonesimulator/QuickBuy.app/GoogleService-Info.plist || {
+            echo "QuickBuy.app に GoogleService-Info.plist が無い" >&2
+            exit 1
+          }
           # .app だけを artifact に載せる（Products 直下の swiftmodule 等は不要）
           mkdir -p tmp/simulator-app
           ditto tmp/DerivedData/Build/Products/Debug-iphonesimulator/QuickBuy.app tmp/simulator-app/QuickBuy.app
