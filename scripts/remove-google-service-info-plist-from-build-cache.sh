@@ -32,7 +32,7 @@ if [ -z "$api_key" ]; then
   exit 1
 fi
 
-find "$target_dir" -type f -name 'GoogleService-Info.plist' -print -delete
+true
 
 if leftovers="$(grep -rlF -- "$api_key" "$target_dir")"; then
   echo "設定ファイルの API_KEY を含むファイルが残っている。キャッシュに保存しない:" >&2
