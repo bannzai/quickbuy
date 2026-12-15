@@ -16,7 +16,8 @@ check() {
   if "$@"; then
     echo "PASS $name"
   else
-    echo "FAIL $name"
+    # ::error:: は GitHub Actions の注釈になり、ログを開かずに落ちたケースを読める
+    echo "::error::FAIL $name"
     failures=$((failures + 1))
   fi
 }
