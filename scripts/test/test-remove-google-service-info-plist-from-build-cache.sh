@@ -61,17 +61,17 @@ check "書き出した設定ファイル自体は消さない" test -f "$workdir
 check "Swift Package の checkout の同名のファイルは消さない" test -f "$workdir/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Tests/GoogleService-Info.plist"
 check "API_KEY の値をログに出さない" bash -c '! grep -q marker-api-key-5d81 <<<"$1"' _ "$output"
 
+# 冪等: もう一度実行しても exit 0
+bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" >/dev/null 2>&1
+status=$?
+check "2 回目も exit 0" test "$status" -eq 0
+
 # GitHub Actions の中では、値を伏せる登録の行を最初に 1 行だけ出し、ほかの行には値を出さない
 workdir="$(make_workdir)"
 cp "$workdir/source.plist" "$workdir/DerivedData/Build/Intermediates.noindex/copied-resource.plist"
 output="$(GITHUB_ACTIONS=true bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
 check "GitHub Actions では最初の行で値を伏せる登録をする" test "$(head -n 1 <<<"$output")" = "::add-mask::marker-api-key-5d81"
 check "GitHub Actions でも登録の行のほかに値を出さない" bash -c '! tail -n +2 <<<"$1" | grep -q marker-api-key-5d81' _ "$output"
-
-# 冪等: もう一度実行しても exit 0
-bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" >/dev/null 2>&1
-status=$?
-check "2 回目も exit 0" test "$status" -eq 0
 
 # 異常系: 別の名前で写された中身が残っていれば exit 1 で、パスだけを出す
 workdir="$(make_workdir)"
