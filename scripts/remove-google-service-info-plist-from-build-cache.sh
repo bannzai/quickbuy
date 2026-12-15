@@ -32,6 +32,12 @@ if [ -z "$api_key" ]; then
   echo "$source_plist から API_KEY を読めない。残っていないかを確かめられないため止める" >&2
   exit 1
 fi
+# GitHub Actions では値を runner に登録し、この後どこかでログに出ても *** に置き換えさせる
+# (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands の「Masking a value in a log」)。
+# 手元の端末では登録の行がそのまま値を表示するため、GitHub Actions の中でだけ出す
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  echo "::add-mask::$api_key"
+fi
 
 # SourcePackages は Swift Package の checkout で、firebase-ios-sdk が自分のテスト用の同名のファイルを持つ
 # (2026-12-09 の run 48400832706 で 9 個消していた)。checkout の中身を変えると Swift Package Manager が

@@ -5,6 +5,9 @@ set -uo pipefail
 
 script_path="$(cd "$(dirname "$0")/.." && pwd)/remove-google-service-info-plist-from-build-cache.sh"
 failures=0
+# CI (shell-test) は GITHUB_ACTIONS=true で動き、スクリプトが値を伏せる登録の行を出す。その行を確かめるケース以外は、
+# 手元と同じ条件で「値を出さない」を確かめるため外す
+unset GITHUB_ACTIONS
 
 # 条件が真なら PASS、偽なら FAIL を出して数える。
 check() {
@@ -56,6 +59,13 @@ check "名前が似ているだけのファイルは残す" test -f "$app/Google
 check "書き出した設定ファイル自体は消さない" test -f "$workdir/source.plist"
 check "Swift Package の checkout の同名のファイルは消さない" test -f "$workdir/DerivedData/SourcePackages/checkouts/firebase-ios-sdk/Tests/GoogleService-Info.plist"
 check "API_KEY の値をログに出さない" bash -c '! grep -q marker-api-key-5d81 <<<"$1"' _ "$output"
+
+# GitHub Actions の中では、値を伏せる登録の行を最初に 1 行だけ出し、ほかの行には値を出さない
+workdir="$(make_workdir)"
+cp "$workdir/source.plist" "$workdir/DerivedData/Build/Intermediates.noindex/copied-resource.plist"
+output="$(GITHUB_ACTIONS=true bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+check "GitHub Actions では最初の行で値を伏せる登録をする" test "$(head -n 1 <<<"$output")" = "::add-mask::marker-api-key-5d81"
+check "GitHub Actions でも登録の行のほかに値を出さない" bash -c '! tail -n +2 <<<"$1" | grep -q marker-api-key-5d81' _ "$output"
 
 # 冪等: もう一度実行しても exit 0
 bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" >/dev/null 2>&1
