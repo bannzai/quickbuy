@@ -30,6 +30,8 @@ jobs:
         run: bash scripts/test/test-human-verification-check.sh
       - name: 実機を解決するスクリプトのテスト
         run: bash scripts/test/test-resolve-ios-device.sh
+      - name: キャッシュから設定ファイルを消すスクリプトのテスト
+        run: bash scripts/test/test-remove-google-service-info-plist-from-build-cache.sh
 
   test:
     if: github.event_name != 'pull_request'

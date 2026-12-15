@@ -14,6 +14,7 @@ on:
       - "QuickBuyWidget/**"
       - "Shared/**"
       - "scripts/restore-google-service-info-plist.sh"
+      - "scripts/remove-google-service-info-plist-from-build-cache.sh"
       - ".github/workflows/simulator-build-cache.yml"
   workflow_dispatch:
 
@@ -55,6 +56,10 @@ jobs:
               exit 1
             }
           grep -E 'warning:|\*\* BUILD' tmp/app-build.log || true
+      # キャッシュはフォークからの PR の workflow も復元できるため、secret から書き出した設定ファイルを保存しない (issue #114)。
+      # 残っていればこの step が失敗し、保存の step は動かない
+      - name: Firebase の設定ファイルを保存する成果物から消す
+        run: scripts/remove-google-service-info-plist-from-build-cache.sh tmp/DerivedData QuickBuy/GoogleService-Info.plist
       - name: ビルドキャッシュを保存
         uses: bannzai/simtunnel/actions/build-cache-save@e2bcf5492bde278d0def4c5fe317802b74e7ba1d # main 2026-12-09
         with:
