@@ -19,8 +19,13 @@ struct Favorite: Codable, Identifiable, Equatable {
     var reminder: Reminder?
     /// 最後にカートインした日時。購入画面を開いた時 (`openingURL(favoriteID:now:fileURL:)`) に、その時刻へ更新する。1 度もカートインしていなければ nil。
     ///
-    /// 支払いを終えたかはアプリから分からないため、購入した日時ではない (documents/adr/0003)。このプロパティが無かったビルドで保存したお気に入りは nil として読む。
+    /// 購入画面を開いた時刻で、支払いを終えたかは問わない (支払いを終えた日時は `lastPurchasedAt`)。このプロパティが無かったビルドで保存したお気に入りは nil として読む。
     var lastCartInAt: Date?
+    /// 最後に購入した日時。アプリの中の購入画面 (`PurchaseScreenView`) で支払いを終えたと判定した時 (`isShopifyCheckoutCompletedURL(url:)`) に、その時刻へ更新する。
+    /// 1 度も判定していなければ nil。このプロパティが無かったビルドで保存したお気に入りは nil として読む。
+    ///
+    /// アプリが見るのは購入画面の URL だけのため、そのお気に入りの購入画面で支払いを終えたことを表す (同じ店のカートに入っていたほかのお気に入りには付かない)。
+    var lastPurchasedAt: Date?
 
     /// 購入画面を開くのに要る、店の種類ごとの商品の指し方。
     ///

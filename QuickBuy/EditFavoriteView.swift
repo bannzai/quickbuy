@@ -30,6 +30,7 @@ struct EditFavoriteView: View {
                             Text(shopDomainText(favorite: favorite))
                                 .font(.headline)
                             lastCartInLabel(favorite: favorite)
+                            lastPurchasedLabel(favorite: favorite)
                         }
                     }
                 }

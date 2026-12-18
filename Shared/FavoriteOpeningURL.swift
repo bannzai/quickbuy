@@ -25,19 +25,35 @@ func openingURL(favoriteID: UUID, now: Date, fileURL: URL) throws -> URL? {
 
 /// 一覧の行と編集の画面に出す、最後にカートインした日の文言 (例: 「前回のカートイン 11月20日」) を `locale` の言語で返す。
 ///
-/// 日付は、`locale` の言語と `region` の地域の書き方で月と日を出し、`lastCartInAt` が `now` と違う年の時は年も出す。年と日付の区切りは `calendar` (とその time zone) で数える。
-/// 買ったかはアプリから分からないため、文言に購入に当たる語を使わない (documents/adr/0003)。
+/// 日付の書き方は `favoriteDateText(date:now:calendar:locale:region:)`。開いた時刻で、支払いを終えたかは問わないため、文言に購入に当たる語を使わない (購入は `lastPurchasedText`)。
 func lastCartInText(lastCartInAt: Date, now: Date, calendar: Calendar, locale: Locale, region: Locale.Region?) -> String {
+    String(localized: LocalizedStringResource(
+        "前回のカートイン \(favoriteDateText(date: lastCartInAt, now: now, calendar: calendar, locale: locale, region: region))",
+        locale: locale
+    ))
+}
+
+/// 一覧の行と編集の画面に出す、最後に購入した日の文言 (例: 「前回の購入 11月20日」) を `locale` の言語で返す。
+///
+/// 日付の書き方は `favoriteDateText(date:now:calendar:locale:region:)`。
+func lastPurchasedText(lastPurchasedAt: Date, now: Date, calendar: Calendar, locale: Locale, region: Locale.Region?) -> String {
+    String(localized: LocalizedStringResource(
+        "前回の購入 \(favoriteDateText(date: lastPurchasedAt, now: now, calendar: calendar, locale: locale, region: region))",
+        locale: locale
+    ))
+}
+
+/// お気に入りの日時 (最後にカートインした日時・最後に購入した日時) の日付を、`locale` の言語と `region` の地域の書き方の月と日で返す。
+///
+/// `date` が `now` と違う年の時は年も出す。年と日付の区切りは `calendar` (とその time zone) で数える。
+func favoriteDateText(date: Date, now: Date, calendar: Calendar, locale: Locale, region: Locale.Region?) -> String {
     // 地域を渡さない時は、言語に付いた地域 (pt-BR の BR 等) の書き方にする。
     let dateFormatStyle = Date.FormatStyle(
         locale: Locale(languageCode: locale.language.languageCode, script: locale.language.script, languageRegion: region ?? locale.language.region),
         calendar: calendar,
         timeZone: calendar.timeZone
     ).month().day()
-    return String(localized: LocalizedStringResource(
-        "前回のカートイン \(lastCartInAt.formatted(calendar.isDate(lastCartInAt, equalTo: now, toGranularity: .year) ? dateFormatStyle : dateFormatStyle.year()))",
-        locale: locale
-    ))
+    return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? dateFormatStyle : dateFormatStyle.year())
 }
 
 /// 一覧とウィジェットの行の、確認を出すボタンの文言「カートイン」を `locale` の言語で返す。

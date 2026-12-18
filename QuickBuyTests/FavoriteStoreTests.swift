@@ -173,7 +173,7 @@ struct FavoriteStoreTests {
     }
 
     /// 最後にカートインした日時 (`lastCartInAt`) を足す前のビルドが保存した形のファイル (`lastCartInAt` のキーが無い) を読める。
-    /// 読んだお気に入りは最後にカートインした日時を持たない (一覧と編集の画面に日を出さない)。
+    /// 読んだお気に入りは最後にカートインした日時も最後に購入した日時 (`lastPurchasedAt`。さらに後に足した) も持たない (一覧と編集の画面に日を出さない)。
     @Test func 最後にカートインした日時の無い以前の形のファイルを読める() throws {
         let fileURL = temporaryFavoritesFileURL()
         try Data(
@@ -190,6 +190,7 @@ struct FavoriteStoreTests {
             """.utf8
         ).write(to: fileURL)
         #expect(try loadFavorites(fileURL: fileURL).map(\.lastCartInAt) == [nil])
+        #expect(try loadFavorites(fileURL: fileURL).map(\.lastPurchasedAt) == [nil])
         #expect(try loadFavorites(fileURL: fileURL).map(\.name) == ["洗剤"])
     }
 

@@ -14,6 +14,10 @@ struct ContentView: View {
     @State private var remindersRestoredAt: Date?
     /// オンボーディングを出している間は true。この端末で終えた記録が無い時だけ、開いた時に出す。
     @State private var isOnboardingPresented = !isOnboardingCompleted(userDefaults: .standard)
+    /// アプリの中の購入画面で開いているお気に入り (開いた時点の保存済みの値)。開いていない時は nil。
+    @State private var purchasingFavorite: Favorite?
+    /// アプリの中の購入画面を最後に閉じた時刻。お気に入りの一覧が、購入画面で保存した最後に購入した日時を読み直すために見る。閉じたことが無い時は nil。
+    @State private var purchaseScreenDismissedAt: Date?
 
     /// トップページとお気に入りの一覧のタブ、または保存先を開けないことの表示。
     var body: some View {
@@ -25,7 +29,14 @@ struct ContentView: View {
                         Label("ホーム", systemImage: "magnifyingglass")
                     }
                     .tag(AppTab.home)
-                FavoritesListView(favoritesFileURL: favoritesFileURL, remindersRestoredAt: remindersRestoredAt, isOnboardingPresented: isOnboardingPresented)
+                FavoritesListView(
+                    favoritesFileURL: favoritesFileURL,
+                    remindersRestoredAt: remindersRestoredAt,
+                    isOnboardingPresented: isOnboardingPresented,
+                    purchaseScreenDismissedAt: purchaseScreenDismissedAt
+                ) { openedFavorite in
+                    purchasingFavorite = openedFavorite
+                }
                     .tabItem {
                         Label("お気に入り", systemImage: "star")
                     }
@@ -36,6 +47,9 @@ struct ContentView: View {
                 OnboardingView(userDefaults: .standard) {
                     isOnboardingPresented = false
                 }
+            }
+            .sheet(item: $purchasingFavorite, onDismiss: { purchaseScreenDismissedAt = .now }) { favorite in
+                PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL)
             }
             .onOpenURL { openedURL in
                 if let openedTab = appTab(openedURL: openedURL) {
@@ -48,6 +62,14 @@ struct ContentView: View {
                     selectedTab = requestedAppTab
                     reminderNotificationDelegate.appTabRequestedByNotificationTap = nil
                 }
+            }
+            // 通知のタップでアプリが起動した時は、画面ができる前に求めが届いていることがあるため、画面が出た時にも読む。
+            .onChange(of: reminderNotificationDelegate.favoriteIDOfPurchaseScreenRequestedByNotificationTap, initial: true) { _, requestedFavoriteID in
+                guard let requestedFavoriteID else {
+                    return
+                }
+                reminderNotificationDelegate.favoriteIDOfPurchaseScreenRequestedByNotificationTap = nil
+                purchasingFavorite = try? loadFavorites(fileURL: favoritesFileURL).first { $0.id == requestedFavoriteID }
             }
             // 選んでいないタブの task は動かないため、前面に来た時にどのタブでも行う処理はタブの外に置く。
             // 通知が許可されているのに予約の無いリマインド (通知を拒否していた間に保存したもの) を予約し、
@@ -73,7 +95,7 @@ func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bo
     isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented
 }
 
-/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」で「購入画面を開きますか？」の確認を出して、確認の「開く」で店の購入画面を開く。
+/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」で「購入画面を開きますか？」の確認を出して、確認の「開く」で店の購入画面をアプリの中で開く。
 /// 追加・名前と個数の変更・並べ替え・削除・設定画面の入口を持つ。
 struct FavoritesListView: View {
     /// お気に入りの保存先のファイルの URL。
@@ -82,9 +104,11 @@ struct FavoritesListView: View {
     let remindersRestoredAt: Date?
     /// `ContentView` がオンボーディングを出している間は true。出している間は通知の許可の説明の画面を出さず、閉じた時に出す。
     let isOnboardingPresented: Bool
+    /// アプリの中の購入画面を最後に閉じた時刻 (`ContentView` が持つ)。変わった時に、購入画面で保存した最後に購入した日時を読み直す。
+    let purchaseScreenDismissedAt: Date?
+    /// 確認の「開く」を押した時に、開くお気に入り (保存済みの値) を渡してアプリの中の購入画面を開く処理。
+    let openPurchaseScreen: (Favorite) -> Void
 
-    /// 店の購入画面を開く処理 (既定のブラウザで開く)。
-    @Environment(\.openURL) private var openURL
     /// アプリが前面にあるか。共有メニューの拡張で足したお気に入りを、アプリへ戻った時に読み直すために見る。
     @Environment(\.scenePhase) private var scenePhase
     /// 表示しているお気に入りの並び (保存先から読んだもの)。
@@ -160,6 +184,9 @@ struct FavoritesListView: View {
         }
         // 復元はタブの外の別の task で行い、上の読み直しより後に保存に書くことがあるため、終えた時にもう一度読み直す。
         .onChange(of: remindersRestoredAt) {
+            reload()
+        }
+        .onChange(of: purchaseScreenDismissedAt) {
             reload()
         }
         // ウィジェットや通知のタップでオンボーディングの下でこのタブが開いた時は説明の画面を出さずにおき、オンボーディングを閉じた時に出す。
@@ -266,14 +293,14 @@ struct FavoritesListView: View {
                 Button {
                     cartInConfirmation = nil
                     save {
-                        if let favoriteOpeningURL = try openingURL(
+                        if try openingURL(
                             favoriteID: confirmingFavorite.id,
                             entryPoint: .favoritesList,
                             now: .now,
                             fileURL: favoritesFileURL,
                             recordAnalyticsEvent: recordAnalyticsEventToFirebase(event:)
-                        ) {
-                            openURL(favoriteOpeningURL)
+                        ) != nil {
+                            openPurchaseScreen(confirmingFavorite)
                         }
                     }
                 } label: {
@@ -335,6 +362,7 @@ struct FavoritesListView: View {
                             }
                         }
                         lastCartInLabel(favorite: favorite)
+                        lastPurchasedLabel(favorite: favorite)
                     }
                     Spacer(minLength: 0)
                 }
@@ -420,6 +448,17 @@ let cartInConfirmationSecondaryTextColor = Color(red: 0xD5 / 255, green: 0xD9 / 
 func lastCartInLabel(favorite: Favorite) -> some View {
     if let lastCartInAt = favorite.lastCartInAt {
         Text(lastCartInText(lastCartInAt: lastCartInAt, now: .now, calendar: .current, locale: appTextLocale, region: Locale.current.region))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+}
+
+/// お気に入りの一覧の行と編集の画面に出す、最後に購入した日の行。アプリの中の購入画面で支払いを終えたと判定したことが無いお気に入りでは何も出さない。
+/// 日付は今の時刻・端末の暦と地域・画面の文言の言語で出す (`lastPurchasedText(lastPurchasedAt:now:calendar:locale:region:)`)。
+@ViewBuilder
+func lastPurchasedLabel(favorite: Favorite) -> some View {
+    if let lastPurchasedAt = favorite.lastPurchasedAt {
+        Text(lastPurchasedText(lastPurchasedAt: lastPurchasedAt, now: .now, calendar: .current, locale: appTextLocale, region: Locale.current.region))
             .font(.caption)
             .foregroundStyle(.secondary)
     }
