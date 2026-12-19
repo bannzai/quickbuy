@@ -237,5 +237,54 @@ struct PurchaseWebView: UIViewRepresentable {
             }
             return nil
         }
+
+        /// Web のページの `alert()` を、ページのドメインを見出しにしたダイアログで見せる。
+        func webView(_: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor () -> Void) {
+            presentWebPageDialog(pageHost: frame.request.url?.host(), message: message, textFieldDefaultText: nil, hasCancelButton: false) { _ in
+                completionHandler()
+            }
+        }
+
+        /// Web のページの `confirm()` を、ページのドメインを見出しにした OK とキャンセルのダイアログで見せ、OK を選んだら true を返す。
+        func webView(_: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (Bool) -> Void) {
+            presentWebPageDialog(pageHost: frame.request.url?.host(), message: message, textFieldDefaultText: nil, hasCancelButton: true) { enteredText in
+                completionHandler(enteredText != nil)
+            }
+        }
+
+        /// Web のページの `prompt()` を、ページのドメインを見出しにした入力欄付きのダイアログで見せ、OK を選んだら入力した文字を返す。
+        func webView(_: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (String?) -> Void) {
+            presentWebPageDialog(pageHost: frame.request.url?.host(), message: prompt, textFieldDefaultText: defaultText ?? "", hasCancelButton: true, completion: completionHandler)
+        }
     }
+}
+
+/// 購入画面の Web のページが出すダイアログ (`alert()`・`confirm()`・`prompt()`) を、一番上の画面に重ねて見せる。
+///
+/// WKWebView はこの扱いが無いと `alert()` を OK、`confirm()`・`prompt()` をキャンセルとして扱い、利用者に見せない (WebKit の SDK のヘッダー `WKUIDelegate.h` の各メソッドの説明「If you do not implement this method, the web view will behave as if the user selected the ... button.」)。
+/// 見出しには、どのサイトの文かが分かるようにページのドメイン `pageHost` を出す (同じヘッダーの「your app should call attention to the fact that a specific website controls the content in this panel」)。
+/// `textFieldDefaultText` が nil でない時は、その文字を入れた入力欄を付ける。`hasCancelButton` が true の時はキャンセルのボタンを付ける。
+/// 閉じた時に `completion` を 1 度だけ呼び、OK なら入力欄の文字 (入力欄が無い時は空文字)、キャンセルか出せなかった時は nil を渡す。
+@MainActor
+func presentWebPageDialog(pageHost: String?, message: String, textFieldDefaultText: String?, hasCancelButton: Bool, completion: @escaping @MainActor (String?) -> Void) {
+    guard let presentingViewController = topmostPresentableViewController() else {
+        completion(nil)
+        return
+    }
+    let alertController = UIAlertController(title: pageHost, message: message, preferredStyle: .alert)
+    if let textFieldDefaultText {
+        alertController.addTextField { textField in
+            textField.text = textFieldDefaultText
+        }
+    }
+    if hasCancelButton {
+        alertController.addAction(UIAlertAction(title: String(localized: "キャンセル"), style: .cancel) { _ in
+            completion(nil)
+        })
+    }
+    alertController.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { [weak alertController] _ in
+        // 入力欄の無い alert・confirm は OK を nil でない値で伝える (nil はキャンセルを表す) ため、空文字を渡す。
+        completion(alertController?.textFields?.first?.text ?? "")
+    })
+    presentingViewController.present(alertController, animated: true)
 }
