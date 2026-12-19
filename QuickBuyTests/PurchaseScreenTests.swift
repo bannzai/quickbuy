@@ -324,10 +324,15 @@ struct PurchaseScreenTests {
         #expect(purchaseScreenTitle(pageURL: try #require(URL(string: pageURLText)), favorite: titleFavorite) == expectedTitle)
     }
 
-    /// 読み込む前とドメインの無いページでは、題は開いたお気に入りの店のドメインになる (空の題にしない)。
-    @Test(arguments: [nil, "about:blank", "data:text/html,hello"])
-    func ドメインの無いページでは題は店のドメイン(pageURLText: String?) {
-        #expect(purchaseScreenTitle(pageURL: pageURLText.flatMap { URL(string: $0) }, favorite: titleFavorite) == "mori-coffee.example")
+    /// 読み込む前は、題は開いたお気に入りの店のドメインになる (空の題にしない)。
+    @Test func 読み込む前の題は店のドメイン() {
+        #expect(purchaseScreenTitle(pageURL: nil, favorite: titleFavorite) == "mori-coffee.example")
+    }
+
+    /// ドメインの無いページでは、店のページと読み違えないよう、題に店のドメインを出さずスキームを出す。
+    @Test(arguments: [("about:blank", "about:"), ("data:text/html,hello", "data:")])
+    func ドメインの無いページでは題はスキーム(pageURLText: String, expectedTitle: String) throws {
+        #expect(purchaseScreenTitle(pageURL: try #require(URL(string: pageURLText)), favorite: titleFavorite) == expectedTitle)
     }
 
     /// 題のテストに使う、店のドメインが mori-coffee.example のお気に入り。

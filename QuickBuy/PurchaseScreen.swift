@@ -120,12 +120,16 @@ struct PurchaseScreenView: View {
     }
 }
 
-/// 購入画面の上のバーの題。今表示しているページ `pageURL` のドメインを返し、ドメインの無いページ (`about:`・`data:` 等) と読み込む前は、開いたお気に入り `favorite` の店のドメインを返す。
+/// 購入画面の上のバーの題。今表示しているページ `pageURL` のドメインを返す。読み込む前 (`pageURL` が nil) は、開いたお気に入り `favorite` の店のドメインを返す。
+/// ドメインの無いページ (`about:`・`blob:`・`data:`) では、店のページと読み違えないよう店のドメインを出さず、スキーム (`data:` 等) を返す。
 ///
 /// アプリの中の画面にはアドレスバーが無く、店のページから店の外 (ログインの `shopify.com` 等) へ移れるため、今どのサイトに入力しているかを利用者が確かめられるよう、移った先のドメインを出す。
 func purchaseScreenTitle(pageURL: URL?, favorite: Favorite) -> String {
-    guard let pageHost = pageURL?.host(), !pageHost.isEmpty else {
+    guard let pageURL else {
         return shopDomainText(favorite: favorite)
+    }
+    guard let pageHost = pageURL.host(), !pageHost.isEmpty else {
+        return "\(pageURL.scheme ?? ""):"
     }
     return pageHost
 }
@@ -165,13 +169,14 @@ func topmostPresentableViewController() -> UIViewController? {
 ///
 /// 下に出ていた画面は閉じないため、購入画面を閉じると元の画面 (入力の途中の値を含む) に戻る (documents/DIRECTION.md「決めたこと」の 2026-12-19 のレビューの行)。
 /// 購入画面が既に一番上に出ている時は、それを閉じてから出し直す (最初の URL から読み込み直す)。購入画面を閉じ終えた時に `onDismiss` を呼ぶ。
-/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中と、Web のページのダイアログが出ている間は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
+/// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。
+/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
 @MainActor
 func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss: @escaping () -> Void) async -> Bool {
     // 100 ミリ秒ごとに 30 回 (3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
     for _ in 0..<30 {
-        if topmostPresentableViewController() is UIAlertController {
-            // 購入画面の Web のページのダイアログが出ている間は、答えを待っているページを閉じないよう、ダイアログが閉じるまで出さない。
+        if let shownPurchaseScreen = (topmostPresentableViewController() as? UIAlertController)?.presentingViewController as? PurchaseScreenHostingController {
+            shownPurchaseScreen.dismiss(animated: false)
         } else if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
             shownPurchaseScreen.dismiss(animated: false)
         } else if let presentingViewController = topmostPresentableViewController() {
