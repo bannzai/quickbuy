@@ -4,15 +4,22 @@ import WebKit
 /// Shopify の店の購入画面 (決済の画面) で、支払いを終えた後のページ (サンクスページ) の URL なら true を返す。アプリの中の購入画面 (`PurchaseScreenView`) が、画面の URL が変わるたびに呼ぶ。
 ///
 /// 見るのは URL のパスだけで、ホスト・クエリ・ページの中身は見ない (店の独自ドメインと myshopify.com のドメインの間で移ることがあるため、ホストは条件にしない。`Shared/ShopifyCartAdd.swift` の document コメント)。
-/// パスの区切りの中に `checkouts` (または `checkout`) があり、`thank-you` か `thank_you` がある時に true。商品のハンドルが `thank-you` の商品ページ (`/products/thank-you`) のように、決済の区切りが無いパスは false。
+/// パスの先頭の区切りが `checkouts` (または `checkout`) で、その後ろに `thank-you` か `thank_you` の区切りがある時に true。
+/// 先頭に店の ID (数字だけ) か言語 (`ja`・`ja-jp` の形) の区切りが 1 つ付いた形も、決済の区切りが 2 番目にあれば true。
+/// 商品・コレクション・ページのハンドルとして `checkout` や `thank-you` を含む店のページ (`/products/thank-you`・`/collections/checkout/products/thank-you`) は、決済の区切りが先頭に無いため false。
 ///
 /// 形の出典: Shopify はサンクスページの URL の形を公式の文書で約束していない。Shopify のコミュニティの回答 (2026-12-19 に検索) では、
 /// `https://{店のドメイン}/checkouts/cn/{購入ごとに変わる値}/thank_you` の形 (https://community.shopify.com/t/url/363378 ) と、
 /// `thank-you` の形もあること (https://community.shopify.com/t/thank-you-page-url/394737 ) が書かれている。
 /// 未確認: 本物の購入で支払いを終えた時の URL はまだ見ていない (agent は支払いができないため。TestFlight で owner が確かめる。https://github.com/bannzai/quickbuy/issues/95 )。
 func isShopifyCheckoutCompletedURL(url: URL) -> Bool {
-    let pathComponents = url.pathComponents.map { $0.lowercased() }
-    return !Set(pathComponents).isDisjoint(with: ["checkouts", "checkout"]) && !Set(pathComponents).isDisjoint(with: ["thank-you", "thank_you"])
+    let pathComponents = url.pathComponents.filter { $0 != "/" }.map { $0.lowercased() }
+    guard let checkoutIndex = pathComponents.prefix(2).firstIndex(where: { ["checkouts", "checkout"].contains($0) }),
+          checkoutIndex == 0 || pathComponents[0].wholeMatch(of: #/[0-9]+|[a-z]{2}(-[a-z]{2})?/#) != nil
+    else {
+        return false
+    }
+    return pathComponents[(checkoutIndex + 1)...].contains { ["thank-you", "thank_you"].contains($0) }
 }
 
 /// アプリの中の購入画面の URL が `url` に変わった時に呼び、支払いを終えたページ (`isShopifyCheckoutCompletedURL(url:)`) なら、識別子が `favoriteID` のお気に入りを `now` に購入したこととして保存して true を返す。
@@ -50,23 +57,6 @@ func favoriteOfPurchaseScreen(favoriteID: UUID, fileURL: URL) -> Favorite? {
     try? loadFavorites(fileURL: fileURL).first { $0.id == favoriteID }
 }
 
-/// 通知のタップで購入画面を開く場所。
-enum NotificationTapPurchaseScreenPlace: Equatable {
-    /// アプリの中の購入画面 (`PurchaseScreenView`)。
-    case app
-    /// 外のブラウザ (既定のブラウザ)。
-    case browser
-}
-
-/// 通知のタップで購入画面を開く場所を返す。
-///
-/// `isPurchaseScreenPresented` はアプリの中の購入画面が出ている時に true で、その時は同じ画面を求められたお気に入りで開き直す (`.app`)。
-/// `isAnotherScreenPresented` は購入画面のほかの画面 (編集・追加・設定・オンボーディング等) がタブの上に出ている時に true。
-/// 購入画面が出ておらずほかの画面が出ている時は、その画面の上にアプリの中の購入画面を重ねて出せないため外のブラウザで開く (`.browser`。開いたと記録したのに何も出ない状態にしないため。documents/DIRECTION.md「決めたこと」の 2026-12-19 の行)。
-func notificationTapPurchaseScreenPlace(isPurchaseScreenPresented: Bool, isAnotherScreenPresented: Bool) -> NotificationTapPurchaseScreenPlace {
-    !isPurchaseScreenPresented && isAnotherScreenPresented ? .browser : .app
-}
-
 /// アプリの中で開く、Shopify の店の購入画面。保存済みのお気に入りから組み立てた URL (`openingURL(favorite:)`) を開き、支払いの操作は利用者が店の画面で行う。
 ///
 /// 画面の URL が支払いを終えたページに変わった時に、そのお気に入りの最後に購入した日時を保存する (1 回開いた間に 1 度だけ)。
@@ -77,10 +67,11 @@ struct PurchaseScreenView: View {
     /// お気に入りの保存先のファイルの URL。最後に購入した日時を書く。
     let favoritesFileURL: URL
 
+    /// この画面を閉じる処理。画面を出した側 (`presentPurchaseScreen`) が渡す。
+    let close: () -> Void
+
     /// 外のブラウザ (既定のブラウザ) で開き直す処理。
     @Environment(\.openURL) private var openURL
-    /// この画面を閉じる処理。
-    @Environment(\.dismiss) private var dismiss
     /// この画面を開いている間に、最後に購入した日時を保存したら true。同じ画面で支払いを終えたページを読み直しても日時を書き直さない。
     @State private var isPurchaseRecorded = false
 
@@ -106,14 +97,14 @@ struct PurchaseScreenView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("閉じる") {
-                        dismiss()
+                        close()
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if let favoriteOpeningURL = openingURL(favorite: favorite) {
                         // 開き直すのは保存済みのお気に入りから組み立て直した URL で、表示中のページの URL (決済の識別子を含むことがある) は外へ渡さない。
                         Button {
-                            dismiss()
+                            close()
                             openURL(favoriteOpeningURL)
                         } label: {
                             Label("ブラウザで開く", systemImage: "safari")
@@ -126,9 +117,66 @@ struct PurchaseScreenView: View {
     }
 }
 
+/// アプリの中の購入画面 (`PurchaseScreenView`) を出す UIKit の画面。SwiftUI のシートの上にも重ねて出すため UIKit の画面にしている (`presentPurchaseScreen`)。
+final class PurchaseScreenHostingController: UIHostingController<PurchaseScreenView> {
+    /// この画面を閉じ終えた時 (「閉じる」・「ブラウザで開く」・下へのスワイプ) に呼ぶ処理。
+    var onDismiss: (() -> Void)?
+
+    /// 画面が消えた時に、この画面が閉じられたのなら `onDismiss` を呼ぶ。
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed {
+            onDismiss?()
+        }
+    }
+}
+
+/// 前面の窓で一番上に出ている画面のうち、今すぐ別の画面を重ねて出せるものを返す。出る途中・閉じる途中の画面がある時と、窓がまだ無い時は nil。
+@MainActor
+func topmostPresentableViewController() -> UIViewController? {
+    guard var topViewController = UIApplication.shared.connectedScenes
+        .compactMap({ $0 as? UIWindowScene })
+        .flatMap(\.windows)
+        .first(where: \.isKeyWindow)?
+        .rootViewController
+    else {
+        return nil
+    }
+    while let presentedViewController = topViewController.presentedViewController {
+        topViewController = presentedViewController
+    }
+    return topViewController.isBeingPresented || topViewController.isBeingDismissed || topViewController.view.window == nil ? nil : topViewController
+}
+
+/// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面 (タブ・編集・追加・設定・オンボーディング等) の上に重ねて出し、出せたら true を返す。
+///
+/// 下に出ていた画面は閉じないため、購入画面を閉じると元の画面 (入力の途中の値を含む) に戻る (documents/DIRECTION.md「決めたこと」の 2026-12-19 のレビューの行)。
+/// 購入画面が既に一番上に出ている時は、それを閉じてから出し直す (最初の URL から読み込み直す)。購入画面を閉じ終えた時に `onDismiss` を呼ぶ。
+/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
+@MainActor
+func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss: @escaping () -> Void) async -> Bool {
+    // 100 ミリ秒ごとに 30 回 (3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
+    for _ in 0..<30 {
+        if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
+            shownPurchaseScreen.dismiss(animated: false)
+        } else if let presentingViewController = topmostPresentableViewController() {
+            let purchaseScreen = PurchaseScreenHostingController(rootView: PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) {})
+            purchaseScreen.rootView = PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) { [weak purchaseScreen] in
+                purchaseScreen?.dismiss(animated: true)
+            }
+            purchaseScreen.onDismiss = onDismiss
+            presentingViewController.present(purchaseScreen, animated: true)
+            return true
+        }
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+    return false
+}
+
 /// 購入画面の Web のページを出す WKWebView。最初に `initialURL` を開き、画面の URL が変わるたびに `onURLChange` を呼ぶ。
 ///
-/// 決済の画面はページを読み込み直さずに URL だけを書き換えることがあるため、読み込みの通知ではなく WKWebView の `url` の変化を見る。
+/// 決済の画面はページを読み込み直さずに URL だけを書き換えることがあると見込み (未確認。Shopify の決済の画面でこの動きは確かめていない)、読み込みの通知ではなく WKWebView の `url` の変化を見る。
+/// `url` は KVO で変化を知らせる (Apple の文書「This property is key-value observing (KVO) compliant.」https://developer.apple.com/documentation/webkit/wkwebview/url )。
 /// cookie とカートは既定の (永続する) 保存先に置き、続けて開いた時に前に足した物が残るようにする。
 struct PurchaseWebView: UIViewRepresentable {
     /// 最初に開く URL (保存済みのお気に入りから組み立てた購入画面の URL)。

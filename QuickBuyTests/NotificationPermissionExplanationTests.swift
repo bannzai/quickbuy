@@ -123,18 +123,20 @@ struct NotificationPermissionExplanationTests {
 
     /// 何も出ていない時は、一覧の上に画面が出ていない (説明の画面を出してよい)。
     @Test func 何も出ていない時は一覧の上に画面が出ていない() {
-        #expect(!isScreenCoveringFavoritesList(isEditingFavorite: false, isAddingFavorite: false, isSettingsPresented: false, isOnboardingPresented: false))
+        #expect(!isScreenCoveringFavoritesList(isEditingFavorite: false, isAddingFavorite: false, isSettingsPresented: false, isOnboardingPresented: false, isPurchaseScreenPresented: false))
     }
 
-    /// 編集・追加・設定の画面とオンボーディングのどれか 1 つだけが出ている時も、一覧の上に画面が出ている扱いになる。
+    /// 編集・追加・設定の画面、オンボーディング、アプリの中の購入画面のどれか 1 つだけが出ている時も、一覧の上に画面が出ている扱いになる。
+    /// 購入画面だけが出ている場合は、購入画面から決済のアプリへ移って戻り、一覧が前面に来た時の処理が走った時に当たる。
     /// オンボーディングだけが出ている場合は、ウィジェットや通知のタップでオンボーディングの下でお気に入りのタブが開いた時に当たる。
     @Test(arguments: [
-        (true, false, false, false),
-        (false, true, false, false),
-        (false, false, true, false),
-        (false, false, false, true),
+        (true, false, false, false, false),
+        (false, true, false, false, false),
+        (false, false, true, false, false),
+        (false, false, false, true, false),
+        (false, false, false, false, true),
     ])
-    func どれか1つが出ていれば一覧の上に画面が出ている(screens: (Bool, Bool, Bool, Bool)) {
-        #expect(isScreenCoveringFavoritesList(isEditingFavorite: screens.0, isAddingFavorite: screens.1, isSettingsPresented: screens.2, isOnboardingPresented: screens.3))
+    func どれか1つが出ていれば一覧の上に画面が出ている(screens: (Bool, Bool, Bool, Bool, Bool)) {
+        #expect(isScreenCoveringFavoritesList(isEditingFavorite: screens.0, isAddingFavorite: screens.1, isSettingsPresented: screens.2, isOnboardingPresented: screens.3, isPurchaseScreenPresented: screens.4))
     }
 }

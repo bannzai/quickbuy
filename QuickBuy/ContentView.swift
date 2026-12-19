@@ -14,14 +14,10 @@ struct ContentView: View {
     @State private var remindersRestoredAt: Date?
     /// オンボーディングを出している間は true。この端末で終えた記録が無い時だけ、開いた時に出す。
     @State private var isOnboardingPresented = !isOnboardingCompleted(userDefaults: .standard)
-    /// アプリの中の購入画面で開いているお気に入り (開いた時点の保存済みの値)。開いていない時は nil。
-    @State private var purchasingFavorite: Favorite?
+    /// アプリの中の購入画面を出している間は true。出している間はお気に入りの一覧が通知の許可の説明の画面を出さない。
+    @State private var isPurchaseScreenPresented = false
     /// アプリの中の購入画面を最後に閉じた時刻。お気に入りの一覧が、購入画面で保存した最後に購入した日時を読み直すために見る。閉じたことが無い時は nil。
     @State private var purchaseScreenDismissedAt: Date?
-    /// アプリの中の購入画面を開くたびに変える値。購入画面が出ている時に同じお気に入りを開き直した時も、画面を作り直して最初の URL から読み込み直すために使う。
-    @State private var purchaseScreenOpeningID = UUID()
-    /// 外のブラウザ (既定のブラウザ) で開く処理。通知のタップで、ほかの画面が出ていてアプリの中の購入画面を出せない時に使う。
-    @Environment(\.openURL) private var openURL
 
     /// トップページとお気に入りの一覧のタブ、または保存先を開けないことの表示。
     var body: some View {
@@ -37,10 +33,10 @@ struct ContentView: View {
                     favoritesFileURL: favoritesFileURL,
                     remindersRestoredAt: remindersRestoredAt,
                     isOnboardingPresented: isOnboardingPresented,
+                    isPurchaseScreenPresented: isPurchaseScreenPresented,
                     purchaseScreenDismissedAt: purchaseScreenDismissedAt
                 ) { openedFavorite in
-                    purchasingFavorite = openedFavorite
-                    purchaseScreenOpeningID = UUID()
+                    openPurchaseScreen(favorite: openedFavorite, favoritesFileURL: favoritesFileURL)
                 }
                     .tabItem {
                         Label("お気に入り", systemImage: "star")
@@ -52,10 +48,6 @@ struct ContentView: View {
                 OnboardingView(userDefaults: .standard) {
                     isOnboardingPresented = false
                 }
-            }
-            .sheet(item: $purchasingFavorite, onDismiss: { purchaseScreenDismissedAt = .now }) { favorite in
-                PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL)
-                    .id(purchaseScreenOpeningID)
             }
             .onOpenURL { openedURL in
                 if let openedTab = appTab(openedURL: openedURL) {
@@ -77,18 +69,7 @@ struct ContentView: View {
                 guard let requestedFavorite = favoriteOfPurchaseScreen(favoriteID: requestedFavoriteID, fileURL: favoritesFileURL) else {
                     return
                 }
-                switch notificationTapPurchaseScreenPlace(
-                    isPurchaseScreenPresented: purchasingFavorite != nil,
-                    isAnotherScreenPresented: isOnboardingPresented || isScreenPresentedOverKeyWindowRoot()
-                ) {
-                case .app:
-                    purchasingFavorite = requestedFavorite
-                    purchaseScreenOpeningID = UUID()
-                case .browser:
-                    if let requestedFavoriteOpeningURL = openingURL(favorite: requestedFavorite) {
-                        openURL(requestedFavoriteOpeningURL)
-                    }
-                }
+                openPurchaseScreen(favorite: requestedFavorite, favoritesFileURL: favoritesFileURL)
             }
             // 選んでいないタブの task は動かないため、前面に来た時にどのタブでも行う処理はタブの外に置く。
             // 通知が許可されているのに予約の無いリマインド (通知を拒否していた間に保存したもの) を予約し、
@@ -107,22 +88,21 @@ struct ContentView: View {
             FavoritesStoreUnavailableView()
         }
     }
+
+    /// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面の上に出す (`presentPurchaseScreen`)。閉じた時に、お気に入りの一覧へ最後に購入した日時を読み直させる。
+    private func openPurchaseScreen(favorite: Favorite, favoritesFileURL: URL) {
+        Task {
+            isPurchaseScreenPresented = await presentPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL) {
+                isPurchaseScreenPresented = false
+                purchaseScreenDismissedAt = .now
+            }
+        }
+    }
 }
 
-/// 前面の窓の一番下の画面の上に、ほかの画面 (シート・全画面の表示) が出ていれば true を返す。
-///
-/// 編集・追加・設定・商品の追加などの画面は、それぞれの画面が自分の状態で出しているため、タブの外 (`ContentView`) からは UIKit の表示の状態で確かめる。
-@MainActor
-func isScreenPresentedOverKeyWindowRoot() -> Bool {
-    UIApplication.shared.connectedScenes
-        .compactMap { $0 as? UIWindowScene }
-        .flatMap(\.windows)
-        .contains { $0.isKeyWindow && $0.rootViewController?.presentedViewController != nil }
-}
-
-/// お気に入りの一覧の上に、通知の許可の説明の画面と同時には表示できない画面 (編集・追加・設定の画面とオンボーディング) が出ているかを返す。
-func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bool, isSettingsPresented: Bool, isOnboardingPresented: Bool) -> Bool {
-    isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented
+/// お気に入りの一覧の上に、通知の許可の説明の画面と同時には表示できない画面 (編集・追加・設定の画面、オンボーディング、アプリの中の購入画面) が出ているかを返す。
+func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bool, isSettingsPresented: Bool, isOnboardingPresented: Bool, isPurchaseScreenPresented: Bool) -> Bool {
+    isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented || isPurchaseScreenPresented
 }
 
 /// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」で「購入画面を開きますか？」の確認を出して、確認の「開く」で店の購入画面をアプリの中で開く。
@@ -134,6 +114,8 @@ struct FavoritesListView: View {
     let remindersRestoredAt: Date?
     /// `ContentView` がオンボーディングを出している間は true。出している間は通知の許可の説明の画面を出さず、閉じた時に出す。
     let isOnboardingPresented: Bool
+    /// `ContentView` がアプリの中の購入画面を出している間は true。出している間は通知の許可の説明の画面を出さず、購入画面を閉じた時に出す。
+    let isPurchaseScreenPresented: Bool
     /// アプリの中の購入画面を最後に閉じた時刻 (`ContentView` が持つ)。変わった時に、購入画面で保存した最後に購入した日時を読み直す。
     let purchaseScreenDismissedAt: Date?
     /// 確認の「開く」を押した時に、開くお気に入り (保存済みの値) を渡してアプリの中の購入画面を開く処理。
@@ -217,7 +199,7 @@ struct FavoritesListView: View {
             reload()
         }
         .onChange(of: purchaseScreenDismissedAt) {
-            reload()
+            reloadAndPresentNotificationPermissionExplanationIfNeeded()
         }
         // ウィジェットや通知のタップでオンボーディングの下でこのタブが開いた時は説明の画面を出さずにおき、オンボーディングを閉じた時に出す。
         .onChange(of: isOnboardingPresented) {
@@ -420,7 +402,7 @@ struct FavoritesListView: View {
         }
     }
 
-    /// 保存先からお気に入りを読み直し、通知の許可の説明の画面を出す条件を満たしていれば出す。追加の画面と設定画面を閉じた後に呼ぶ。
+    /// 保存先からお気に入りを読み直し、通知の許可の説明の画面を出す条件を満たしていれば出す。追加の画面・設定画面・アプリの中の購入画面を閉じた後に呼ぶ。
     private func reloadAndPresentNotificationPermissionExplanationIfNeeded() {
         reload()
         Task {
@@ -430,7 +412,7 @@ struct FavoritesListView: View {
 
     /// 通知の許可の説明の画面を出す条件 (`shouldPresentNotificationPermissionExplanation`) を満たしていれば出す。
     ///
-    /// 追加・編集・設定の画面とオンボーディングが出ている間は出さない (同時には表示されず、出したつもりのまま表示されないため)。次にこの関数が呼ばれた時に出す。
+    /// 追加・編集・設定の画面、オンボーディング、アプリの中の購入画面が出ている間は出さない (同時には表示されず、出したつもりのまま表示されないため)。次にこの関数が呼ばれた時に出す。
     private func presentNotificationPermissionExplanationIfNeeded() async {
         guard shouldPresentNotificationPermissionExplanation(
             favoriteCount: favorites.count,
@@ -440,7 +422,8 @@ struct FavoritesListView: View {
                 isEditingFavorite: editingFavorite != nil,
                 isAddingFavorite: isAddingFavorite,
                 isSettingsPresented: isSettingsPresented,
-                isOnboardingPresented: isOnboardingPresented
+                isOnboardingPresented: isOnboardingPresented,
+                isPurchaseScreenPresented: isPurchaseScreenPresented
             )
         ) else {
             return

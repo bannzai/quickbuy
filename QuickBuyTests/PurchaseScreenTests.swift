@@ -41,11 +41,13 @@ struct PurchaseScreenTests {
 
     // MARK: - 支払いを終えたページの URL
 
-    /// パスの区切りに、決済の区切り (`checkouts` か `checkout`) と `thank-you` か `thank_you` の両方があるパスは、支払いを終えたページ (順序は見ない)。
-    /// 新しい決済の形 (`/checkouts/cn/{値}/…`)、店の ID が前に付く古い形、言語の区切りが前に付く形、クエリ付き、大文字を含む形を並べる。
+    /// 先頭 (店の ID か言語の区切りが前に 1 つ付く時は 2 番目) が決済の区切り (`checkouts` か `checkout`) で、その後ろに `thank-you` か `thank_you` があるパスは、支払いを終えたページ。
+    /// 新しい決済の形 (`/checkouts/cn/{値}/…`)、言語の区切りが後ろに付く形、店の ID が前に付く古い形、言語の区切りが前に付く形、クエリ付き、大文字を含む形を並べる。
     @Test(arguments: [
         "https://mori-coffee.example/checkouts/cn/hWN1a2/thank-you",
         "https://mori-coffee.example/checkouts/cn/hWN1a2/thank_you",
+        "https://mori-coffee.example/checkouts/cn/hWN1a2/ja-jp/thank-you",
+        "https://mori-coffee.example/ja-jp/checkouts/cn/hWN1a2/thank-you",
         "https://mori-coffee.example/12345678/checkouts/c0ffee/thank_you",
         "https://mori-coffee.example/ja/checkouts/cn/hWN1a2/thank-you",
         "https://mori-coffee.example/checkouts/cn/hWN1a2/thank-you?locale=ja",
@@ -57,6 +59,7 @@ struct PurchaseScreenTests {
     }
 
     /// 支払いを終える前のページ (カート・決済の途中・処理中) と、パスやホストやクエリに `thank-you` を含むが決済の区切りの無いページは完了としない。
+    /// 店のページのハンドルに `checkout` と `thank-you` を含むページ (決済の区切りが先頭に無い) と、`thank-you` が決済の区切りより前にあるページも完了としない。
     @Test(arguments: [
         "https://mori-coffee.example/cart",
         "https://mori-coffee.example/cart/add?id=70881412&quantity=1",
@@ -68,6 +71,11 @@ struct PurchaseScreenTests {
         "https://thank-you.example/checkouts/cn/hWN1a2",
         "https://mori-coffee.example/checkouts/cn/hWN1a2?next=thank-you",
         "https://mori-coffee.example/checkouts/cn/hWN1a2/thank-you-note",
+        "https://mori-coffee.example/collections/checkout/products/thank-you",
+        "https://mori-coffee.example/blogs/news/checkout/thank-you",
+        "https://mori-coffee.example/pages/checkout-guide/checkout/thank-you",
+        "https://mori-coffee.example/thank-you/checkouts/cn/hWN1a2",
+        "https://mori-coffee.example/12345678/products/thank_you",
     ])
     func 支払いを終える前と決済の区切りの無いページは完了としない(urlString: String) throws {
         #expect(!isShopifyCheckoutCompletedURL(url: try #require(URL(string: urlString))))
@@ -138,6 +146,22 @@ struct PurchaseScreenTests {
             )
         )
         #expect(try loadFavorites(fileURL: fileURL).map(\.lastPurchasedAt) == [purchasedAt, nil])
+    }
+
+    /// 一度保存した後に支払いを終えたページでないページ (店のトップ等) へ移っても、保存し終えたと返し続け、保存先を書き直さない。
+    @Test func 一度保存した後は支払いを終えたページでないページへ移っても保存し終えたと返す() throws {
+        let fileURL = try fileURLWithCartInFavorites()
+        let savedDataBefore = try Data(contentsOf: fileURL)
+        #expect(
+            recordFavoritePurchaseOnceIfCheckoutCompleted(
+                url: try #require(URL(string: "https://mori-coffee.example/")),
+                favoriteID: purchasedFavoriteID,
+                isPurchaseRecorded: true,
+                now: purchasedAt,
+                fileURL: fileURL
+            )
+        )
+        #expect(try Data(contentsOf: fileURL) == savedDataBefore)
     }
 
     /// 支払いを終える前のページの後に支払いを終えたページに変わった時は、そこで保存する。
@@ -227,17 +251,6 @@ struct PurchaseScreenTests {
         let brokenFileURL = temporaryFavoritesFileURL()
         try Data("not json".utf8).write(to: brokenFileURL)
         #expect(favoriteOfPurchaseScreen(favoriteID: purchasedFavoriteID, fileURL: brokenFileURL) == nil)
-    }
-
-    /// 購入画面が出ていればほかの画面の有無に関わらずアプリの中で開き直し、購入画面が出ておらずほかの画面が出ている時だけ外のブラウザで開く。
-    @Test(arguments: [
-        (false, false, NotificationTapPurchaseScreenPlace.app),
-        (true, false, NotificationTapPurchaseScreenPlace.app),
-        (true, true, NotificationTapPurchaseScreenPlace.app),
-        (false, true, NotificationTapPurchaseScreenPlace.browser),
-    ])
-    func 通知のタップで購入画面を開く場所(isPurchaseScreenPresented: Bool, isAnotherScreenPresented: Bool, expectedPlace: NotificationTapPurchaseScreenPlace) {
-        #expect(notificationTapPurchaseScreenPlace(isPurchaseScreenPresented: isPurchaseScreenPresented, isAnotherScreenPresented: isAnotherScreenPresented) == expectedPlace)
     }
 
     /// 開く URL がある時は通知が指すお気に入りの識別子を返し、開く URL が無い時 (削除済み・タップ以外の操作) は nil を返す。
