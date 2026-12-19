@@ -82,7 +82,7 @@ bannzai の返答 (2026-11-18。https://github.com/bannzai/quickbuy/issues/8#iss
 | 日付 | 場面 | 決めたこと | 決めた人 |
 | --- | --- | --- | --- |
 | 2026-11-16 | 立ち上げ設定 | リポジトリ名は quickbuy、公開設定は public、配信先は iOS (SwiftUI) + Android (Kotlin) のストア配布 (https://github.com/bannzai/IdeaMemo/issues/398#issuecomment-6932881903 ) | bannzai |
-| 2026-11-17 | 立ち上げの依頼 | ビルド・simulator・ブラウザの動作確認は作業用の Mac で行わず、外部のマシン (public の間は simtunnel / GitHub Actions、private になったら Devin) で行う | bannzai |
+| 2026-11-17 | 立ち上げの依頼 | ビルド・テスト・simulator・ブラウザをどのマシンで動かすかは、このリポジトリで決めず、ユーザー設定に従う (2026-12-19 に、立ち上げの時の「外部のマシンで行う」から owner の指示で変えた。https://github.com/bannzai/castle/issues/4575 ) | bannzai |
 | 2026-11-17 | 立ち上げ | 購入画面は決まった形の URL で開き、支払いの確定は毎回本人が行う。EC サイトのログイン情報を預からない (企画の「採らない方式」を ADR 0003 に記録) | agent |
 | 2026-11-17 | 立ち上げ | 最初の版はお気に入りを端末内 (アプリとウィジェットが共有する領域) に持ち、サーバーとログインを持たない (ADR 0001) | agent (変えにくい面) |
 | 2026-11-17 | 立ち上げ | Xcode プロジェクトは `QuickBuy.xcodeproj` を直接管理し、XcodeGen を使わない (ADR 0002)。bundle ID は `com.bannzai.QuickBuy` | agent |
