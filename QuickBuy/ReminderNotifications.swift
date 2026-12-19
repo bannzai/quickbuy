@@ -144,6 +144,14 @@ func openingURLForNotificationResponse(
 
 /// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、アプリが出すタブを返す。
 ///
+/// 通知への操作で、購入画面で開くよう画面へ求めるお気に入りの識別子を返す。
+///
+/// `openingURL` は `openingURLForNotificationResponse` が返した開く URL で、タップ以外の操作の時と、通知が指すお気に入りが保存されていない時は nil。
+/// 開く URL がある時は、通知の付加情報 `userInfo` が指すお気に入りの識別子を返し、開く URL が無い時は nil (購入画面を開かない) を返す。
+func favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: URL?, userInfo: [AnyHashable: Any]) -> UUID? {
+    openingURL == nil ? nil : favoriteNotificationFavoriteID(userInfo: userInfo)
+}
+
 /// 通知のタップ (`UNNotificationDefaultActionIdentifier`) なのに開く URL が無い時 (`openingURLForNotificationResponse` が nil を返した時。
 /// 通知が指すお気に入りが削除済みの時など) は、お気に入りのタブを返す。タップでアプリは前面に来るが何も開かれないため、今のお気に入りの状態を見せる
 /// (documents/DIRECTION.md「決めたこと」の 2026-11-20 の通知が指すお気に入りが無い時の行)。
@@ -272,8 +280,8 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
             if let requestedAppTab = appTabForNotificationResponse(actionIdentifier: response.actionIdentifier, openingURL: openingURL) {
                 self.appTabRequestedByNotificationTap = requestedAppTab
             }
-            if openingURL != nil {
-                self.favoriteIDOfPurchaseScreenRequestedByNotificationTap = favoriteNotificationFavoriteID(userInfo: response.notification.request.content.userInfo)
+            if let requestedFavoriteID = favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: openingURL, userInfo: response.notification.request.content.userInfo) {
+                self.favoriteIDOfPurchaseScreenRequestedByNotificationTap = requestedFavoriteID
             }
             completionHandler()
         }

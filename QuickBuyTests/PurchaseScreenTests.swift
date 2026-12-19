@@ -41,7 +41,7 @@ struct PurchaseScreenTests {
 
     // MARK: - 支払いを終えたページの URL
 
-    /// 決済の区切り (`checkouts` か `checkout`) の後に `thank-you` か `thank_you` があるパスは、支払いを終えたページ。
+    /// パスの区切りに、決済の区切り (`checkouts` か `checkout`) と `thank-you` か `thank_you` の両方があるパスは、支払いを終えたページ (順序は見ない)。
     /// 新しい決済の形 (`/checkouts/cn/{値}/…`)、店の ID が前に付く古い形、言語の区切りが前に付く形、クエリ付き、大文字を含む形を並べる。
     @Test(arguments: [
         "https://mori-coffee.example/checkouts/cn/hWN1a2/thank-you",
@@ -122,6 +122,134 @@ struct PurchaseScreenTests {
         #expect(try loadFavorites(fileURL: fileURL).map(\.lastPurchasedAt) == [nil, nil])
     }
 
+    /// 1 回開いた間に支払いを終えたページを 2 回読んでも、日時は 1 回目のまま書き直さない (2 回目は保存せずに保存し終えたと返す)。
+    @Test func 一度保存した後は支払いを終えたページを読み直しても日時を書き直さない() throws {
+        let fileURL = try fileURLWithCartInFavorites()
+        let completedURL = try #require(URL(string: "https://mori-coffee.example/checkouts/cn/hWN1a2/thank-you"))
+        let isRecordedFirst = recordFavoritePurchaseOnceIfCheckoutCompleted(url: completedURL, favoriteID: purchasedFavoriteID, isPurchaseRecorded: false, now: purchasedAt, fileURL: fileURL)
+        #expect(isRecordedFirst)
+        #expect(
+            recordFavoritePurchaseOnceIfCheckoutCompleted(
+                url: completedURL,
+                favoriteID: purchasedFavoriteID,
+                isPurchaseRecorded: isRecordedFirst,
+                now: purchasedAt.addingTimeInterval(60),
+                fileURL: fileURL
+            )
+        )
+        #expect(try loadFavorites(fileURL: fileURL).map(\.lastPurchasedAt) == [purchasedAt, nil])
+    }
+
+    /// 支払いを終える前のページの後に支払いを終えたページに変わった時は、そこで保存する。
+    @Test func 支払いを終える前のページの後に支払いを終えたページで保存する() throws {
+        let fileURL = try fileURLWithCartInFavorites()
+        let isRecordedBeforePayment = recordFavoritePurchaseOnceIfCheckoutCompleted(
+            url: try #require(URL(string: "https://mori-coffee.example/checkouts/cn/hWN1a2/payment")),
+            favoriteID: purchasedFavoriteID,
+            isPurchaseRecorded: false,
+            now: cartInAt,
+            fileURL: fileURL
+        )
+        #expect(!isRecordedBeforePayment)
+        #expect(
+            recordFavoritePurchaseOnceIfCheckoutCompleted(
+                url: try #require(URL(string: "https://mori-coffee.example/checkouts/cn/hWN1a2/thank-you")),
+                favoriteID: purchasedFavoriteID,
+                isPurchaseRecorded: isRecordedBeforePayment,
+                now: purchasedAt,
+                fileURL: fileURL
+            )
+        )
+        #expect(try loadFavorites(fileURL: fileURL).map(\.lastPurchasedAt) == [purchasedAt, nil])
+    }
+
+    /// 保存に失敗した時 (お気に入りが削除されていた時) は保存し終えていないと返し、次に URL が変わった時に試み直せる。
+    @Test func 保存に失敗した後は次のURLの変化で試み直す() throws {
+        let fileURL = try fileURLWithCartInFavorites()
+        let completedURL = try #require(URL(string: "https://mori-coffee.example/checkouts/cn/hWN1a2/thank-you"))
+        let isRecordedAfterFailure = recordFavoritePurchaseOnceIfCheckoutCompleted(url: completedURL, favoriteID: UUID(), isPurchaseRecorded: false, now: purchasedAt, fileURL: fileURL)
+        #expect(!isRecordedAfterFailure)
+        #expect(
+            recordFavoritePurchaseOnceIfCheckoutCompleted(
+                url: completedURL,
+                favoriteID: purchasedFavoriteID,
+                isPurchaseRecorded: isRecordedAfterFailure,
+                now: purchasedAt,
+                fileURL: fileURL
+            )
+        )
+        #expect(try loadFavorites(fileURL: fileURL).map(\.lastPurchasedAt) == [purchasedAt, nil])
+    }
+
+    // MARK: - 購入画面の遷移先
+
+    /// Web のページのスキーム (大文字を含む) はこの画面で開く。
+    @Test(arguments: [
+        "http://mori-coffee.example/cart",
+        "https://mori-coffee.example/checkouts/cn/hWN1a2",
+        "HTTPS://shop.app/pay",
+        "about:blank",
+        "blob:https://mori-coffee.example/0c1d",
+        "data:text/html,checkout",
+    ])
+    func Webのページの遷移は開く(urlString: String) throws {
+        #expect(isPurchaseWebViewNavigationAllowed(url: try #require(URL(string: urlString))))
+    }
+
+    /// Web のページでないスキーム (電話・メール・他のアプリ・似た名前のスキーム) と、スキームの無い URL・nil は開かない。
+    @Test(arguments: [
+        "tel:117",
+        "mailto:shop@mori-coffee.example",
+        "shopify://checkout",
+        "httpx://mori-coffee.example/cart",
+        "https-app://mori-coffee.example/cart",
+        "mori-coffee.example/cart",
+    ])
+    func Webのページでない遷移は開かない(urlString: String) throws {
+        #expect(!isPurchaseWebViewNavigationAllowed(url: try #require(URL(string: urlString))))
+    }
+
+    /// URL の無い遷移は開かない。
+    @Test func URLの無い遷移は開かない() {
+        #expect(!isPurchaseWebViewNavigationAllowed(url: nil))
+    }
+
+    // MARK: - 通知のタップで開く購入画面
+
+    /// 求められた識別子のお気に入りが保存されていれば、保存済みの値を返す。
+    @Test func 保存されているお気に入りを購入画面に渡す() throws {
+        #expect(favoriteOfPurchaseScreen(favoriteID: otherFavoriteID, fileURL: try fileURLWithCartInFavorites())?.id == otherFavoriteID)
+    }
+
+    /// 削除済みのお気に入りと、読めない保存先では、購入画面を開かない (nil を返す)。
+    @Test func 削除済みのお気に入りと読めない保存先では購入画面を開かない() throws {
+        #expect(favoriteOfPurchaseScreen(favoriteID: UUID(), fileURL: try fileURLWithCartInFavorites()) == nil)
+        let brokenFileURL = temporaryFavoritesFileURL()
+        try Data("not json".utf8).write(to: brokenFileURL)
+        #expect(favoriteOfPurchaseScreen(favoriteID: purchasedFavoriteID, fileURL: brokenFileURL) == nil)
+    }
+
+    /// 購入画面が出ていればほかの画面の有無に関わらずアプリの中で開き直し、購入画面が出ておらずほかの画面が出ている時だけ外のブラウザで開く。
+    @Test(arguments: [
+        (false, false, NotificationTapPurchaseScreenPlace.app),
+        (true, false, NotificationTapPurchaseScreenPlace.app),
+        (true, true, NotificationTapPurchaseScreenPlace.app),
+        (false, true, NotificationTapPurchaseScreenPlace.browser),
+    ])
+    func 通知のタップで購入画面を開く場所(isPurchaseScreenPresented: Bool, isAnotherScreenPresented: Bool, expectedPlace: NotificationTapPurchaseScreenPlace) {
+        #expect(notificationTapPurchaseScreenPlace(isPurchaseScreenPresented: isPurchaseScreenPresented, isAnotherScreenPresented: isAnotherScreenPresented) == expectedPlace)
+    }
+
+    /// 開く URL がある時は通知が指すお気に入りの識別子を返し、開く URL が無い時 (削除済み・タップ以外の操作) は nil を返す。
+    @Test func 開くURLがある時だけ通知が指すお気に入りを購入画面に求める() throws {
+        let userInfo: [AnyHashable: Any] = [favoriteNotificationFavoriteIDKey: purchasedFavoriteID.uuidString]
+        #expect(
+            favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: try #require(URL(string: "https://mori-coffee.example/cart/add?id=70881412&quantity=1")), userInfo: userInfo)
+                == purchasedFavoriteID
+        )
+        #expect(favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: nil, userInfo: userInfo) == nil)
+    }
+
     // MARK: - 最後に購入した日の文言
 
     /// 東京の暦で数える。
@@ -148,7 +276,7 @@ struct PurchaseScreenTests {
 
     /// 足した 8 つの言語で、最後に購入した日の文言は日本語の前置きのまま出ない (訳が引ける)。
     @Test(arguments: ["en", "es", "fr", "de", "pt-BR", "ko", "zh-Hans", "zh-Hant"])
-    func 最後に購入した日は九つの言語で訳が引ける(localeIdentifier: String) {
+    func 最後に購入した日は日本語のほかの八つの言語で訳が引ける(localeIdentifier: String) {
         let text = lastPurchasedText(lastPurchasedAt: purchasedAt, now: purchasedAt, calendar: tokyoCalendar, locale: Locale(identifier: localeIdentifier), region: nil)
         #expect(!text.contains("前回の購入"), "\(localeIdentifier): \(text)")
     }

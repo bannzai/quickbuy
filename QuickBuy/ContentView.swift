@@ -18,6 +18,10 @@ struct ContentView: View {
     @State private var purchasingFavorite: Favorite?
     /// アプリの中の購入画面を最後に閉じた時刻。お気に入りの一覧が、購入画面で保存した最後に購入した日時を読み直すために見る。閉じたことが無い時は nil。
     @State private var purchaseScreenDismissedAt: Date?
+    /// アプリの中の購入画面を開くたびに変える値。購入画面が出ている時に同じお気に入りを開き直した時も、画面を作り直して最初の URL から読み込み直すために使う。
+    @State private var purchaseScreenOpeningID = UUID()
+    /// 外のブラウザ (既定のブラウザ) で開く処理。通知のタップで、ほかの画面が出ていてアプリの中の購入画面を出せない時に使う。
+    @Environment(\.openURL) private var openURL
 
     /// トップページとお気に入りの一覧のタブ、または保存先を開けないことの表示。
     var body: some View {
@@ -36,6 +40,7 @@ struct ContentView: View {
                     purchaseScreenDismissedAt: purchaseScreenDismissedAt
                 ) { openedFavorite in
                     purchasingFavorite = openedFavorite
+                    purchaseScreenOpeningID = UUID()
                 }
                     .tabItem {
                         Label("お気に入り", systemImage: "star")
@@ -50,26 +55,40 @@ struct ContentView: View {
             }
             .sheet(item: $purchasingFavorite, onDismiss: { purchaseScreenDismissedAt = .now }) { favorite in
                 PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL)
+                    .id(purchaseScreenOpeningID)
             }
             .onOpenURL { openedURL in
                 if let openedTab = appTab(openedURL: openedURL) {
                     selectedTab = openedTab
                 }
             }
-            // 通知のタップでアプリが起動した時は、画面ができる前に求めが届いていることがあるため、画面が出た時にも読む。
+            // 通知のタップの求め (タブと購入画面) は、通知のタップでアプリが起動した時は画面ができる前に届いていることがあるため、画面が出た時にも読む。
             .onChange(of: reminderNotificationDelegate.appTabRequestedByNotificationTap, initial: true) { _, requestedAppTab in
                 if let requestedAppTab {
                     selectedTab = requestedAppTab
                     reminderNotificationDelegate.appTabRequestedByNotificationTap = nil
                 }
             }
-            // 通知のタップでアプリが起動した時は、画面ができる前に求めが届いていることがあるため、画面が出た時にも読む。
             .onChange(of: reminderNotificationDelegate.favoriteIDOfPurchaseScreenRequestedByNotificationTap, initial: true) { _, requestedFavoriteID in
                 guard let requestedFavoriteID else {
                     return
                 }
                 reminderNotificationDelegate.favoriteIDOfPurchaseScreenRequestedByNotificationTap = nil
-                purchasingFavorite = try? loadFavorites(fileURL: favoritesFileURL).first { $0.id == requestedFavoriteID }
+                guard let requestedFavorite = favoriteOfPurchaseScreen(favoriteID: requestedFavoriteID, fileURL: favoritesFileURL) else {
+                    return
+                }
+                switch notificationTapPurchaseScreenPlace(
+                    isPurchaseScreenPresented: purchasingFavorite != nil,
+                    isAnotherScreenPresented: isOnboardingPresented || isScreenPresentedOverKeyWindowRoot()
+                ) {
+                case .app:
+                    purchasingFavorite = requestedFavorite
+                    purchaseScreenOpeningID = UUID()
+                case .browser:
+                    if let requestedFavoriteOpeningURL = openingURL(favorite: requestedFavorite) {
+                        openURL(requestedFavoriteOpeningURL)
+                    }
+                }
             }
             // 選んでいないタブの task は動かないため、前面に来た時にどのタブでも行う処理はタブの外に置く。
             // 通知が許可されているのに予約の無いリマインド (通知を拒否していた間に保存したもの) を予約し、
@@ -88,6 +107,17 @@ struct ContentView: View {
             FavoritesStoreUnavailableView()
         }
     }
+}
+
+/// 前面の窓の一番下の画面の上に、ほかの画面 (シート・全画面の表示) が出ていれば true を返す。
+///
+/// 編集・追加・設定・商品の追加などの画面は、それぞれの画面が自分の状態で出しているため、タブの外 (`ContentView`) からは UIKit の表示の状態で確かめる。
+@MainActor
+func isScreenPresentedOverKeyWindowRoot() -> Bool {
+    UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .flatMap(\.windows)
+        .contains { $0.isKeyWindow && $0.rootViewController?.presentedViewController != nil }
 }
 
 /// お気に入りの一覧の上に、通知の許可の説明の画面と同時には表示できない画面 (編集・追加・設定の画面とオンボーディング) が出ているかを返す。

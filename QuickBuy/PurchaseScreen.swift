@@ -17,7 +17,7 @@ func isShopifyCheckoutCompletedURL(url: URL) -> Bool {
 
 /// アプリの中の購入画面の URL が `url` に変わった時に呼び、支払いを終えたページ (`isShopifyCheckoutCompletedURL(url:)`) なら、識別子が `favoriteID` のお気に入りを `now` に購入したこととして保存して true を返す。
 ///
-/// 支払いを終えたページでない時は何も保存せずに false を返す。URL は保存もログへの出力もしない (保存するのは日時だけ。documents/adr/0003)。
+/// 支払いを終えたページでない時は何も保存せずに false を返す。URL は保存もログへの出力もしない (保存するのは日時だけ。documents/adr/0005)。
 /// その識別子のお気に入りが保存されていない時は `FavoriteStoreError.favoriteNotFound` を投げる。
 func recordFavoritePurchaseIfCheckoutCompleted(url: URL, favoriteID: UUID, now: Date, fileURL: URL) throws -> Bool {
     guard isShopifyCheckoutCompletedURL(url: url) else {
@@ -27,10 +27,50 @@ func recordFavoritePurchaseIfCheckoutCompleted(url: URL, favoriteID: UUID, now: 
     return true
 }
 
+/// アプリの中の購入画面を 1 回開いた間に、画面の URL が `url` に変わった時に呼び、最後に購入した日時を保存し終えているかを返す。
+///
+/// `isPurchaseRecorded` は、この画面を開いてから前の呼び出しまでに保存し終えていれば true。true の時は保存せずに true を返し、同じ画面で支払いを終えたページを読み直しても日時を書き直さない。
+/// false の時は `recordFavoritePurchaseIfCheckoutCompleted` で保存を試み、保存したら true、支払いを終えたページでない時と保存に失敗した時は false を返す (失敗した時は、次に URL が変わった時に試み直す)。
+/// 保存に失敗しても利用者には知らせない。支払いは店の側で終わっているため画面は止めず、最後に購入した日が付かないだけにする (documents/DIRECTION.md「決めたこと」の 2026-12-19 の行)。
+func recordFavoritePurchaseOnceIfCheckoutCompleted(url: URL, favoriteID: UUID, isPurchaseRecorded: Bool, now: Date, fileURL: URL) -> Bool {
+    isPurchaseRecorded || ((try? recordFavoritePurchaseIfCheckoutCompleted(url: url, favoriteID: favoriteID, now: now, fileURL: fileURL)) ?? false)
+}
+
+/// アプリの中の購入画面でこの画面のまま開く遷移先なら true を返す。Web のページ (http・https・about・blob・data) の URL だけを開き、
+/// ほかのスキーム (他のアプリを開く URL・電話・メール等) と、スキームの無い URL・nil は開かない。
+///
+/// 店のドメインの外 (決済の事業者・Shop Pay のログイン等) の Web のページも開く。決済の途中で店のドメインの外へ移るため (documents/DIRECTION.md「決めたこと」の 2026-12-19 の行)。
+func isPurchaseWebViewNavigationAllowed(url: URL?) -> Bool {
+    ["http", "https", "about", "blob", "data"].contains(url?.scheme?.lowercased() ?? "")
+}
+
+/// 保存先 `fileURL` から、識別子が `favoriteID` のお気に入りを読んで返す。購入画面を開く直前に、保存済みの最新の値を得るために使う。
+/// 保存されていない (削除済み) 時と、保存先を読めない時は nil を返す (購入画面を開かない)。
+func favoriteOfPurchaseScreen(favoriteID: UUID, fileURL: URL) -> Favorite? {
+    try? loadFavorites(fileURL: fileURL).first { $0.id == favoriteID }
+}
+
+/// 通知のタップで購入画面を開く場所。
+enum NotificationTapPurchaseScreenPlace: Equatable {
+    /// アプリの中の購入画面 (`PurchaseScreenView`)。
+    case app
+    /// 外のブラウザ (既定のブラウザ)。
+    case browser
+}
+
+/// 通知のタップで購入画面を開く場所を返す。
+///
+/// `isPurchaseScreenPresented` はアプリの中の購入画面が出ている時に true で、その時は同じ画面を求められたお気に入りで開き直す (`.app`)。
+/// `isAnotherScreenPresented` は購入画面のほかの画面 (編集・追加・設定・オンボーディング等) がタブの上に出ている時に true。
+/// 購入画面が出ておらずほかの画面が出ている時は、その画面の上にアプリの中の購入画面を重ねて出せないため外のブラウザで開く (`.browser`。開いたと記録したのに何も出ない状態にしないため。documents/DIRECTION.md「決めたこと」の 2026-12-19 の行)。
+func notificationTapPurchaseScreenPlace(isPurchaseScreenPresented: Bool, isAnotherScreenPresented: Bool) -> NotificationTapPurchaseScreenPlace {
+    !isPurchaseScreenPresented && isAnotherScreenPresented ? .browser : .app
+}
+
 /// アプリの中で開く、Shopify の店の購入画面。保存済みのお気に入りから組み立てた URL (`openingURL(favorite:)`) を開き、支払いの操作は利用者が店の画面で行う。
 ///
 /// 画面の URL が支払いを終えたページに変わった時に、そのお気に入りの最後に購入した日時を保存する (1 回開いた間に 1 度だけ)。
-/// ページの中身は読まず、スクリプトも差し込まない (documents/adr/0003)。上のバーに、閉じるボタンと、同じお気に入りの購入画面を外のブラウザで開き直すボタンを置く。
+/// ページの中身は読まず、スクリプトも差し込まない (documents/adr/0005)。上のバーに、閉じるボタンと、同じお気に入りの購入画面を外のブラウザで開き直すボタンを置く。
 struct PurchaseScreenView: View {
     /// 開くお気に入り (開いた時点の保存済みの値)。
     let favorite: Favorite
@@ -50,11 +90,13 @@ struct PurchaseScreenView: View {
             Group {
                 if let favoriteOpeningURL = openingURL(favorite: favorite) {
                     PurchaseWebView(initialURL: favoriteOpeningURL) { pageURL in
-                        guard !isPurchaseRecorded else {
-                            return
-                        }
-                        // 保存に失敗しても、支払いは店の側で終わっているため画面は止めない。最後に購入した日が付かないだけにする。
-                        isPurchaseRecorded = (try? recordFavoritePurchaseIfCheckoutCompleted(url: pageURL, favoriteID: favorite.id, now: .now, fileURL: favoritesFileURL)) ?? false
+                        isPurchaseRecorded = recordFavoritePurchaseOnceIfCheckoutCompleted(
+                            url: pageURL,
+                            favoriteID: favorite.id,
+                            isPurchaseRecorded: isPurchaseRecorded,
+                            now: .now,
+                            fileURL: favoritesFileURL
+                        )
                     }
                     .ignoresSafeArea(edges: .bottom)
                 }
@@ -105,9 +147,10 @@ struct PurchaseWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        context.coordinator.urlObservation = webView.observe(\.url, options: [.new]) { observedWebView, _ in
+        // Coordinator は監視を持つため、監視の処理からは弱く参照する (強く参照すると、画面を閉じても Coordinator と監視が解放されない)。
+        context.coordinator.urlObservation = webView.observe(\.url, options: [.new]) { [weak coordinator = context.coordinator] observedWebView, _ in
             if let pageURL = observedWebView.url {
-                context.coordinator.onURLChange(pageURL)
+                coordinator?.onURLChange(pageURL)
             }
         }
         webView.load(URLRequest(url: initialURL))
@@ -134,9 +177,9 @@ struct PurchaseWebView: UIViewRepresentable {
             self.onURLChange = onURLChange
         }
 
-        /// Web のページ (http・https・about・blob・data) の遷移だけをこの画面で開き、それ以外のスキーム (他のアプリを開く URL・電話・メール等) の遷移は開かない。
+        /// `isPurchaseWebViewNavigationAllowed(url:)` が許す遷移だけをこの画面で開く。
         func webView(_: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
-            decisionHandler(["http", "https", "about", "blob", "data"].contains(navigationAction.request.url?.scheme?.lowercased() ?? "") ? .allow : .cancel)
+            decisionHandler(isPurchaseWebViewNavigationAllowed(url: navigationAction.request.url) ? .allow : .cancel)
         }
 
         /// 新しいウィンドウで開くリンク (`target="_blank"`) を、同じ画面で開く。
