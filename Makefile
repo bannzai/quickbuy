@@ -19,8 +19,10 @@ $(GOOGLE_SERVICE_INFO_PLIST):
 	firebase apps:sdkconfig IOS $(FIREBASE_IOS_APP_ID) --project $(FIREBASE_PROJECT) --out $@
 
 # Simulator 向けビルド。generic destination なら simulator の起動なしでビルドできる
+# 署名の設定は変えない (.github/workflows/simulator-session.yml の「Simulator 用 Debug ビルド」と同じ)。CODE_SIGNING_ALLOWED=NO にすると
+# App Group の entitlement が付かず、起動すると「お気に入りの保存先を開けません」になる (2026-11-19 に simtunnel で確認)
 build-ios: $(GOOGLE_SERVICE_INFO_PLIST)
-	xcodebuild -project $(XCODEPROJ) -scheme $(SCHEME) -configuration $(CONFIGURATION) -derivedDataPath $(DERIVED_DATA) -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+	xcodebuild -project $(XCODEPROJ) -scheme $(SCHEME) -configuration $(CONFIGURATION) -derivedDataPath $(DERIVED_DATA) -destination 'generic/platform=iOS Simulator' build
 
 # 実機向けビルド。code signing が必要なため、provisioning profile の自動生成とこの Mac へのデバイス登録を CLI から行えるようにする
 device: $(GOOGLE_SERVICE_INFO_PLIST)
