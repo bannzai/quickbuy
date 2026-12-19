@@ -37,7 +37,7 @@ Shopify の店で「同じものをまた買う」ための、再購入のショ
 ## 守ること
 
 - アプリは購入を完了させない。EC サイトのログイン情報を預からない。購入画面の URL は決まった形で組み立てる ([ADR 0003](adr/0003-open-purchase-screen-by-fixed-url-and-user-confirms-payment.md))
-- アプリの中の購入画面で読むのは画面の URL だけで、URL は保存もログへの出力もしない ([ADR 0005](adr/0005-open-shopify-purchase-screen-in-app-and-detect-payment-by-url.md))
+- アプリの中の購入画面で読むのは画面の URL だけで、URL は保存もログへの出力もしない。ページが出すダイアログは利用者に見せて答えを返すだけにする ([ADR 0005](adr/0005-open-shopify-purchase-screen-in-app-and-detect-payment-by-url.md))
 - 消費者向けアプリは無料
 - 連絡先のメールアドレスは bannzai.app@gmail.com
 

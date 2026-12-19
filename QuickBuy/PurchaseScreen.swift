@@ -60,7 +60,7 @@ func favoriteOfPurchaseScreen(favoriteID: UUID, fileURL: URL) -> Favorite? {
 /// アプリの中で開く、Shopify の店の購入画面。保存済みのお気に入りから組み立てた URL (`openingURL(favorite:)`) を開き、支払いの操作は利用者が店の画面で行う。
 ///
 /// 画面の URL が支払いを終えたページに変わった時に、そのお気に入りの最後に購入した日時を保存する (1 回開いた間に 1 度だけ)。
-/// ページの中身は読まず、スクリプトも差し込まない (documents/adr/0005)。上のバーに、閉じるボタンと、同じお気に入りの購入画面を外のブラウザで開き直すボタンを置く。
+/// ページの中身は読まず、スクリプトも差し込まない。ページが出すダイアログは利用者に見せて答えを返すだけにする (documents/adr/0005)。上のバーに、閉じるボタンと、同じお気に入りの購入画面を外のブラウザで開き直すボタンを置く。
 struct PurchaseScreenView: View {
     /// 開くお気に入り (開いた時点の保存済みの値)。
     let favorite: Favorite
@@ -152,12 +152,14 @@ func topmostPresentableViewController() -> UIViewController? {
 ///
 /// 下に出ていた画面は閉じないため、購入画面を閉じると元の画面 (入力の途中の値を含む) に戻る (documents/DIRECTION.md「決めたこと」の 2026-12-19 のレビューの行)。
 /// 購入画面が既に一番上に出ている時は、それを閉じてから出し直す (最初の URL から読み込み直す)。購入画面を閉じ終えた時に `onDismiss` を呼ぶ。
-/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
+/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中と、Web のページのダイアログが出ている間は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
 @MainActor
 func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss: @escaping () -> Void) async -> Bool {
     // 100 ミリ秒ごとに 30 回 (3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
     for _ in 0..<30 {
-        if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
+        if topmostPresentableViewController() is UIAlertController {
+            // 購入画面の Web のページのダイアログが出ている間は、答えを待っているページを閉じないよう、ダイアログが閉じるまで出さない。
+        } else if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
             shownPurchaseScreen.dismiss(animated: false)
         } else if let presentingViewController = topmostPresentableViewController() {
             let purchaseScreen = PurchaseScreenHostingController(rootView: PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) {})
@@ -239,39 +241,74 @@ struct PurchaseWebView: UIViewRepresentable {
         }
 
         /// Web のページの `alert()` を、ページのドメインを見出しにしたダイアログで見せる。
-        func webView(_: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor () -> Void) {
-            presentWebPageDialog(pageHost: frame.request.url?.host(), message: message, textFieldDefaultText: nil, hasCancelButton: false) { _ in
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor () -> Void) {
+            presentWebPageDialog(webView: webView, frame: frame, message: message, textFieldDefaultText: nil, hasCancelButton: false) { _ in
                 completionHandler()
             }
         }
 
         /// Web のページの `confirm()` を、ページのドメインを見出しにした OK とキャンセルのダイアログで見せ、OK を選んだら true を返す。
-        func webView(_: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (Bool) -> Void) {
-            presentWebPageDialog(pageHost: frame.request.url?.host(), message: message, textFieldDefaultText: nil, hasCancelButton: true) { enteredText in
+        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (Bool) -> Void) {
+            presentWebPageDialog(webView: webView, frame: frame, message: message, textFieldDefaultText: nil, hasCancelButton: true) { enteredText in
                 completionHandler(enteredText != nil)
             }
         }
 
         /// Web のページの `prompt()` を、ページのドメインを見出しにした入力欄付きのダイアログで見せ、OK を選んだら入力した文字を返す。
-        func webView(_: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (String?) -> Void) {
-            presentWebPageDialog(pageHost: frame.request.url?.host(), message: prompt, textFieldDefaultText: defaultText ?? "", hasCancelButton: true, completion: completionHandler)
+        func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (String?) -> Void) {
+            // ページが初めの文字を渡さない時は、空の入力欄にする (Safari の prompt() と同じ見え方)。
+            presentWebPageDialog(webView: webView, frame: frame, message: prompt, textFieldDefaultText: defaultText ?? "", hasCancelButton: true, completion: completionHandler)
         }
     }
 }
 
-/// 購入画面の Web のページが出すダイアログ (`alert()`・`confirm()`・`prompt()`) を、一番上の画面に重ねて見せる。
+/// Web のページが出したダイアログの答えを、WebKit に 1 度だけ返す。
+///
+/// WebKit は、ダイアログの completionHandler が呼ばれないまま解放されると例外を投げる (WKUIDelegate の completionHandler の決まり)。
+/// ボタンを押さずにダイアログが消えた時 (下の画面ごと閉じられた時等) も答えを返すため、`complete(enteredText:)` が呼ばれないまま解放されたら nil (キャンセル) を返す。
+/// 解放の時に処理を足すため、クラスにしている。
+final class WebPageDialogCompletion {
+    /// 答えを受け取る処理 (WebKit の completionHandler に渡す処理)。答えを返した後は nil にする。
+    private var completion: (@MainActor (String?) -> Void)?
+
+    /// 答えを受け取る処理 `completion` を持って作る。
+    init(completion: @escaping @MainActor (String?) -> Void) {
+        self.completion = completion
+    }
+
+    /// 答え `enteredText` (OK なら入力欄の文字か空文字、キャンセルなら nil) を返す。2 度目からは何もしない。
+    @MainActor
+    func complete(enteredText: String?) {
+        completion?(enteredText)
+        completion = nil
+    }
+
+    /// 答えを返さないまま解放された時に、キャンセルとして nil を返す。
+    deinit {
+        if let completion {
+            Task { @MainActor in
+                completion(nil)
+            }
+        }
+    }
+}
+
+/// 購入画面の Web のページ `webView` が出すダイアログ (`alert()`・`confirm()`・`prompt()`) を、その購入画面の上に重ねて見せる。
 ///
 /// WKWebView はこの扱いが無いと `alert()` を OK、`confirm()`・`prompt()` をキャンセルとして扱い、利用者に見せない (WebKit の SDK のヘッダー `WKUIDelegate.h` の各メソッドの説明「If you do not implement this method, the web view will behave as if the user selected the ... button.」)。
-/// 見出しには、どのサイトの文かが分かるようにページのドメイン `pageHost` を出す (同じヘッダーの「your app should call attention to the fact that a specific website controls the content in this panel」)。
+/// 見出しには、どのサイトの文かが分かるようにダイアログを出したフレーム `frame` のドメインを出す (同じヘッダーの「your app should call attention to the fact that a specific website controls the content in this panel」)。
+/// フレームのドメインが空 (`about:`・`data:` のページ) の時は、画面の URL のドメインを出す。ページの文とドメインは見せるためだけに使い、保存・ログ・計測に載せない (ADR 0005)。
 /// `textFieldDefaultText` が nil でない時は、その文字を入れた入力欄を付ける。`hasCancelButton` が true の時はキャンセルのボタンを付ける。
-/// 閉じた時に `completion` を 1 度だけ呼び、OK なら入力欄の文字 (入力欄が無い時は空文字)、キャンセルか出せなかった時は nil を渡す。
+/// 閉じた時に `completion` を 1 度だけ呼び、OK なら入力欄の文字 (入力欄が無い時は空文字)、キャンセル・出せなかった時・ボタンを押さずに消えた時は nil を渡す。
+/// `webView` を持つ購入画面が一番上に出ていない時 (ほかのダイアログや画面が上にある時) は出さない。
 @MainActor
-func presentWebPageDialog(pageHost: String?, message: String, textFieldDefaultText: String?, hasCancelButton: Bool, completion: @escaping @MainActor (String?) -> Void) {
-    guard let presentingViewController = topmostPresentableViewController() else {
-        completion(nil)
+func presentWebPageDialog(webView: WKWebView, frame: WKFrameInfo, message: String, textFieldDefaultText: String?, hasCancelButton: Bool, completion: @escaping @MainActor (String?) -> Void) {
+    let dialogCompletion = WebPageDialogCompletion(completion: completion)
+    guard let purchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController, webView.isDescendant(of: purchaseScreen.view) else {
+        dialogCompletion.complete(enteredText: nil)
         return
     }
-    let alertController = UIAlertController(title: pageHost, message: message, preferredStyle: .alert)
+    let alertController = UIAlertController(title: frame.securityOrigin.host.isEmpty ? webView.url?.host() : frame.securityOrigin.host, message: message, preferredStyle: .alert)
     if let textFieldDefaultText {
         alertController.addTextField { textField in
             textField.text = textFieldDefaultText
@@ -279,12 +316,12 @@ func presentWebPageDialog(pageHost: String?, message: String, textFieldDefaultTe
     }
     if hasCancelButton {
         alertController.addAction(UIAlertAction(title: String(localized: "キャンセル"), style: .cancel) { _ in
-            completion(nil)
+            dialogCompletion.complete(enteredText: nil)
         })
     }
     alertController.addAction(UIAlertAction(title: String(localized: "OK"), style: .default) { [weak alertController] _ in
         // 入力欄の無い alert・confirm は OK を nil でない値で伝える (nil はキャンセルを表す) ため、空文字を渡す。
-        completion(alertController?.textFields?.first?.text ?? "")
+        dialogCompletion.complete(enteredText: alertController?.textFields?.first?.text ?? "")
     })
-    presentingViewController.present(alertController, animated: true)
+    purchaseScreen.present(alertController, animated: true)
 }

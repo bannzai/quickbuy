@@ -293,4 +293,22 @@ struct PurchaseScreenTests {
         let text = lastPurchasedText(lastPurchasedAt: purchasedAt, now: purchasedAt, calendar: tokyoCalendar, locale: Locale(identifier: localeIdentifier), region: nil)
         #expect(!text.contains("前回の購入"), "\(localeIdentifier): \(text)")
     }
+
+    /// Web のページのダイアログの答えは、続けて返しても最初の 1 つだけが WebKit に届く (WebKit は completionHandler を 2 度呼ぶと例外を投げる)。
+    @Test @MainActor func ダイアログの答えは最初の1つだけを返す() {
+        var receivedAnswers: [String?] = []
+        let dialogCompletion = WebPageDialogCompletion { receivedAnswers.append($0) }
+        dialogCompletion.complete(enteredText: "200g")
+        dialogCompletion.complete(enteredText: nil)
+        dialogCompletion.complete(enteredText: "")
+        #expect(receivedAnswers == ["200g"])
+    }
+
+    /// ボタンを押さずにダイアログが消えて答えが返らないまま解放された時は、キャンセル (nil) を返す (返さないと WebKit が例外を投げる)。
+    // 返さない作りに壊れた時にテストが待ち続けないよう、時間の上限を付ける (Swift Testing の上限の最小の単位が 1 分)。
+    @Test(.timeLimit(.minutes(1))) @MainActor func 答えを返さずに解放されたらキャンセルを返す() async {
+        #expect(await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            _ = WebPageDialogCompletion { continuation.resume(returning: $0) }
+        } == nil)
+    }
 }

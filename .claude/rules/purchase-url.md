@@ -3,7 +3,7 @@
 購入画面を開く URL と、購入の流れに触れるコードを書く時に従う。決定と理由は [ADR 0003](../../documents/adr/0003-open-purchase-screen-by-fixed-url-and-user-confirms-payment.md) と、アプリの中の購入画面の [ADR 0005](../../documents/adr/0005-open-shopify-purchase-screen-in-app-and-detect-payment-by-url.md)。
 
 - 購入を完了させる処理を書かない。アプリが行うのは購入画面を開くところまで (ADR 0003)
-- アプリの中の購入画面 (`QuickBuy/PurchaseScreen.swift`) で読むのは画面の URL だけにする。ページの中身を読む・書き換える処理、スクリプトを差し込む処理、入力を代わりに行う処理を書かない。支払いを終えたかの判定は `isShopifyCheckoutCompletedURL(url:)` の 1 か所に置き、完了とする URL としない URL の両側のテストを書く (ADR 0005)
+- アプリの中の購入画面 (`QuickBuy/PurchaseScreen.swift`) で読むのは画面の URL だけにする。ページの中身を読む・書き換える処理、スクリプトを差し込む処理、入力を代わりに行う処理を書かない。ページが出すダイアログ (`alert()`・`confirm()`・`prompt()`) の文と出したフレームのドメインは、WebKit から受け取って利用者に見せ、利用者の選んだ答えを返すだけにし、保存・ログ・計測に載せない。支払いを終えたかの判定は `isShopifyCheckoutCompletedURL(url:)` の 1 か所に置き、完了とする URL としない URL の両側のテストを書く (ADR 0005)
 - 購入画面の URL と、URL に含まれる注文・決済の識別子を、保存・ログ・計測のイベントに載せない。保存するのは日時だけにする (ADR 0005)
 - Amazon のページはアプリの中の画面で開かない (ADR 0005)
 - EC サイトのログイン情報を保存・送信する処理と、ログイン済みの画面を自動で操作する処理を書かない (ADR 0003)
