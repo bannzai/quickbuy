@@ -92,9 +92,12 @@ struct ContentView: View {
     /// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面の上に出す (`presentPurchaseScreen`)。閉じた時に、お気に入りの一覧へ最後に購入した日時を読み直させる。
     private func openPurchaseScreen(favorite: Favorite, favoritesFileURL: URL) {
         Task {
-            isPurchaseScreenPresented = await presentPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL) {
+            // 出せなかった時 (false) に購入画面が既に出ていることがあるため、false にするのは購入画面を閉じた時だけにする。
+            if await presentPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL, onDismiss: {
                 isPurchaseScreenPresented = false
                 purchaseScreenDismissedAt = .now
+            }) {
+                isPurchaseScreenPresented = true
             }
         }
     }

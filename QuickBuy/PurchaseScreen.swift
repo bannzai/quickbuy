@@ -74,7 +74,7 @@ struct PurchaseScreenView: View {
     @Environment(\.openURL) private var openURL
     /// この画面を開いている間に、最後に購入した日時を保存したら true。同じ画面で支払いを終えたページを読み直しても日時を書き直さない。
     @State private var isPurchaseRecorded = false
-    /// 今表示しているページの URL。上のバーの題に、そのドメインを出すためだけに持ち、保存・ログ・計測に載せない。
+    /// 今表示しているページ (読み込みが確定したページ) の URL。上のバーの題に、そのドメインを出すためだけに持ち、保存・ログ・計測に載せない。
     @State private var pageURL: URL?
 
     /// 店の購入画面と、閉じる・外のブラウザで開くボタン。
@@ -82,8 +82,9 @@ struct PurchaseScreenView: View {
         NavigationStack {
             Group {
                 if let favoriteOpeningURL = openingURL(favorite: favorite) {
-                    PurchaseWebView(initialURL: favoriteOpeningURL) { pageURL in
-                        self.pageURL = pageURL
+                    PurchaseWebView(initialURL: favoriteOpeningURL, onPageCommit: { committedPageURL in
+                        pageURL = committedPageURL
+                    }) { pageURL in
                         isPurchaseRecorded = recordFavoritePurchaseOnceIfCheckoutCompleted(
                             url: pageURL,
                             favoriteID: favorite.id,
@@ -193,7 +194,7 @@ func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss:
     return false
 }
 
-/// 購入画面の Web のページを出す WKWebView。最初に `initialURL` を開き、画面の URL が変わるたびに `onURLChange` を呼ぶ。
+/// 購入画面の Web のページを出す WKWebView。最初に `initialURL` を開き、画面の URL が変わるたびに `onURLChange` を呼び、一番上のページの読み込みが確定するたびに `onPageCommit` を呼ぶ。
 ///
 /// 決済の画面はページを読み込み直さずに URL だけを書き換えることがあると見込み (未確認。Shopify の決済の画面でこの動きは確かめていない)、読み込みの通知ではなく WKWebView の `url` の変化を見る。
 /// `url` は KVO で変化を知らせる (Apple の文書「This property is key-value observing (KVO) compliant.」https://developer.apple.com/documentation/webkit/wkwebview/url )。
@@ -201,12 +202,16 @@ func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss:
 struct PurchaseWebView: UIViewRepresentable {
     /// 最初に開く URL (保存済みのお気に入りから組み立てた購入画面の URL)。
     let initialURL: URL
+    /// 一番上のページの読み込みが確定した時に、そのページの URL を受け取る処理。
+    ///
+    /// WKWebView の `url` は読み込みが確定する前から移動先の URL を返し、その間の画面は前のページのままなので、表示中のページを示す題はこちらで更新する。
+    let onPageCommit: (URL) -> Void
     /// 画面の URL が変わった時に、変わった後の URL を受け取る処理。
     let onURLChange: (URL) -> Void
 
     /// 画面の URL の監視と、Web のページからの画面遷移の扱いを持つ `Coordinator` を作る。
     func makeCoordinator() -> Coordinator {
-        Coordinator(onURLChange: onURLChange)
+        Coordinator(onPageCommit: onPageCommit, onURLChange: onURLChange)
     }
 
     /// `initialURL` を読み込み始めた WKWebView を返す。
@@ -227,6 +232,7 @@ struct PurchaseWebView: UIViewRepresentable {
 
     /// 画面の URL が変わった時の処理を、最新の `onURLChange` に差し替える。
     func updateUIView(_: WKWebView, context: Context) {
+        context.coordinator.onPageCommit = onPageCommit
         context.coordinator.onURLChange = onURLChange
     }
 
@@ -234,15 +240,25 @@ struct PurchaseWebView: UIViewRepresentable {
     ///
     /// WKWebView の delegate (`WKNavigationDelegate`・`WKUIDelegate`) が NSObject のクラスのオブジェクトを求めるため、クラスにしている。
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+        /// 一番上のページの読み込みが確定した時に呼ぶ処理。
+        var onPageCommit: (URL) -> Void
         /// 画面の URL が変わった時に呼ぶ処理。
         var onURLChange: (URL) -> Void
         /// WKWebView の `url` の監視。持っている間だけ監視が続く。
         var urlObservation: NSKeyValueObservation?
 
         // NSObject を継承したクラスのため、メンバーごとの初期化子が作られず、手で書いている。
-        /// 画面の URL が変わった時に呼ぶ処理を受け取って作る。
-        init(onURLChange: @escaping (URL) -> Void) {
+        /// 読み込みが確定した時と、画面の URL が変わった時に呼ぶ処理を受け取って作る。
+        init(onPageCommit: @escaping (URL) -> Void, onURLChange: @escaping (URL) -> Void) {
+            self.onPageCommit = onPageCommit
             self.onURLChange = onURLChange
+        }
+
+        /// 一番上のページの読み込みが確定した時に、そのページの URL を `onPageCommit` に渡す。
+        func webView(_ webView: WKWebView, didCommit _: WKNavigation!) {
+            if let committedPageURL = webView.url {
+                onPageCommit(committedPageURL)
+            }
         }
 
         /// `isPurchaseWebViewNavigationAllowed(url:)` が許す遷移だけをこの画面で開く。
