@@ -122,13 +122,18 @@ struct PurchaseScreenView: View {
 }
 
 /// 購入画面の上のバーの題。今表示しているページ `pageURL` のドメインを返す。読み込む前 (`pageURL` が nil) は、開いたお気に入り `favorite` の店のドメインを返す。
-/// ドメインの無いページ (`about:`・`blob:`・`data:`) では、店のページと読み違えないよう店のドメインを出さず、スキーム (`data:` 等) を返す。
+/// ドメインの無いページでは、店のページと読み違えないよう店のドメインを出さず、スキームを返す (`pageDomainText(pageURL:)`)。
 ///
 /// アプリの中の画面にはアドレスバーが無く、店のページから店の外 (ログインの `shopify.com` 等) へ移れるため、今どのサイトに入力しているかを利用者が確かめられるよう、移った先のドメインを出す。
 func purchaseScreenTitle(pageURL: URL?, favorite: Favorite) -> String {
     guard let pageURL else {
         return shopDomainText(favorite: favorite)
     }
+    return pageDomainText(pageURL: pageURL)
+}
+
+/// 購入画面に表示しているページ `pageURL` を利用者に示す文。ドメインを返し、ドメインの無いページ (`about:`・`data:`) ではスキームに `:` を付けた文 (`data:` 等) を返す。
+func pageDomainText(pageURL: URL) -> String {
     guard let pageHost = pageURL.host(), !pageHost.isEmpty else {
         return "\(pageURL.scheme ?? ""):"
     }
@@ -170,14 +175,19 @@ func topmostPresentableViewController() -> UIViewController? {
 ///
 /// 下に出ていた画面は閉じないため、購入画面を閉じると元の画面 (入力の途中の値を含む) に戻る (documents/DIRECTION.md「決めたこと」の 2026-12-19 のレビューの行)。
 /// 購入画面が既に一番上に出ている時は、それを閉じてから出し直す (最初の URL から読み込み直す)。購入画面を閉じ終えた時に `onDismiss` を呼ぶ。
-/// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。
+/// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。購入画面のものでないダイアログ (アプリのアラート) が出ている時は、閉じられるまで待つ。
 /// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
 @MainActor
 func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss: @escaping () -> Void) async -> Bool {
     // 100 ミリ秒ごとに 30 回 (3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
     for _ in 0..<30 {
         if let shownPurchaseScreen = (topmostPresentableViewController() as? UIAlertController)?.presentingViewController as? PurchaseScreenHostingController {
-            shownPurchaseScreen.dismiss(animated: false)
+            // 1 度目の dismiss は購入画面の上のダイアログだけを閉じるため、閉じ終えた後に購入画面も閉じる。
+            shownPurchaseScreen.dismiss(animated: false) {
+                shownPurchaseScreen.dismiss(animated: false)
+            }
+        } else if topmostPresentableViewController() is UIAlertController {
+            // アプリのアラートの答えを利用者から奪わないよう、アラートの上に購入画面を重ねずに待つ。
         } else if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
             shownPurchaseScreen.dismiss(animated: false)
         } else if let presentingViewController = topmostPresentableViewController() {
@@ -230,7 +240,7 @@ struct PurchaseWebView: UIViewRepresentable {
         return webView
     }
 
-    /// 画面の URL が変わった時の処理を、最新の `onURLChange` に差し替える。
+    /// 読み込みが確定した時と画面の URL が変わった時の処理を、最新の `onPageCommit`・`onURLChange` に差し替える。
     func updateUIView(_: WKWebView, context: Context) {
         context.coordinator.onPageCommit = onPageCommit
         context.coordinator.onURLChange = onURLChange
@@ -246,6 +256,8 @@ struct PurchaseWebView: UIViewRepresentable {
         var onURLChange: (URL) -> Void
         /// WKWebView の `url` の監視。持っている間だけ監視が続く。
         var urlObservation: NSKeyValueObservation?
+        /// 読み込みが確定した一番上のページの URL。まだ確定していない時は nil。ページのダイアログの見出しに使い、保存・ログ・計測に載せない (ADR 0005)。
+        var committedPageURL: URL?
 
         // NSObject を継承したクラスのため、メンバーごとの初期化子が作られず、手で書いている。
         /// 読み込みが確定した時と、画面の URL が変わった時に呼ぶ処理を受け取って作る。
@@ -256,7 +268,8 @@ struct PurchaseWebView: UIViewRepresentable {
 
         /// 一番上のページの読み込みが確定した時に、そのページの URL を `onPageCommit` に渡す。
         func webView(_ webView: WKWebView, didCommit _: WKNavigation!) {
-            if let committedPageURL = webView.url {
+            committedPageURL = webView.url
+            if let committedPageURL {
                 onPageCommit(committedPageURL)
             }
         }
@@ -276,14 +289,14 @@ struct PurchaseWebView: UIViewRepresentable {
 
         /// Web のページの `alert()` を、ページのドメインを見出しにしたダイアログで見せる。
         func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor () -> Void) {
-            presentWebPageDialog(webView: webView, frame: frame, message: message, textFieldDefaultText: nil, hasCancelButton: false) { _ in
+            presentWebPageDialog(webView: webView, pageURL: committedPageURL, frame: frame, message: message, textFieldDefaultText: nil, hasCancelButton: false) { _ in
                 completionHandler()
             }
         }
 
         /// Web のページの `confirm()` を、ページのドメインを見出しにした OK とキャンセルのダイアログで見せ、OK を選んだら true を返す。
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (Bool) -> Void) {
-            presentWebPageDialog(webView: webView, frame: frame, message: message, textFieldDefaultText: nil, hasCancelButton: true) { enteredText in
+            presentWebPageDialog(webView: webView, pageURL: committedPageURL, frame: frame, message: message, textFieldDefaultText: nil, hasCancelButton: true) { enteredText in
                 completionHandler(enteredText != nil)
             }
         }
@@ -291,7 +304,7 @@ struct PurchaseWebView: UIViewRepresentable {
         /// Web のページの `prompt()` を、ページのドメインを見出しにした入力欄付きのダイアログで見せ、OK を選んだら入力した文字を返す。
         func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor (String?) -> Void) {
             // ページが初めの文字を渡さない時は、空の入力欄にする (Safari の prompt() と同じ見え方)。
-            presentWebPageDialog(webView: webView, frame: frame, message: prompt, textFieldDefaultText: defaultText ?? "", hasCancelButton: true, completion: completionHandler)
+            presentWebPageDialog(webView: webView, pageURL: committedPageURL, frame: frame, message: prompt, textFieldDefaultText: defaultText ?? "", hasCancelButton: true, completion: completionHandler)
         }
     }
 }
@@ -331,18 +344,18 @@ final class WebPageDialogCompletion {
 ///
 /// WKWebView はこの扱いが無いと `alert()` を OK、`confirm()`・`prompt()` をキャンセルとして扱い、利用者に見せない (WebKit の SDK のヘッダー `WKUIDelegate.h` の各メソッドの説明「If you do not implement this method, the web view will behave as if the user selected the ... button.」)。
 /// 見出しには、どのサイトの文かが分かるようにダイアログを出したフレーム `frame` のドメインを出す (同じヘッダーの「your app should call attention to the fact that a specific website controls the content in this panel」)。
-/// フレームのドメインが空 (`about:`・`data:` のページ) の時は、画面の URL のドメインを出す。ページの文とドメインは見せるためだけに使い、保存・ログ・計測に載せない (ADR 0005)。
+/// フレームのドメインが空 (`about:`・`data:` のページ) の時は、読み込みが確定したページ `pageURL` のドメインかスキームを出す (`pageDomainText(pageURL:)`)。ページの文とドメインは見せるためだけに使い、保存・ログ・計測に載せない (ADR 0005)。
 /// `textFieldDefaultText` が nil でない時は、その文字を入れた入力欄を付ける。`hasCancelButton` が true の時はキャンセルのボタンを付ける。
 /// 閉じた時に `completion` を 1 度だけ呼び、OK なら入力欄の文字 (入力欄が無い時は空文字)、キャンセル・出せなかった時・ボタンを押さずに消えた時は nil を渡す。
 /// `webView` を持つ購入画面が一番上に出ていない時 (ほかのダイアログや画面が上にある時) は出さない。
 @MainActor
-func presentWebPageDialog(webView: WKWebView, frame: WKFrameInfo, message: String, textFieldDefaultText: String?, hasCancelButton: Bool, completion: @escaping @MainActor (String?) -> Void) {
+func presentWebPageDialog(webView: WKWebView, pageURL: URL?, frame: WKFrameInfo, message: String, textFieldDefaultText: String?, hasCancelButton: Bool, completion: @escaping @MainActor (String?) -> Void) {
     let dialogCompletion = WebPageDialogCompletion(completion: completion)
     guard let purchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController, webView.isDescendant(of: purchaseScreen.view) else {
         dialogCompletion.complete(enteredText: nil)
         return
     }
-    let alertController = UIAlertController(title: frame.securityOrigin.host.isEmpty ? webView.url?.host() : frame.securityOrigin.host, message: message, preferredStyle: .alert)
+    let alertController = UIAlertController(title: frame.securityOrigin.host.isEmpty ? pageURL.map { pageDomainText(pageURL: $0) } : frame.securityOrigin.host, message: message, preferredStyle: .alert)
     if let textFieldDefaultText {
         alertController.addTextField { textField in
             textField.text = textFieldDefaultText
