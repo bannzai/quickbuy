@@ -74,6 +74,8 @@ struct PurchaseScreenView: View {
     @Environment(\.openURL) private var openURL
     /// この画面を開いている間に、最後に購入した日時を保存したら true。同じ画面で支払いを終えたページを読み直しても日時を書き直さない。
     @State private var isPurchaseRecorded = false
+    /// 今表示しているページの URL。上のバーの題に、そのドメインを出すためだけに持ち、保存・ログ・計測に載せない。
+    @State private var pageURL: URL?
 
     /// 店の購入画面と、閉じる・外のブラウザで開くボタン。
     var body: some View {
@@ -81,6 +83,7 @@ struct PurchaseScreenView: View {
             Group {
                 if let favoriteOpeningURL = openingURL(favorite: favorite) {
                     PurchaseWebView(initialURL: favoriteOpeningURL) { pageURL in
+                        self.pageURL = pageURL
                         isPurchaseRecorded = recordFavoritePurchaseOnceIfCheckoutCompleted(
                             url: pageURL,
                             favoriteID: favorite.id,
@@ -92,7 +95,7 @@ struct PurchaseScreenView: View {
                     .ignoresSafeArea(edges: .bottom)
                 }
             }
-            .navigationTitle(shopDomainText(favorite: favorite))
+            .navigationTitle(purchaseScreenTitle(pageURL: pageURL, favorite: favorite))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -115,6 +118,16 @@ struct PurchaseScreenView: View {
             }
         }
     }
+}
+
+/// 購入画面の上のバーの題。今表示しているページ `pageURL` のドメインを返し、ドメインの無いページ (`about:`・`data:` 等) と読み込む前は、開いたお気に入り `favorite` の店のドメインを返す。
+///
+/// アプリの中の画面にはアドレスバーが無く、店のページから店の外 (ログインの `shopify.com` 等) へ移れるため、今どのサイトに入力しているかを利用者が確かめられるよう、移った先のドメインを出す。
+func purchaseScreenTitle(pageURL: URL?, favorite: Favorite) -> String {
+    guard let pageHost = pageURL?.host(), !pageHost.isEmpty else {
+        return shopDomainText(favorite: favorite)
+    }
+    return pageHost
 }
 
 /// アプリの中の購入画面 (`PurchaseScreenView`) を出す UIKit の画面。SwiftUI のシートの上にも重ねて出すため UIKit の画面にしている (`presentPurchaseScreen`)。

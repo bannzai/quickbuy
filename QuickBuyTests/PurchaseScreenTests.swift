@@ -311,4 +311,35 @@ struct PurchaseScreenTests {
             _ = WebPageDialogCompletion { continuation.resume(returning: $0) }
         } == nil)
     }
+
+    // MARK: - 購入画面の題
+
+    /// 店の外へ移った時も含め、題は今表示しているページのドメインになる。利用者がどのサイトに入力しているかを確かめられるようにするため。
+    @Test(arguments: [
+        ("https://mori-coffee.example/cart", "mori-coffee.example"),
+        ("https://shopify.com/authentication/123/login", "shopify.com"),
+        ("http://shop-pay-login.evil.example/", "shop-pay-login.evil.example"),
+    ])
+    func 題は今のページのドメイン(pageURLText: String, expectedTitle: String) throws {
+        #expect(purchaseScreenTitle(pageURL: try #require(URL(string: pageURLText)), favorite: titleFavorite) == expectedTitle)
+    }
+
+    /// 読み込む前とドメインの無いページでは、題は開いたお気に入りの店のドメインになる (空の題にしない)。
+    @Test(arguments: [nil, "about:blank", "data:text/html,hello"])
+    func ドメインの無いページでは題は店のドメイン(pageURLText: String?) {
+        #expect(purchaseScreenTitle(pageURL: pageURLText.flatMap { URL(string: $0) }, favorite: titleFavorite) == "mori-coffee.example")
+    }
+
+    /// 題のテストに使う、店のドメインが mori-coffee.example のお気に入り。
+    private var titleFavorite: Favorite {
+        Favorite(
+            id: purchasedFavoriteID,
+            name: "コーヒー豆",
+            imageURL: nil,
+            quantity: 1,
+            product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")),
+            reminder: nil,
+            lastCartInAt: nil
+        )
+    }
 }
