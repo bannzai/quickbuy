@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F50000000000000000000003 /* PurchaseScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50000000000000000000001 /* PurchaseScreen.swift */; };
+		F50000000000000000000004 /* PurchaseScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50000000000000000000002 /* PurchaseScreenTests.swift */; };
 		BE0000000000000000000001 /* ContactInquiry.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0000000000000000000001 /* ContactInquiry.swift */; };
 		BE0000000000000000000002 /* ContactFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0000000000000000000002 /* ContactFormView.swift */; };
 		BE0000000000000000000003 /* ContactInquiryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE0000000000000000000003 /* ContactInquiryTests.swift */; };
@@ -126,6 +128,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F50000000000000000000001 /* PurchaseScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseScreen.swift; sourceTree = "<group>"; };
+		F50000000000000000000002 /* PurchaseScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseScreenTests.swift; sourceTree = "<group>"; };
 		AE0000000000000000000001 /* ContactInquiry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactInquiry.swift; sourceTree = "<group>"; };
 		AE0000000000000000000002 /* ContactFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactFormView.swift; sourceTree = "<group>"; };
 		AE0000000000000000000003 /* ContactInquiryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactInquiryTests.swift; sourceTree = "<group>"; };
@@ -224,6 +228,7 @@
 				AE0000000000000000000001 /* ContactInquiry.swift */,
 				AE0000000000000000000002 /* ContactFormView.swift */,
 				A34000000000000000000001 /* ShopifyCatalog.swift */,
+				F50000000000000000000001 /* PurchaseScreen.swift */,
 				A34000000000000000000002 /* HomeView.swift */,
 				A34000000000000000000003 /* CatalogAddFavoriteView.swift */,
 				A76000000000000000000001 /* CatalogProductDetailView.swift */,
@@ -304,6 +309,7 @@
 				AC0000000000000000000001 /* AppStoreScreenshots.swift */,
 				AC0000000000000000000002 /* AppStoreScreenshotTests.swift */,
 				A34000000000000000000004 /* ShopifyCatalogTests.swift */,
+				F50000000000000000000002 /* PurchaseScreenTests.swift */,
 				A10000000000000000000004 /* AppGroupEntitlementsTests.swift */,
 				A10000000000000000000003 /* FavoriteStoreTests.swift */,
 				C07B6BF13913EB2F80E7BFE6 /* ShopifyCartAddTests.swift */,
@@ -578,6 +584,7 @@
 				B70000000000000000000005 /* CartInConfirmationNotificationTests.swift in Sources */,
 				E10000000000000000000003 /* AppAnalyticsTests.swift in Sources */,
 				B90000000000000000000004 /* LocalizationTests.swift in Sources */,
+				F50000000000000000000004 /* PurchaseScreenTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -611,6 +618,7 @@
 				8484ED2233D37B812320A343 /* ShopifyCartAdd.swift in Sources */,
 				B70000000000000000000001 /* CartInConfirmationNotification.swift in Sources */,
 				E10000000000000000000001 /* AppAnalytics.swift in Sources */,
+				F50000000000000000000003 /* PurchaseScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

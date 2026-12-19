@@ -1,8 +1,11 @@
 # 購入画面の URL は決まった形で組み立てる
 
-購入画面を開く URL と、購入の流れに触れるコードを書く時に従う。決定と理由は [ADR 0003](../../documents/adr/0003-open-purchase-screen-by-fixed-url-and-user-confirms-payment.md)。
+購入画面を開く URL と、購入の流れに触れるコードを書く時に従う。決定と理由は [ADR 0003](../../documents/adr/0003-open-purchase-screen-by-fixed-url-and-user-confirms-payment.md) と、アプリの中の購入画面の [ADR 0005](../../documents/adr/0005-open-shopify-purchase-screen-in-app-and-detect-payment-by-url.md)。
 
 - 購入を完了させる処理を書かない。アプリが行うのは購入画面を開くところまで (ADR 0003)
+- アプリの中の購入画面 (`QuickBuy/PurchaseScreen.swift`) で読むのは画面の URL だけにする。ページの中身を読む・書き換える処理、スクリプトを差し込む処理、入力を代わりに行う処理を書かない。ページが出すダイアログ (`alert()`・`confirm()`・`prompt()`) の文と出したフレームのドメインは、WebKit から受け取って利用者に見せ、利用者の選んだ答えを返すだけにし、保存・ログ・計測に載せない。支払いを終えたかの判定は `isShopifyCheckoutCompletedURL(url:)` の 1 か所に置き、完了とする URL としない URL の両側のテストを書く (ADR 0005)
+- 購入画面の URL と、URL に含まれる注文・決済の識別子を、保存・ログ・計測のイベントに載せない。保存するのは日時だけにする (ADR 0005)
+- Amazon のページはアプリの中の画面で開かない (ADR 0005)
 - EC サイトのログイン情報を保存・送信する処理と、ログイン済みの画面を自動で操作する処理を書かない (ADR 0003)
 - 外から渡された URL をそのまま開かない。店のドメイン・商品の識別子・個数に分解し、形式ごとの組み立ての関数 (Shopify の店のカートに足す URL は `Shared/ShopifyCartAdd.swift`) で組み立て直す (ADR 0003)
 - 組み立ての関数は店のドメインの形だけを検査し、どの店かは見ない。店のドメインは、お気に入りの登録の画面で利用者に見せて確かめてもらったものだけを保存し、購入画面は保存済みのお気に入りからだけ開く。外から渡されたリンクから、確認の画面を通さずに保存する処理・開く処理を書かない (ADR 0003)

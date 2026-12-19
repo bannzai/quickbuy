@@ -223,6 +223,19 @@ func recordFavoriteCartIn(id: UUID, now: Date, fileURL: URL) throws {
     try saveFavorites(favorites: favorites, fileURL: fileURL)
 }
 
+/// 指定した識別子のお気に入りを、`now` に購入したこととして保存する (アプリの中の購入画面で支払いを終えたと判定した時に呼ぶ)。
+///
+/// 最後に購入した日時だけを `now` にし、並び・最後にカートインした日時・リマインドは変えない。
+/// その識別子のお気に入りが無い時は `FavoriteStoreError.favoriteNotFound` を投げる。
+func recordFavoritePurchase(id: UUID, now: Date, fileURL: URL) throws {
+    var favorites = try loadFavorites(fileURL: fileURL)
+    guard let favoriteIndex = favorites.firstIndex(where: { $0.id == id }) else {
+        throw FavoriteStoreError.favoriteNotFound
+    }
+    favorites[favoriteIndex].lastPurchasedAt = now
+    try saveFavorites(favorites: favorites, fileURL: fileURL)
+}
+
 /// 指定した識別子のお気に入りを、並びの `destinationIndex` 番目 (0 始まり。移動した後の位置) へ移して保存する。
 ///
 /// 移動した後の位置で指定するため、同じ呼び出しを繰り返しても並びは変わらない。

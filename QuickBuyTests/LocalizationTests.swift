@@ -169,6 +169,27 @@ struct LocalizationTests {
         }
     }
 
+    /// 購入画面の上のバーの「ブラウザで開く」が、英語と足した 7 つの言語でその言語の訳で引ける。訳が無いと、その言語の端末で日本語のまま出る。
+    @Test(arguments: [
+        ("en", "Open in Browser"), ("es", "Abrir en el navegador"), ("fr", "Ouvrir dans le navigateur"), ("de", "Im Browser öffnen"),
+        ("pt-BR", "Abrir no navegador"), ("ko", "브라우저에서 열기"), ("zh-Hans", "在浏览器中打开"), ("zh-Hant", "在瀏覽器中開啟"),
+    ])
+    func 購入画面のブラウザで開くボタンはその言語(localeIdentifier: String, openInBrowserTitle: String) {
+        #expect(String(localized: LocalizedStringResource("ブラウザで開く", locale: Locale(identifier: localeIdentifier))) == openInBrowserTitle)
+    }
+
+    /// 購入画面の Web のページが出すダイアログのボタン「キャンセル」「OK」が、英語と足した 7 つの言語でその言語の訳で引ける。
+    ///
+    /// 期待値は各言語の OS のダイアログで一般に使われる語。訳が無いと、その言語の端末で日本語の「キャンセル」が出る。
+    @Test(arguments: [
+        ("en", "Cancel", "OK"), ("es", "Cancelar", "Aceptar"), ("fr", "Annuler", "OK"), ("de", "Abbrechen", "OK"),
+        ("pt-BR", "Cancelar", "OK"), ("ko", "취소", "확인"), ("zh-Hans", "取消", "好"), ("zh-Hant", "取消", "好"),
+    ])
+    func Webのページのダイアログのボタンはその言語(localeIdentifier: String, cancelTitle: String, okTitle: String) {
+        #expect(String(localized: LocalizedStringResource("キャンセル", locale: Locale(identifier: localeIdentifier))) == cancelTitle)
+        #expect(String(localized: LocalizedStringResource("OK", locale: Locale(identifier: localeIdentifier))) == okTitle)
+    }
+
     /// 足した 7 つの言語で、店と商品の名前・個数を差し込む文言が、差し込む値を取り違えずにその言語で出る。
     ///
     /// 期待値は、その言語の文の語順で名前・個数・店を並べた文。翻訳の LLM が `%@` と `%lld` の順を原文と逆にした訳を返したことがあり (PR #93)、順が逆の訳は 1 つ目の引数を整数として読んで壊れる。

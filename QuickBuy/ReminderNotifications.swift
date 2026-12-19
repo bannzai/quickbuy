@@ -142,6 +142,14 @@ func openingURLForNotificationResponse(
     return favoriteOpeningURL
 }
 
+/// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、アプリの中の購入画面で開くよう画面へ求めるお気に入りの識別子を返す。
+///
+/// `openingURL` は `openingURLForNotificationResponse` が返した開く URL で、タップ以外の操作の時と、通知が指すお気に入りが保存されていない時は nil。
+/// 開く URL がある時は、通知の付加情報 `userInfo` が指すお気に入りの識別子を返し、開く URL が無い時は nil (購入画面を開かない) を返す。
+func favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: URL?, userInfo: [AnyHashable: Any]) -> UUID? {
+    openingURL == nil ? nil : favoriteNotificationFavoriteID(userInfo: userInfo)
+}
+
 /// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、アプリが出すタブを返す。
 ///
 /// 通知のタップ (`UNNotificationDefaultActionIdentifier`) なのに開く URL が無い時 (`openingURLForNotificationResponse` が nil を返した時。
@@ -234,6 +242,10 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
     ///
     /// 通知のタップでアプリが起動した時は、画面ができる前にタップが届くことがあるため、画面が読むまで値を持っておく。
     @Published var appTabRequestedByNotificationTap: AppTab?
+    /// 通知のタップが、アプリの中の購入画面で開くよう求めたお気に入りの識別子。画面が読んだら (購入画面を開いたか、お気に入りが見つからず開かなかったかに関わらず) nil に戻す。求めが無い間は nil。
+    ///
+    /// タブの求めと同じく、通知のタップでアプリが起動した時は画面ができる前に届くことがあるため、画面が読むまで値を持っておく。
+    @Published var favoriteIDOfPurchaseScreenRequestedByNotificationTap: UUID?
 
     /// アプリが前面にある時に通知が届いたら、前面でも通知の表示と音を出す。
     func userNotificationCenter(
@@ -244,7 +256,7 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
         completionHandler([.banner, .list, .sound])
     }
 
-    /// 通知がタップされた時に、通知が指すお気に入りの購入画面をアプリの外で開き、リマインドの日数を数え直す。
+    /// 通知がタップされた時に、通知が指すお気に入りの購入画面をアプリの中で開くよう画面へ求め、リマインドの日数を数え直す。
     ///
     /// 通知が指すお気に入りが保存されていない時など、開く URL が無い時は何も開かず、お気に入りのタブを出すよう画面へ求める (`appTabForNotificationResponse`)。
     /// 画面からの保存の操作と同時に保存先を読み書きしないよう、数え直しの保存もメインのスレッド (画面の操作と同じ) で実行する。
@@ -268,13 +280,10 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
             if let requestedAppTab = appTabForNotificationResponse(actionIdentifier: response.actionIdentifier, openingURL: openingURL) {
                 self.appTabRequestedByNotificationTap = requestedAppTab
             }
-            guard let openingURL else {
-                completionHandler()
-                return
+            if let requestedFavoriteID = favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: openingURL, userInfo: response.notification.request.content.userInfo) {
+                self.favoriteIDOfPurchaseScreenRequestedByNotificationTap = requestedFavoriteID
             }
-            UIApplication.shared.open(openingURL) { _ in
-                completionHandler()
-            }
+            completionHandler()
         }
     }
 }

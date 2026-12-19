@@ -97,7 +97,7 @@ struct FavoriteOpeningURLTests {
     }
 
     /// 9 つの言語のどれでも、文言は日本語の前置きのまま出ず、同じ年は年の数字を含まず、違う年は年の数字を含む。
-    /// 買ったかはアプリから分からないため、購入に当たる語 (各言語の「購入」「買う」の語) を含まない。
+    /// 開いた時刻で支払いを終えたかは問わないため、購入に当たる語 (各言語の「購入」「買う」の語。最後に購入した日の文言 `lastPurchasedText` が使う) を含まない。
     @Test(arguments: ["ja", "en", "es", "fr", "de", "pt-BR", "ko", "zh-Hans", "zh-Hant"])
     func 九つの言語で年の有無と購入に当たる語が無いこと(localeIdentifier: String) {
         let locale = Locale(identifier: localeIdentifier)

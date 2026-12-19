@@ -257,7 +257,7 @@
         /// 見本の商品の詳細ページを出している間の、店の入口の通信の差し替えと、開いた時刻 (検索の結果を取得した時刻として渡す)。出していない時は nil。
         @State private var sampleProductDetail: (urlSession: URLSession, openedAt: Date)?
 
-        /// 見本のお気に入りを入れる・消すのボタン、見本の商品で追加の画面と商品の詳細ページを開くボタン、リマインドの状態と通知を作るボタン、通知の許可の説明の画面を出した記録を消すボタン。
+        /// 見本のお気に入りを入れる・消すのボタン、見本の商品で追加の画面と商品の詳細ページを開くボタン、リマインドの状態と通知を作るボタン、最後に購入した日を付けるボタン、通知の許可の説明の画面を出した記録を消すボタン。
         var body: some View {
             NavigationStack {
                 Form {
@@ -321,6 +321,19 @@
                         }
                     } header: {
                         Text("リマインド")
+                    }
+                    Section {
+                        // 支払いを終えたページには本物の支払いをしないと行けないため、一覧と編集の画面の「前回の購入」の表示はこのボタンで作って確かめる。
+                        Button("先頭のお気に入りに最後に購入した日を付ける") {
+                            finish {
+                                guard let firstFavorite = try loadFavorites(fileURL: favoritesFileURL).first else {
+                                    throw FavoriteStoreError.favoriteNotFound
+                                }
+                                try recordFavoritePurchase(id: firstFavorite.id, now: .now, fileURL: favoritesFileURL)
+                            }
+                        }
+                    } header: {
+                        Text("最後に購入した日")
                     }
                     Section {
                         Button("説明の画面を出した記録を消す") {
