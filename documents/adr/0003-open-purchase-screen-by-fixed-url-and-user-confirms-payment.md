@@ -1,7 +1,7 @@
 # 0003. 購入画面は決まった形の URL で開き、支払いの確定は毎回本人が行う
 
 ## Status
-Accepted (2026-11-17)。Shopify の店の購入画面を開く場所 (アプリの中の画面) と、支払いを終えたかを URL で見ることは [0005](0005-open-shopify-purchase-screen-in-app-and-detect-payment-by-url.md) で足した (2026-12-19)
+Accepted (2026-11-17)。Shopify の店の購入画面を開く場所 (アプリの中の画面) と、支払いを終えたかを URL で見ることは [0005](0005-open-shopify-purchase-screen-in-app-and-detect-payment-by-url.md) で足した (2026-12-19。owner の決定 (2026-11-28、https://github.com/bannzai/quickbuy/issues/95 ): 「2. Shopifyの購入はWebView。それでURLの変化をハンドリングして「最後に購入した日」とする。Amazon は外部ブラウザのまま」)
 
 ## Context
 Quick Buy は「自分で決めるが、決めた後は 1 タップ」を狙う (企画: https://github.com/bannzai/IdeaMemo/issues/398 の「欲求」)。カートに商品を入れる方法には、店や EC サイトが用意した URL を開く方法と、アプリの中で EC サイトにログインさせてブラウザを自動で操作する方法がある。企画は後者を「採らない方式」としている。理由は、ログイン情報を預かる責任が重いこと、画面の変更や認証で壊れること、ウィジェットから裏で動かせないこと。
