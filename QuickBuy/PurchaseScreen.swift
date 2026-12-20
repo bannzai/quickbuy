@@ -182,33 +182,99 @@ func topmostPresentableViewController() -> UIViewController? {
 @MainActor
 func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, isLatestRequest: () -> Bool, onDismiss: @escaping () -> Void) async -> Bool {
     await repeatPurchaseScreenPresentationAttempts {
-        if !isLatestRequest() {
-            return .superseded
-        } else if let shownPurchaseScreen = (topmostPresentableViewController() as? UIAlertController)?.presentingViewController as? PurchaseScreenHostingController {
+        let topmost = topmostPresentableViewController()
+        let step = decidePurchaseScreenPresentationStep(topmost: topmost, presenterOfTopmost: topmost?.presentingViewController, isLatestRequest: isLatestRequest())
+        switch step {
+        case .superseded, .waitForAppAlert, .waitForTransition:
+            break
+        case .closeDialogAndPurchaseScreen(let shownPurchaseScreen):
             // 1 度目の dismiss は購入画面の上のダイアログだけを閉じるため、閉じ終えた後に購入画面も閉じる。
             shownPurchaseScreen.dismiss(animated: false) {
                 shownPurchaseScreen.dismiss(animated: false)
             }
-            return .waitingForTransition
-        } else if topmostPresentableViewController() is UIAlertController {
-            // アプリのアラートの答えを利用者から奪わないよう、アラートの上に購入画面を重ねずに待つ。
-            return .waitingForUserResponse
-        } else if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
+        case .closePurchaseScreen(let shownPurchaseScreen):
             shownPurchaseScreen.dismiss(animated: false)
-            return .waitingForTransition
-        } else if let presentingViewController = topmostPresentableViewController() {
+        case .present(let presentingViewController):
             let purchaseScreen = PurchaseScreenHostingController(rootView: PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) {})
             purchaseScreen.rootView = PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) { [weak purchaseScreen] in
                 purchaseScreen?.dismiss(animated: true)
             }
             purchaseScreen.onDismiss = onDismiss
             presentingViewController.present(purchaseScreen, animated: true)
-            return .presented
         }
-        return .waitingForTransition
+        return step.attemptResult
     } waitBeforeNextAttempt: {
         // 100 ミリ秒ごとに試す。画面が出る・閉じる動きは 1 秒に満たないため、それより十分に細かい間隔にした見込みの値で、実測していない。
         try? await Task.sleep(for: .milliseconds(100))
+    }
+}
+
+/// 購入画面を出す 1 回の試み (`presentPurchaseScreen`) で、一番上の画面に対して行うこと。
+enum PurchaseScreenPresentationStep {
+    /// 後から別の購入画面が求められたため、何もせずに諦める。
+    case superseded
+    /// 購入画面の Web のページのダイアログが出ているため、ダイアログごと購入画面を閉じる。
+    case closeDialogAndPurchaseScreen(PurchaseScreenHostingController)
+    /// アプリのアラートが出ているため、利用者の答えを奪わないよう、アラートの上に購入画面を重ねずに待つ。
+    case waitForAppAlert
+    /// 購入画面が既に出ているため、閉じてから出し直す。
+    case closePurchaseScreen(PurchaseScreenHostingController)
+    /// この画面の上に購入画面を出す。
+    case present(on: UIViewController)
+    /// 窓がまだ無い・画面が出る・閉じる途中のため、何もせずに待つ。
+    case waitForTransition
+
+    /// このことを行った後の試みの結果。
+    var attemptResult: PurchaseScreenPresentationAttemptResult {
+        switch self {
+        case .superseded:
+            .superseded
+        case .waitForAppAlert:
+            .waitingForUserResponse
+        case .present:
+            .presented
+        case .closeDialogAndPurchaseScreen, .closePurchaseScreen, .waitForTransition:
+            .waitingForTransition
+        }
+    }
+}
+
+/// 一番上に出ている画面 `topmost` (出せない状態なら nil。`topmostPresentableViewController`) と、それを出した画面 `presenterOfTopmost`、この求めが最新か `isLatestRequest` から、購入画面を出す 1 回の試みで行うことを決める。
+@MainActor
+func decidePurchaseScreenPresentationStep(topmost: UIViewController?, presenterOfTopmost: UIViewController?, isLatestRequest: Bool) -> PurchaseScreenPresentationStep {
+    if !isLatestRequest {
+        return .superseded
+    }
+    if topmost is UIAlertController {
+        if let shownPurchaseScreen = presenterOfTopmost as? PurchaseScreenHostingController {
+            return .closeDialogAndPurchaseScreen(shownPurchaseScreen)
+        }
+        return .waitForAppAlert
+    }
+    if let shownPurchaseScreen = topmost as? PurchaseScreenHostingController {
+        return .closePurchaseScreen(shownPurchaseScreen)
+    }
+    if let topmost {
+        return .present(on: topmost)
+    }
+    return .waitForTransition
+}
+
+/// 購入画面の求めの識別子を発行し、最後に発行したものを覚える。購入画面を出すのを待っている間に後から別の購入画面が求められたら、前の求めでは出さないために使う。
+struct PurchaseScreenRequests {
+    /// 最後に発行した識別子。まだ発行していない時は nil。
+    private var latestRequestID: UUID?
+
+    /// 新しい求めの識別子を発行し、最後の求めにする。
+    mutating func beginRequest() -> UUID {
+        let requestID = UUID()
+        latestRequestID = requestID
+        return requestID
+    }
+
+    /// `requestID` が最後に発行した求めの識別子なら true を返す。
+    func isLatest(_ requestID: UUID) -> Bool {
+        latestRequestID == requestID
     }
 }
 
