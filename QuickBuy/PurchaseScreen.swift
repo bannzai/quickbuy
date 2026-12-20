@@ -175,31 +175,142 @@ func topmostPresentableViewController() -> UIViewController? {
 ///
 /// 下に出ていた画面は閉じないため、購入画面を閉じると元の画面 (入力の途中の値を含む) に戻る (documents/DIRECTION.md「決めたこと」の 2026-12-19 のレビューの行)。
 /// 購入画面が既に一番上に出ている時は、それを閉じてから出し直す (最初の URL から読み込み直す)。購入画面を閉じ終えた時に `onDismiss` を呼ぶ。
-/// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。購入画面のものでないダイアログ (アプリのアラート) が出ている時は、閉じられるまで待つ。
-/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
+/// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。
+/// 購入画面のものでないダイアログ (アプリのアラート) が出ている時は、利用者がいつ答えるか分からないため、時間の上限を設けずに閉じられるまで待ち、閉じられた後に出す。
+/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す (`repeatPurchaseScreenPresentationAttempts`)。
+/// 待っている間に `isLatestRequest` が false を返すようになったら (後から別の購入画面が求められたら)、出さずに false を返す。アラートを長く待つ間に求めが重なっても、閉じた後に出すのは最後に求められた購入画面だけにするため。
 @MainActor
-func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss: @escaping () -> Void) async -> Bool {
-    // 100 ミリ秒ごとに 30 回 (3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
-    for _ in 0..<30 {
-        if let shownPurchaseScreen = (topmostPresentableViewController() as? UIAlertController)?.presentingViewController as? PurchaseScreenHostingController {
+func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, isLatestRequest: () -> Bool, onDismiss: @escaping () -> Void) async -> Bool {
+    await repeatPurchaseScreenPresentationAttempts {
+        let topmost = topmostPresentableViewController()
+        let step = decidePurchaseScreenPresentationStep(topmost: topmost, presenterOfTopmost: topmost?.presentingViewController, isLatestRequest: isLatestRequest())
+        switch step {
+        case .superseded, .waitForAppAlert, .waitForTransition:
+            break
+        case .closeDialogAndPurchaseScreen(let shownPurchaseScreen):
             // 1 度目の dismiss は購入画面の上のダイアログだけを閉じるため、閉じ終えた後に購入画面も閉じる。
             shownPurchaseScreen.dismiss(animated: false) {
                 shownPurchaseScreen.dismiss(animated: false)
             }
-        } else if topmostPresentableViewController() is UIAlertController {
-            // アプリのアラートの答えを利用者から奪わないよう、アラートの上に購入画面を重ねずに待つ。
-        } else if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
+        case .closePurchaseScreen(let shownPurchaseScreen):
             shownPurchaseScreen.dismiss(animated: false)
-        } else if let presentingViewController = topmostPresentableViewController() {
+        case .present(let presentingViewController):
             let purchaseScreen = PurchaseScreenHostingController(rootView: PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) {})
             purchaseScreen.rootView = PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) { [weak purchaseScreen] in
                 purchaseScreen?.dismiss(animated: true)
             }
             purchaseScreen.onDismiss = onDismiss
             presentingViewController.present(purchaseScreen, animated: true)
-            return true
         }
+        return step.attemptResult
+    } waitBeforeNextAttempt: {
+        // 100 ミリ秒ごとに試す。画面が出る・閉じる動きは 1 秒に満たないため、それより十分に細かい間隔にした見込みの値で、実測していない。
         try? await Task.sleep(for: .milliseconds(100))
+    }
+}
+
+/// 購入画面を出す 1 回の試み (`presentPurchaseScreen`) で、一番上の画面に対して行うこと。
+enum PurchaseScreenPresentationStep {
+    /// 後から別の購入画面が求められたため、何もせずに諦める。
+    case superseded
+    /// 購入画面の Web のページのダイアログが出ているため、ダイアログごと購入画面を閉じる。
+    case closeDialogAndPurchaseScreen(PurchaseScreenHostingController)
+    /// アプリのアラートが出ているため、利用者の答えを奪わないよう、アラートの上に購入画面を重ねずに待つ。
+    case waitForAppAlert
+    /// 購入画面が既に出ているため、閉じてから出し直す。
+    case closePurchaseScreen(PurchaseScreenHostingController)
+    /// この画面の上に購入画面を出す。
+    case present(presentingViewController: UIViewController)
+    /// 窓がまだ無い・画面が出る・閉じる途中のため、何もせずに待つ。
+    case waitForTransition
+
+    /// このことを行った後の試みの結果。
+    var attemptResult: PurchaseScreenPresentationAttemptResult {
+        switch self {
+        case .superseded:
+            .superseded
+        case .waitForAppAlert:
+            .waitingForUserResponse
+        case .present:
+            .presented
+        case .closeDialogAndPurchaseScreen, .closePurchaseScreen, .waitForTransition:
+            .waitingForTransition
+        }
+    }
+}
+
+/// 一番上に出ている画面 `topmost` (出せない状態なら nil。`topmostPresentableViewController`) と、それを出した画面 `presenterOfTopmost`、この求めが最新か `isLatestRequest` から、購入画面を出す 1 回の試みで行うことを決める。
+@MainActor
+func decidePurchaseScreenPresentationStep(topmost: UIViewController?, presenterOfTopmost: UIViewController?, isLatestRequest: Bool) -> PurchaseScreenPresentationStep {
+    if !isLatestRequest {
+        return .superseded
+    }
+    if topmost is UIAlertController {
+        if let shownPurchaseScreen = presenterOfTopmost as? PurchaseScreenHostingController {
+            return .closeDialogAndPurchaseScreen(shownPurchaseScreen)
+        }
+        return .waitForAppAlert
+    }
+    if let shownPurchaseScreen = topmost as? PurchaseScreenHostingController {
+        return .closePurchaseScreen(shownPurchaseScreen)
+    }
+    if let topmost {
+        return .present(presentingViewController: topmost)
+    }
+    return .waitForTransition
+}
+
+/// 購入画面の求めの識別子を発行し、最後に発行したものを覚える。購入画面を出すのを待っている間に後から別の購入画面が求められたら、前の求めでは出さないために使う。
+struct PurchaseScreenRequests {
+    /// 最後に発行した識別子。まだ発行していない時は nil。
+    private var latestRequestID: UUID?
+
+    /// 新しい求めの識別子を発行し、最後の求めにする。
+    mutating func beginRequest() -> UUID {
+        let requestID = UUID()
+        latestRequestID = requestID
+        return requestID
+    }
+
+    /// `requestID` が最後に発行した求めの識別子なら true を返す。
+    func isLatest(requestID: UUID) -> Bool {
+        latestRequestID == requestID
+    }
+}
+
+/// 購入画面を出す 1 回の試み (`presentPurchaseScreen`) の結果。
+enum PurchaseScreenPresentationAttemptResult {
+    /// 購入画面を出した。
+    case presented
+    /// アプリのアラートが出ていて、利用者が答えて閉じるのを待っている。
+    case waitingForUserResponse
+    /// 窓がまだ無い・画面が出る・閉じる途中で、出せる状態になるのを待っている。
+    case waitingForTransition
+    /// 後から別の購入画面が求められたため、この求めでは出さない。
+    case superseded
+}
+
+/// `attemptPresentation` を、`.presented` を返すまで、試みの間に `waitBeforeNextAttempt` を挟んで繰り返す。`.presented` を返したら true を返す。
+/// `.superseded` を返したら、待たずに false を返す。
+///
+/// 画面の動きを待つ試み (`.waitingForTransition`) が 30 回に達したら、出さずに false を返す。
+/// 利用者の答えを待つ試み (`.waitingForUserResponse`) は回数に数えず、上限なく繰り返す (アラートを閉じるまでに時間がかかっても、閉じた後に購入画面を出すため。https://github.com/bannzai/quickbuy/issues/130 )。
+@MainActor
+func repeatPurchaseScreenPresentationAttempts(attemptPresentation: () -> PurchaseScreenPresentationAttemptResult, waitBeforeNextAttempt: () async -> Void) async -> Bool {
+    // 30 回 (100 ミリ秒の間隔で 3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
+    var transitionWaitCount = 0
+    while transitionWaitCount < 30 {
+        switch attemptPresentation() {
+        case .presented:
+            return true
+        case .superseded:
+            return false
+        case .waitingForUserResponse:
+            break
+        case .waitingForTransition:
+            transitionWaitCount += 1
+        }
+        await waitBeforeNextAttempt()
     }
     return false
 }

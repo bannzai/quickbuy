@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import QuickBuy
 
 /// アプリの中の購入画面で、支払いを終えたページの URL を見分けることと、見分けた時だけそのお気に入りの最後に購入した日時を保存することを確かめる。
@@ -261,6 +262,141 @@ struct PurchaseScreenTests {
                 == purchasedFavoriteID
         )
         #expect(favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: nil, userInfo: userInfo) == nil)
+    }
+
+    /// `results` を先頭から 1 つずつ返す試みで `repeatPurchaseScreenPresentationAttempts` を実行し、返した値と、試みた回数・試みの間に待った回数を返す。
+    /// `results` を使い切った後の試みは `.waitingForTransition` を返す。
+    @MainActor
+    private func repeatAttempts(results: [PurchaseScreenPresentationAttemptResult]) async -> (isPresented: Bool, attemptCount: Int, waitCount: Int) {
+        var attemptCount = 0
+        var waitCount = 0
+        // タプルの要素は左から順に評価されるため、試みを繰り返し終えてから回数を読む。
+        return (
+            await repeatPurchaseScreenPresentationAttempts {
+                defer { attemptCount += 1 }
+                return attemptCount < results.count ? results[attemptCount] : .waitingForTransition
+            } waitBeforeNextAttempt: {
+                waitCount += 1
+            },
+            attemptCount,
+            waitCount
+        )
+    }
+
+    /// 出せる状態なら最初の試みで出し、待たない。
+    @Test @MainActor func 出せる状態なら待たずに購入画面を出す() async {
+        #expect(await repeatAttempts(results: [.presented]) == (isPresented: true, attemptCount: 1, waitCount: 0))
+    }
+
+    /// アプリのアラートが、画面の動きを待つ上限 (30 回) を超えて出ていても、閉じた後に購入画面を出す (https://github.com/bannzai/quickbuy/issues/130 )。
+    @Test @MainActor func アラートを閉じるまで上限を超えて待っても購入画面を出す() async {
+        #expect(await repeatAttempts(results: Array(repeating: .waitingForUserResponse, count: 100) + [.presented]) == (isPresented: true, attemptCount: 101, waitCount: 100))
+    }
+
+    /// 画面の動きを待つ試みは 30 回で諦め、購入画面を出さない。
+    @Test @MainActor func 画面の動きは30回まで待って諦める() async {
+        #expect(await repeatAttempts(results: Array(repeating: .waitingForTransition, count: 30) + [.presented]) == (isPresented: false, attemptCount: 30, waitCount: 30))
+    }
+
+    /// アラートを待った回数は画面の動きを待つ上限に数えない。画面の動きを 29 回待った後でもアラートの間は待ち続け、30 回目の画面の動きで諦める。
+    @Test @MainActor func アラートを待った回数は画面の動きの上限に数えない() async {
+        let waitingResults: [PurchaseScreenPresentationAttemptResult] = Array(repeating: .waitingForTransition, count: 29) + Array(repeating: .waitingForUserResponse, count: 50)
+        #expect(await repeatAttempts(results: waitingResults + [.presented]) == (isPresented: true, attemptCount: 80, waitCount: 79))
+        #expect(await repeatAttempts(results: waitingResults + [.waitingForTransition, .presented]) == (isPresented: false, attemptCount: 80, waitCount: 80))
+    }
+
+    /// アラートを待っている間に後から別の購入画面が求められたら、この求めでは待たずに諦め、アラートが閉じても出さない。
+    @Test @MainActor func 後から別の購入画面が求められたら待つのをやめる() async {
+        #expect(await repeatAttempts(results: Array(repeating: .waitingForUserResponse, count: 50) + [.superseded, .presented]) == (isPresented: false, attemptCount: 51, waitCount: 50))
+    }
+
+    /// 見本のお気に入りで作った購入画面。一番上の画面の種類による決め方のテストに使う。
+    @MainActor
+    private func samplePurchaseScreen() -> PurchaseScreenHostingController {
+        PurchaseScreenHostingController(rootView: PurchaseScreenView(favorite: titleFavorite, favoritesFileURL: temporaryFavoritesFileURL()) {})
+    }
+
+    /// アプリのアラート (購入画面が出したのでないダイアログ) が一番上なら、利用者の答えを待つ (https://github.com/bannzai/quickbuy/issues/130 )。
+    @Test @MainActor func アプリのアラートが一番上なら利用者の答えを待つ() {
+        let step = decidePurchaseScreenPresentationStep(topmost: UIAlertController(title: "削除しますか", message: nil, preferredStyle: .alert), presenterOfTopmost: UIViewController(), isLatestRequest: true)
+        guard case .waitForAppAlert = step else {
+            Issue.record("waitForAppAlert でない: \(step)")
+            return
+        }
+        #expect(step.attemptResult == .waitingForUserResponse)
+    }
+
+    /// 購入画面が出したダイアログが一番上なら、アプリのアラートと違って待たず、ダイアログごと購入画面を閉じる。
+    @Test @MainActor func 購入画面のダイアログが一番上ならダイアログごと閉じる() {
+        let purchaseScreen = samplePurchaseScreen()
+        let step = decidePurchaseScreenPresentationStep(topmost: UIAlertController(title: "続けますか", message: nil, preferredStyle: .alert), presenterOfTopmost: purchaseScreen, isLatestRequest: true)
+        guard case .closeDialogAndPurchaseScreen(let closingPurchaseScreen) = step else {
+            Issue.record("closeDialogAndPurchaseScreen でない: \(step)")
+            return
+        }
+        #expect(closingPurchaseScreen === purchaseScreen)
+        #expect(step.attemptResult == .waitingForTransition)
+    }
+
+    /// 購入画面が一番上なら、閉じてから出し直す。
+    @Test @MainActor func 購入画面が一番上なら閉じる() {
+        let purchaseScreen = samplePurchaseScreen()
+        let step = decidePurchaseScreenPresentationStep(topmost: purchaseScreen, presenterOfTopmost: UIViewController(), isLatestRequest: true)
+        guard case .closePurchaseScreen(let closingPurchaseScreen) = step else {
+            Issue.record("closePurchaseScreen でない: \(step)")
+            return
+        }
+        #expect(closingPurchaseScreen === purchaseScreen)
+        #expect(step.attemptResult == .waitingForTransition)
+    }
+
+    /// アラートでも購入画面でもない画面が一番上なら、その上に購入画面を出す。
+    @Test @MainActor func ほかの画面が一番上ならその上に出す() {
+        let topmost = UIViewController()
+        let step = decidePurchaseScreenPresentationStep(topmost: topmost, presenterOfTopmost: nil, isLatestRequest: true)
+        guard case .present(let presentingViewController) = step else {
+            Issue.record("present でない: \(step)")
+            return
+        }
+        #expect(presentingViewController === topmost)
+        #expect(step.attemptResult == .presented)
+    }
+
+    /// 出せる画面が無い (窓がまだ無い・画面が出る・閉じる途中) なら、画面の動きを待つ。
+    @Test @MainActor func 出せる画面が無ければ画面の動きを待つ() {
+        let step = decidePurchaseScreenPresentationStep(topmost: nil, presenterOfTopmost: nil, isLatestRequest: true)
+        guard case .waitForTransition = step else {
+            Issue.record("waitForTransition でない: \(step)")
+            return
+        }
+        #expect(step.attemptResult == .waitingForTransition)
+    }
+
+    /// 最新の求めでなければ、一番上がほかの画面 (出せる状態) でもアプリのアラートでも、出さずに諦める。
+    @Test @MainActor func 最新の求めでなければ一番上の画面によらず諦める() {
+        for topmost in [UIViewController(), UIAlertController(title: "削除しますか", message: nil, preferredStyle: .alert)] {
+            let step = decidePurchaseScreenPresentationStep(topmost: topmost, presenterOfTopmost: nil, isLatestRequest: false)
+            guard case .superseded = step else {
+                Issue.record("superseded でない: \(step)")
+                continue
+            }
+            #expect(step.attemptResult == .superseded)
+        }
+    }
+
+    /// 2 回目の求めを始めると 1 回目の求めは最新でなくなり、2 回目の求めが最新になる。
+    @Test func 後の求めを始めると前の求めは最新でなくなる() {
+        var requests = PurchaseScreenRequests()
+        let firstRequestID = requests.beginRequest()
+        #expect(requests.isLatest(requestID: firstRequestID))
+        let secondRequestID = requests.beginRequest()
+        #expect(!requests.isLatest(requestID: firstRequestID))
+        #expect(requests.isLatest(requestID: secondRequestID))
+    }
+
+    /// まだ求めを始めていない時は、どの識別子も最新でない。
+    @Test func 求めを始める前はどの識別子も最新でない() {
+        #expect(!PurchaseScreenRequests().isLatest(requestID: UUID()))
     }
 
     // MARK: - 最後に購入した日の文言
