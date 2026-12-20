@@ -388,15 +388,15 @@ struct PurchaseScreenTests {
     @Test func 後の求めを始めると前の求めは最新でなくなる() {
         var requests = PurchaseScreenRequests()
         let firstRequestID = requests.beginRequest()
-        #expect(requests.isLatest(firstRequestID))
+        #expect(requests.isLatest(requestID: firstRequestID))
         let secondRequestID = requests.beginRequest()
-        #expect(!requests.isLatest(firstRequestID))
-        #expect(requests.isLatest(secondRequestID))
+        #expect(!requests.isLatest(requestID: firstRequestID))
+        #expect(requests.isLatest(requestID: secondRequestID))
     }
 
     /// まだ求めを始めていない時は、どの識別子も最新でない。
     @Test func 求めを始める前はどの識別子も最新でない() {
-        #expect(!PurchaseScreenRequests().isLatest(UUID()))
+        #expect(!PurchaseScreenRequests().isLatest(requestID: UUID()))
     }
 
     // MARK: - 最後に購入した日の文言

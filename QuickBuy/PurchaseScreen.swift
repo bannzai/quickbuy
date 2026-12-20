@@ -220,7 +220,7 @@ enum PurchaseScreenPresentationStep {
     /// 購入画面が既に出ているため、閉じてから出し直す。
     case closePurchaseScreen(PurchaseScreenHostingController)
     /// この画面の上に購入画面を出す。
-    case present(on: UIViewController)
+    case present(presentingViewController: UIViewController)
     /// 窓がまだ無い・画面が出る・閉じる途中のため、何もせずに待つ。
     case waitForTransition
 
@@ -255,7 +255,7 @@ func decidePurchaseScreenPresentationStep(topmost: UIViewController?, presenterO
         return .closePurchaseScreen(shownPurchaseScreen)
     }
     if let topmost {
-        return .present(on: topmost)
+        return .present(presentingViewController: topmost)
     }
     return .waitForTransition
 }
@@ -273,7 +273,7 @@ struct PurchaseScreenRequests {
     }
 
     /// `requestID` が最後に発行した求めの識別子なら true を返す。
-    func isLatest(_ requestID: UUID) -> Bool {
+    func isLatest(requestID: UUID) -> Bool {
         latestRequestID == requestID
     }
 }

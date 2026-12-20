@@ -98,7 +98,7 @@ struct ContentView: View {
         Task {
             // 出せなかった時 (false) に購入画面が既に出ていることがあるため、false にするのは購入画面を閉じた時だけにする。
             if await presentPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL, isLatestRequest: {
-                purchaseScreenRequests.isLatest(purchaseScreenRequestID)
+                purchaseScreenRequests.isLatest(requestID: purchaseScreenRequestID)
             }, onDismiss: {
                 isPurchaseScreenPresented = false
                 purchaseScreenDismissedAt = .now
