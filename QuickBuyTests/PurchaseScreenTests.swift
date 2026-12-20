@@ -263,6 +263,47 @@ struct PurchaseScreenTests {
         #expect(favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: nil, userInfo: userInfo) == nil)
     }
 
+    /// `results` を先頭から 1 つずつ返す試みで `repeatPurchaseScreenPresentationAttempts` を実行し、返した値と、試みた回数・試みの間に待った回数を返す。
+    /// `results` を使い切った後の試みは `.waitingForTransition` を返す。
+    @MainActor
+    private func repeatAttempts(results: [PurchaseScreenPresentationAttemptResult]) async -> (isPresented: Bool, attemptCount: Int, waitCount: Int) {
+        var attemptCount = 0
+        var waitCount = 0
+        // タプルの要素は左から順に評価されるため、試みを繰り返し終えてから回数を読む。
+        return (
+            await repeatPurchaseScreenPresentationAttempts {
+                defer { attemptCount += 1 }
+                return attemptCount < results.count ? results[attemptCount] : .waitingForTransition
+            } waitBeforeNextAttempt: {
+                waitCount += 1
+            },
+            attemptCount,
+            waitCount
+        )
+    }
+
+    /// 出せる状態なら最初の試みで出し、待たない。
+    @Test @MainActor func 出せる状態なら待たずに購入画面を出す() async {
+        #expect(await repeatAttempts(results: [.presented]) == (isPresented: true, attemptCount: 1, waitCount: 0))
+    }
+
+    /// アプリのアラートが、画面の動きを待つ上限 (30 回) を超えて出ていても、閉じた後に購入画面を出す (https://github.com/bannzai/quickbuy/issues/130 )。
+    @Test @MainActor func アラートを閉じるまで上限を超えて待っても購入画面を出す() async {
+        #expect(await repeatAttempts(results: Array(repeating: .waitingForUserResponse, count: 100) + [.presented]) == (isPresented: true, attemptCount: 101, waitCount: 100))
+    }
+
+    /// 画面の動きを待つ試みは 30 回で諦め、購入画面を出さない。
+    @Test @MainActor func 画面の動きは30回まで待って諦める() async {
+        #expect(await repeatAttempts(results: Array(repeating: .waitingForTransition, count: 30) + [.presented]) == (isPresented: false, attemptCount: 30, waitCount: 30))
+    }
+
+    /// アラートを待った回数は画面の動きを待つ上限に数えない。画面の動きを 29 回待った後でもアラートの間は待ち続け、30 回目の画面の動きで諦める。
+    @Test @MainActor func アラートを待った回数は画面の動きの上限に数えない() async {
+        let waitingResults: [PurchaseScreenPresentationAttemptResult] = Array(repeating: .waitingForTransition, count: 29) + Array(repeating: .waitingForUserResponse, count: 50)
+        #expect(await repeatAttempts(results: waitingResults + [.presented]) == (isPresented: true, attemptCount: 80, waitCount: 79))
+        #expect(await repeatAttempts(results: waitingResults + [.waitingForTransition, .presented]) == (isPresented: false, attemptCount: 80, waitCount: 80))
+    }
+
     // MARK: - 最後に購入した日の文言
 
     /// 東京の暦で数える。

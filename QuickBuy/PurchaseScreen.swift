@@ -175,21 +175,24 @@ func topmostPresentableViewController() -> UIViewController? {
 ///
 /// 下に出ていた画面は閉じないため、購入画面を閉じると元の画面 (入力の途中の値を含む) に戻る (documents/DIRECTION.md「決めたこと」の 2026-12-19 のレビューの行)。
 /// 購入画面が既に一番上に出ている時は、それを閉じてから出し直す (最初の URL から読み込み直す)。購入画面を閉じ終えた時に `onDismiss` を呼ぶ。
-/// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。購入画面のものでないダイアログ (アプリのアラート) が出ている時は、閉じられるまで待つ。
-/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す。
+/// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。
+/// 購入画面のものでないダイアログ (アプリのアラート) が出ている時は、利用者がいつ答えるか分からないため、時間の上限を設けずに閉じられるまで待ち、閉じられた後に出す。
+/// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す (`repeatPurchaseScreenPresentationAttempts`)。
 @MainActor
 func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss: @escaping () -> Void) async -> Bool {
-    // 100 ミリ秒ごとに 30 回 (3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
-    for _ in 0..<30 {
+    await repeatPurchaseScreenPresentationAttempts {
         if let shownPurchaseScreen = (topmostPresentableViewController() as? UIAlertController)?.presentingViewController as? PurchaseScreenHostingController {
             // 1 度目の dismiss は購入画面の上のダイアログだけを閉じるため、閉じ終えた後に購入画面も閉じる。
             shownPurchaseScreen.dismiss(animated: false) {
                 shownPurchaseScreen.dismiss(animated: false)
             }
+            return .waitingForTransition
         } else if topmostPresentableViewController() is UIAlertController {
             // アプリのアラートの答えを利用者から奪わないよう、アラートの上に購入画面を重ねずに待つ。
+            return .waitingForUserResponse
         } else if let shownPurchaseScreen = topmostPresentableViewController() as? PurchaseScreenHostingController {
             shownPurchaseScreen.dismiss(animated: false)
+            return .waitingForTransition
         } else if let presentingViewController = topmostPresentableViewController() {
             let purchaseScreen = PurchaseScreenHostingController(rootView: PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) {})
             purchaseScreen.rootView = PurchaseScreenView(favorite: favorite, favoritesFileURL: favoritesFileURL) { [weak purchaseScreen] in
@@ -197,9 +200,43 @@ func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss:
             }
             purchaseScreen.onDismiss = onDismiss
             presentingViewController.present(purchaseScreen, animated: true)
-            return true
+            return .presented
         }
+        return .waitingForTransition
+    } waitBeforeNextAttempt: {
+        // 100 ミリ秒ごとに試す。画面が出る・閉じる動きは 1 秒に満たないため、それより十分に細かい間隔にした見込みの値で、実測していない。
         try? await Task.sleep(for: .milliseconds(100))
+    }
+}
+
+/// 購入画面を出す 1 回の試み (`presentPurchaseScreen`) の結果。
+enum PurchaseScreenPresentationAttemptResult {
+    /// 購入画面を出した。
+    case presented
+    /// アプリのアラートが出ていて、利用者が答えて閉じるのを待っている。
+    case waitingForUserResponse
+    /// 窓がまだ無い・画面が出る・閉じる途中で、出せる状態になるのを待っている。
+    case waitingForTransition
+}
+
+/// `attemptPresentation` を、`.presented` を返すまで、試みの間に `waitBeforeNextAttempt` を挟んで繰り返す。`.presented` を返したら true を返す。
+///
+/// 画面の動きを待つ試み (`.waitingForTransition`) が 30 回に達したら、出さずに false を返す。
+/// 利用者の答えを待つ試み (`.waitingForUserResponse`) は回数に数えず、上限なく繰り返す (アラートを閉じるまでに時間がかかっても、閉じた後に購入画面を出すため。https://github.com/bannzai/quickbuy/issues/130 )。
+@MainActor
+func repeatPurchaseScreenPresentationAttempts(attemptPresentation: () -> PurchaseScreenPresentationAttemptResult, waitBeforeNextAttempt: () async -> Void) async -> Bool {
+    // 30 回 (100 ミリ秒の間隔で 3 秒) まで待つ。画面が出る・閉じる動きは 1 秒に満たないため、その数倍を上限にした見込みの値で、起動直後に要る時間は実測していない。
+    var transitionWaitCount = 0
+    while transitionWaitCount < 30 {
+        switch attemptPresentation() {
+        case .presented:
+            return true
+        case .waitingForUserResponse:
+            break
+        case .waitingForTransition:
+            transitionWaitCount += 1
+        }
+        await waitBeforeNextAttempt()
     }
     return false
 }
