@@ -304,6 +304,11 @@ struct PurchaseScreenTests {
         #expect(await repeatAttempts(results: waitingResults + [.waitingForTransition, .presented]) == (isPresented: false, attemptCount: 80, waitCount: 80))
     }
 
+    /// アラートを待っている間に後から別の購入画面が求められたら、この求めでは待たずに諦め、アラートが閉じても出さない。
+    @Test @MainActor func 後から別の購入画面が求められたら待つのをやめる() async {
+        #expect(await repeatAttempts(results: Array(repeating: .waitingForUserResponse, count: 50) + [.superseded, .presented]) == (isPresented: false, attemptCount: 51, waitCount: 50))
+    }
+
     // MARK: - 最後に購入した日の文言
 
     /// 東京の暦で数える。

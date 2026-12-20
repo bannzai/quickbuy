@@ -178,10 +178,13 @@ func topmostPresentableViewController() -> UIViewController? {
 /// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。
 /// 購入画面のものでないダイアログ (アプリのアラート) が出ている時は、利用者がいつ答えるか分からないため、時間の上限を設けずに閉じられるまで待ち、閉じられた後に出す。
 /// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す (`repeatPurchaseScreenPresentationAttempts`)。
+/// 待っている間に `isLatestRequest` が false を返すようになったら (後から別の購入画面が求められたら)、出さずに false を返す。アラートを長く待つ間に求めが重なっても、閉じた後に出すのは最後に求められた購入画面だけにするため。
 @MainActor
-func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, onDismiss: @escaping () -> Void) async -> Bool {
+func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, isLatestRequest: () -> Bool, onDismiss: @escaping () -> Void) async -> Bool {
     await repeatPurchaseScreenPresentationAttempts {
-        if let shownPurchaseScreen = (topmostPresentableViewController() as? UIAlertController)?.presentingViewController as? PurchaseScreenHostingController {
+        if !isLatestRequest() {
+            return .superseded
+        } else if let shownPurchaseScreen = (topmostPresentableViewController() as? UIAlertController)?.presentingViewController as? PurchaseScreenHostingController {
             // 1 度目の dismiss は購入画面の上のダイアログだけを閉じるため、閉じ終えた後に購入画面も閉じる。
             shownPurchaseScreen.dismiss(animated: false) {
                 shownPurchaseScreen.dismiss(animated: false)
@@ -217,9 +220,12 @@ enum PurchaseScreenPresentationAttemptResult {
     case waitingForUserResponse
     /// 窓がまだ無い・画面が出る・閉じる途中で、出せる状態になるのを待っている。
     case waitingForTransition
+    /// 後から別の購入画面が求められたため、この求めでは出さない。
+    case superseded
 }
 
 /// `attemptPresentation` を、`.presented` を返すまで、試みの間に `waitBeforeNextAttempt` を挟んで繰り返す。`.presented` を返したら true を返す。
+/// `.superseded` を返したら、待たずに false を返す。
 ///
 /// 画面の動きを待つ試み (`.waitingForTransition`) が 30 回に達したら、出さずに false を返す。
 /// 利用者の答えを待つ試み (`.waitingForUserResponse`) は回数に数えず、上限なく繰り返す (アラートを閉じるまでに時間がかかっても、閉じた後に購入画面を出すため。https://github.com/bannzai/quickbuy/issues/130 )。
@@ -231,6 +237,8 @@ func repeatPurchaseScreenPresentationAttempts(attemptPresentation: () -> Purchas
         switch attemptPresentation() {
         case .presented:
             return true
+        case .superseded:
+            return false
         case .waitingForUserResponse:
             break
         case .waitingForTransition:
