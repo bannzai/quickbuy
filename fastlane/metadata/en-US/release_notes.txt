@@ -1,0 +1,5 @@
+- The app is now called Matakau
+- Store checkout pages now open inside the app, and favorites you've paid for show the date of your last purchase
+- A short introduction is shown the first time you open the app
+- Search is easier to use
+- You can now contact us from a form inside the app

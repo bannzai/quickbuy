@@ -1,0 +1,5 @@
+- La app ahora se llama Matakau
+- La página de compra de la tienda se abre dentro de la app, y los favoritos que has pagado muestran la fecha de la última compra
+- Se muestra una breve introducción la primera vez que abres la app
+- La búsqueda es más fácil de usar
+- Ahora puedes contactarnos desde un formulario dentro de la app
