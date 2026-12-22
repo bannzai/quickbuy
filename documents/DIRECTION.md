@@ -19,15 +19,15 @@ launched_at: 2026-12-22             # 公開日 (YYYY-MM-DD)。公開前は空
 
 アプリが Firebase Analytics (プロジェクト `quickbuy-app-prod`) に記録するイベントと、計測元の指標への数え方 (https://github.com/bannzai/quickbuy/issues/39 で入れた。bannzai/dashboard への収集はまだ無い):
 
-- `purchase_screen_open`: Shopify の店の購入画面を開いた時に 1 件。引数は `entry_point` (`favorites_list` = 一覧の確認の「開く」、`cart_in_notification` = ウィジェットの「カートイン」の確認の通知のタップ、`reminder_notification` = リマインドの通知のタップ) と `store` (`shopify` = 購入画面)。`purchase_open` の `users` は `store` が `shopify` のこのイベントを記録した利用者の数、`purchase_open_retention` の `d14_rate` は `store` が `shopify` のこのイベントを記録した利用者のうち、次の 14 日にも `store` が `shopify` のこのイベントを記録した人の割合 (`store` は、店の種類を足した時に分けて数えるために残している。最初の公開では Amazon の対応を外したため、値は `shopify` だけ。下の「決めたこと」の 2026-11-27 の行)
-- `widget_placed`: アプリが前面に来た時に、お気に入りのウィジェットをホーム画面に置いていれば 1 件。引数は `widget_families` (置いている大きさ `small`・`medium`・`large`・`extra_large_portrait` (iOS 27 以降の縦長の特大サイズ) を名前の順に `,` でつないだ値)。`widget_adoption` の `rate` は、期間の新規の利用者 (Firebase Analytics の自動のイベント `first_open` を記録した利用者) のうち、このイベントを記録した人の割合。ウィジェットを置いた後にアプリを前面に出していない利用者 (ウィジェットと通知だけで使い、通知のタップでも開いていない人) は記録されないため、実際より低く出ることがある
+- `purchase_screen_open`: Shopify の店の購入画面を開いた時に 1 件。引数は `entry_point` (`favorites_list` = 一覧の確認の「開く」、`cart_in_notification` = ウィジェットの「カートイン」の確認の通知のタップ、`reminder_notification` = リマインドの通知のタップ) と `store` (`shopify` = 購入画面)。`purchase_open` の `users` は、その日までの 14 日間に `store` が `shopify` のこのイベントを記録した利用者の数 (同じ人が別の日にも開いた時も 1 人と数える)、`purchase_open_retention` の `d14_rate` は、その日までの 28 日間のうち前半の 14 日に `store` が `shopify` のこのイベントを記録した利用者のうち、次の 14 日にも `store` が `shopify` のこのイベントを記録した人の割合 (`store` は、店の種類を足した時に分けて数えるために残している。最初の公開では Amazon の対応を外したため、値は `shopify` だけ。下の「決めたこと」の 2026-11-27 の行)
+- `widget_placed`: アプリが前面に来た時に、お気に入りのウィジェットをホーム画面に置いていれば 1 件。引数は `widget_families` (置いている大きさ `small`・`medium`・`large`・`extra_large_portrait` (iOS 27 以降の縦長の特大サイズ) を名前の順に `,` でつないだ値)。`widget_adoption` の `rate` は、その日までの 14 日間の新規の利用者 (Firebase Analytics の自動のイベント `first_open` を記録した利用者) のうち、このイベントを記録した人の割合。ウィジェットを置いた後にアプリを前面に出していない利用者 (ウィジェットと通知だけで使い、通知のタップでも開いていない人) は記録されないため、実際より低く出ることがある
 - 両方のイベントに、商品・店・お気に入りの名前、店のドメイン、購入画面の URL は入れない。Debug の設定のビルド (開発中とユニットテスト) は記録を送らない
 
 | 指標 | 計測元 (skill / コマンド) | 継続のしきい値 | 打ち切り条件 | 転換の条件 |
 | --- | --- | --- | --- | --- |
-| 直近 14 日に購入画面を 1 回以上開いた利用者数 | `bash ~/.agents/skills/product-loop/scripts/read-dashboard-metric.sh --repo bannzai/quickbuy --metric purchase_open --field users --days 14 --agg sum` の `VALUE` | >= 10 | < 3 x2 (2 回連続) | 新規の利用者は 10 人以上いるのに開いた利用者が 3 人未満なら、お気に入りを登録する入口を作り直す |
-| 直近 14 日の新規の利用者のうち、ウィジェットを置いた人の割合 | `bash ~/.agents/skills/product-loop/scripts/read-dashboard-metric.sh --repo bannzai/quickbuy --metric widget_adoption --field rate --days 14 --agg avg` の `VALUE` | >= 0.3 | < 0.1 x2 | ウィジェットは置かれないがアプリの中から開かれているなら、通知・アプリ内の一覧を主な入口に替える |
-| 購入画面を開いた利用者のうち、次の 14 日にも開いた人の割合 | `bash ~/.agents/skills/product-loop/scripts/read-dashboard-metric.sh --repo bannzai/quickbuy --metric purchase_open_retention --field d14_rate --days 14 --agg avg` の `VALUE` | >= 0.3 | < 0.1 x2 | 1 回しか開かれないなら、対象を「毎月買う消耗品」に絞った案内に替える |
+| 直近 14 日に購入画面を 1 回以上開いた利用者数 | `bash ~/.agents/skills/product-loop/scripts/read-dashboard-metric.sh --repo bannzai/quickbuy --metric purchase_open --field users` の `VALUE` | >= 10 | < 3 x2 (2 回連続) | 新規の利用者は 10 人以上いるのに開いた利用者が 3 人未満なら、お気に入りを登録する入口を作り直す |
+| 直近 14 日の新規の利用者のうち、ウィジェットを置いた人の割合 | `bash ~/.agents/skills/product-loop/scripts/read-dashboard-metric.sh --repo bannzai/quickbuy --metric widget_adoption --field rate` の `VALUE` | >= 0.3 | < 0.1 x2 | ウィジェットは置かれないがアプリの中から開かれているなら、通知・アプリ内の一覧を主な入口に替える |
+| 購入画面を開いた利用者のうち、次の 14 日にも開いた人の割合 | `bash ~/.agents/skills/product-loop/scripts/read-dashboard-metric.sh --repo bannzai/quickbuy --metric purchase_open_retention --field d14_rate` の `VALUE` | >= 0.3 | < 0.1 x2 | 1 回しか開かれないなら、対象を「毎月買う消耗品」に絞った案内に替える |
 
 ## 必要な機能
 
@@ -153,6 +153,7 @@ bannzai の返答 (2026-11-18。https://github.com/bannzai/quickbuy/issues/8#iss
 | 2026-12-22 | 1.0.0 の公開と次の版の提出 | 審査を通った 1.0.0 (名前は「Quick Buy」) を 2026-12-22 に App Store に公開した。名前を「Matakau」に変えた版は 1.1.0 として審査に出す (owner の発言「1. 1.0.0 を公開 2. Matakauに更新のためのバイナリを審査に提出して」)。版の番号を 1.1.0 にしたのは、アプリの中の購入画面などの機能が足されているため (agent の判断) | bannzai |
 | 2026-12-22 | 審査の通過後の公開 | 1.1.0 (名前は「Matakau」) は審査の通過後、owner の返答で 2026-12-22 に公開した。次の版からは、審査が通ったら自動で公開する (owner の返答「今すぐ公開する。次回から Automatic Releaseで」)。`fastlane/Fastfile` の `metadata_upload` の `automatic_release` を `true` にした。審査への提出は今までどおり owner の指示の後に行う | bannzai |
 | 2026-12-23 | 公開の翌日の分析 (https://github.com/bannzai/quickbuy/issues/137 ) | 判定基準の 3 つの指標は、利用の記録が残り始めるまで「未計測」として扱い、0 人とは読まない (記録が無いことを利用者がいないことと取り違えて、打ち切りの条件に当てないため)。2026-12-23 に、Firebase のプロジェクト `quickbuy-app-prod` が Google Analytics につながっておらず (Firebase Management API の `analyticsDetails` が 404)、BigQuery のデータセットも無いことが分かった。公開日 2026-12-22 からつなぐまでの利用の記録は後から取り戻せない。つなぐことと bannzai/dashboard への収集は https://github.com/bannzai/quickbuy/issues/138 で行う。判定日に 3 つとも未計測なら判定しない | agent |
+| 2026-12-23 | 判定基準の指標の数え方 (https://github.com/bannzai/quickbuy/issues/138 ) | bannzai/dashboard の 3 つの指標は、1 日の行に、その日までの期間 (14 日。次の 14 日にも開いた割合は 28 日) の利用者を 1 人 1 回だけ数えた値を入れ、判定基準のコマンドは最新の行を読む。前のコマンドは日ごとの値を 14 日分足す・平均する形で、別の日にも開いた人を何回も数え、「直近 14 日に購入画面を 1 回以上開いた利用者数」が実際より多く出るため。指標の文言としきい値は変えない | agent |
 
 ## agent に任せること
 
