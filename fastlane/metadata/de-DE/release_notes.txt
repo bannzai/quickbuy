@@ -1,5 +1,5 @@
 - Die App heißt jetzt Matakau
-- Die Kaufseite des Shops öffnet sich in der App, und bezahlte Favoriten zeigen das Datum des letzten Kaufs
+- Die Kaufseite des Shops öffnet sich jetzt in der App. Wenn du dort bezahlst, zeigt der geöffnete Favorit das Datum des letzten Kaufs
 - Beim ersten Öffnen wird eine kurze Einführung angezeigt
 - Die Suche ist einfacher zu bedienen
 - Du kannst uns jetzt über ein Formular in der App kontaktieren
