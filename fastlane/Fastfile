@@ -32,6 +32,7 @@ platform :ios do
       skip_app_version_update: true,
       submit_for_review: false,
       # 審査が通ったら自動で公開する (owner の決定。documents/DIRECTION.md「決めたこと」の 2026-12-22「審査の通過後の公開」)
+      # true の時、deliver がバージョンの releaseType を AFTER_APPROVAL にして送る (fastlane 2.242.0 の deliver/lib/deliver/upload_metadata.rb の 194〜195 行と 202 行)
       automatic_release: true
       # phased_release は渡さない。最初のバージョンには段階的リリースのリソースが無く、渡すと deliver が No data で落ちる
       # (bannzai/castle の release-app skill「エラーハンドリング」)
