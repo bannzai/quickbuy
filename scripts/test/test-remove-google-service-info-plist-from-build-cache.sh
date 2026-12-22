@@ -113,7 +113,7 @@ fi
 workdir="$(make_workdir)"
 cp "$workdir/source.plist" "$workdir/DerivedData/Build/Intermediates.noindex/copied-resource.plist"
 printf '%s\n' 'def load(f):' '    return {"API_KEY": "not-the-real-key"}' > "$workdir/plistlib.py"
-output="$(cd "$workdir" && bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist" 2>&1)"
+(cd "$workdir" && bash "$script_path" "$workdir/DerivedData" "$workdir/source.plist") >/dev/null 2>&1
 status=$?
 check "作業ディレクトリの plistlib.py を読まず、残ったファイルで exit 1" test "$status" -eq 1
 
