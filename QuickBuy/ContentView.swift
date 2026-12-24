@@ -316,6 +316,8 @@ struct FavoritesListView: View {
                     Text("「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は商品ページが開きます\n支払いの確定は店の画面で行います")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        // `.plain` の `footer` には既定で白 (`systemBackground`) の背景が付き、`scrollContentBackground(.hidden)` では消えない (iOS 18.5・26.5・27.0 の simulator で実測)。
+                        .listRowBackground(Color(.systemGroupedBackground))
                 }
             }
             .listStyle(.plain)

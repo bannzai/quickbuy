@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import Testing
 @testable import QuickBuy
 
@@ -311,5 +311,83 @@ struct FavoritesListTests {
         try insertSampleFavorites(fileURL: fileURL)
         try deleteSampleFavorites(fileURL: fileURL)
         #expect(try loadFavorites(fileURL: fileURL) == [])
+    }
+
+    // MARK: - 説明文の背景
+
+    /// お気に入りがある一覧で、下の説明文の背景の画素が、その下の画面の背景の画素と同じ値になる (ライトモードとダークモード)。
+    @MainActor
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func 説明文の背景は下の画面の背景と同じ色になる(style: UIUserInterfaceStyle) async throws {
+        let fileURL = temporaryFavoritesFileURL()
+        try saveFavorites(favorites: [favorite(name: "洗剤")], fileURL: fileURL)
+        let window = try UIWindow(windowScene: #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))
+        window.overrideUserInterfaceStyle = style
+        // オンボーディングを出している間として渡し、通知の許可の説明の画面が一覧の上に出ないようにする。
+        window.rootViewController = UIHostingController(rootView: FavoritesListView(
+            favoritesFileURL: fileURL,
+            remindersRestoredAt: nil,
+            isOnboardingPresented: true,
+            isPurchaseScreenPresented: false,
+            purchaseScreenDismissedAt: nil
+        ) { _ in })
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        let footerFrame = try #require(await descriptionFooterFrame(window: window))
+        let image = try #require(UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }.cgImage)
+        let scale = CGFloat(image.width) / window.bounds.width
+        // 説明文の文字と行のカードに当たらない、画面の左の端から 2 pt の所を読む。
+        let screenBackground = try #require(pixel(image: image, x: 2 * scale, y: (footerFrame.maxY + 40) * scale))
+        for y in [footerFrame.minY + 2, footerFrame.midY, footerFrame.maxY - 2] {
+            #expect(pixel(image: image, x: 2 * scale, y: y * scale) == screenBackground)
+        }
+    }
+
+    /// `window` の中の一覧に、お気に入り 1 件の行と説明文 (`Section` の `footer`) の 2 つが並ぶのを待ち、下にある説明文の枠を `window` の座標で返す。5 秒待っても並ばない時は nil。
+    ///
+    /// `footer` は、iOS 26.5 と 27.0 の simulator では補助のビューではなくセルとして並ぶ (2026-12-25 に実測) ため、両方から探す。
+    @MainActor
+    private func descriptionFooterFrame(window: UIWindow) async throws -> CGRect? {
+        for _ in 0 ..< 100 {
+            window.layoutIfNeeded()
+            if let list = collectionView(view: window) {
+                let frames = (list.visibleCells + list.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter))
+                    .map { $0.convert($0.bounds, to: window) }
+                if frames.count == 2 {
+                    return frames.max { $0.minY < $1.minY }
+                }
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return nil
+    }
+
+    /// `view` とその下の階層から、SwiftUI の `List` が中で使う `UICollectionView` を探して返す。無ければ nil。
+    @MainActor
+    private func collectionView(view: UIView) -> UICollectionView? {
+        view as? UICollectionView ?? view.subviews.lazy.compactMap { collectionView(view: $0) }.first
+    }
+
+    /// `image` の左上から (`x`, `y`) 画素の位置の色を、赤・緑・青・不透明度の順の 0 から 255 の値で返す。画像の外の時は nil。
+    private func pixel(image: CGImage, x: CGFloat, y: CGFloat) -> [UInt8]? {
+        guard let croppedImage = image.cropping(to: CGRect(x: x.rounded(.down), y: y.rounded(.down), width: 1, height: 1)) else {
+            return nil
+        }
+        guard let context = CGContext(
+            data: nil,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
+        context.draw(croppedImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return context.data.map { [UInt8](UnsafeRawBufferPointer(start: $0, count: 4)) }
     }
 }
