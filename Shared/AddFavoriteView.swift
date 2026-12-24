@@ -228,13 +228,12 @@ struct AddFavoriteView: View {
 
     /// 入力欄の文字列から商品の情報を取得し、確認の画面に進む。取得できなかった時は理由を入力欄の下に出す。
     ///
-    /// 取得を待つ間も入力欄は書き換えられるため、始めた時の文字列だけを最後まで使う。
+    /// 取得を待つ間も入力欄は書き換えられるため、入力欄の文字列は始めた時に 1 度だけ読む。
     private func loadAddition() async {
-        let submittedText = text
         isLoading = true
         errorMessage = nil
         do {
-            switch try await loadFavoriteAdditionProduct(text: submittedText, urlSession: urlSession) {
+            switch try await loadFavoriteAdditionProduct(text: text, urlSession: urlSession) {
             case let .amazon(asin):
                 name = ""
                 loadedAmazonProduct = (asin, UUID())

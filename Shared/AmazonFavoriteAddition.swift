@@ -70,7 +70,7 @@ final class AmazonShortURLRedirectRecorder: NSObject, URLSessionTaskDelegate, @u
 /// (Amazon の商品ページそのものは取得しない。Amazon が持つ名前・画像・価格を読まないため)。
 /// 失敗した時は `FavoriteAdditionLoadError` を投げる。受け取らない形の Amazon の URL (`containsRejectedAmazonURL(text:)` が true) は通信せずに `notAmazonProductPageURL`、
 /// 短い URL の転送先が www.amazon.co.jp の商品ページでない時は `notAmazonProductPageURL`、転送を受けられなかった時 (通信の失敗・転送しない応答) は `temporarilyUnavailable`。
-/// ホストに `amazon` の部分を持つ Shopify の店 (`amazon.example` 等) の商品ページの URL は、変更前と同じく nil を返して Shopify の店の URL として扱わせる。
+/// ホストに `amazon` の部分を持つ Shopify の店 (`amazon.example` 等) の商品ページの URL は、nil を返して Shopify の店の URL として扱わせる。
 func loadAmazonASIN(text: String, urlSession: URLSession) async throws -> String? {
     guard let urlText = amazonURLText(text: text) else {
         if containsRejectedAmazonURL(text: text) {
