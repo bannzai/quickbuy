@@ -1,5 +1,2 @@
-- O app agora se chama Matakau
-- A página de compra da loja agora abre dentro do app. Ao concluir o pagamento ali, o favorito que você abriu mostra a data da última compra
-- Uma breve introdução aparece na primeira vez que você abre o app
-- A busca ficou mais fácil de usar
-- Agora você pode falar com a gente por um formulário dentro do app
+- Agora você pode adicionar produtos da Amazon aos favoritos. Cole a URL da página do produto ou escolha Matakau no menu de compartilhamento
+- Os favoritos da Amazon abrem a página do produto na Amazon após a confirmação (o item não é adicionado ao carrinho)

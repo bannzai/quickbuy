@@ -1,5 +1,2 @@
-- The app is now called Matakau
-- Store checkout pages now open inside the app. When you finish paying there, the favorite you opened shows the date of your last purchase
-- A short introduction is shown the first time you open the app
-- Search is easier to use
-- You can now contact us from a form inside the app
+- You can now add Amazon products to your favorites. Paste the product page URL, or choose Matakau from the share menu
+- Amazon favorites open the Amazon product page after you confirm (the item is not added to your cart)
