@@ -2,6 +2,7 @@
 - ログインは不要です。アカウントの登録もありません。
 - このアプリは購入を完了させません。お気に入りの商品をカートに入れた状態の店 (Shopify のストア) の購入画面を、アプリの中の画面で開くところまでを行います。支払いの確定は利用者が店の画面で行います。アプリはその画面の URL だけを見て、支払いを終えたページに移った時にお気に入りに「前回の購入」の日付を付けます。ページの内容や入力は読みません。画面の右上の「ブラウザで開く」で、そのお気に入りの商品がカートに入った購入画面を既定のブラウザで開き直せます (ブラウザのカートはアプリの中の画面のカートと別です)。
 - ホーム画面のウィジェットの「カートイン」を押すと、アプリは開かずに「購入画面を開きますか？」の確認の通知が届きます。通知をタップすると購入画面がアプリの中の画面で開きます。通知の許可が無い間、ウィジェットは「カートイン」の代わりに通知の許可が要ることを表示します。
+- Amazon (www.amazon.co.jp) の商品は、商品ページの URL を貼り付けるか共有メニューから渡してお気に入りにします。「Amazon で開く」を押して確認に答えると、Amazon の商品ページがアプリの外 (既定のブラウザか Amazon のアプリ) で開きます。商品はカートに入りません。Amazon の商品の検索と、Amazon の画像・価格の表示はありません。
 
 試す手順:
 1. アプリを開き、トップページの検索欄に商品名 (例: coffee) を入れて検索します。
@@ -12,6 +13,7 @@
 - No sign-in is required, and there is no account registration.
 - The app never completes a purchase. It only opens the store's (Shopify store's) purchase screen, with the favorite item already in the cart, in a screen inside the app. The user confirms payment on the store's own page. The app only looks at that screen's URL, and when it moves to the page shown after payment, the app adds a "Last purchased" date to the favorite. It never reads the page content or what the user enters. "Open in Browser" at the top right reopens the purchase screen for that favorite, with the item in the cart, in the default browser (the browser's cart is separate from the cart in the in-app screen).
 - Tapping "Add to Cart" on the Home Screen widget does not open the app. Instead, a confirmation notification ("Open checkout?") is delivered, and tapping it opens the purchase screen inside the app. Until notifications are allowed, the widget shows that notification permission is required instead of "Add to Cart".
+- Amazon (www.amazon.co.jp) items are added by pasting a product page URL or from the Share menu. Tapping "Open in Amazon" and confirming opens the Amazon product page outside the app (in the default browser or the Amazon app). Nothing is added to the cart. The app does not search Amazon or show Amazon images or prices.
 
 Steps to try:
 1. Open the app and search for a product name (e.g. coffee) in the search field on the top page.

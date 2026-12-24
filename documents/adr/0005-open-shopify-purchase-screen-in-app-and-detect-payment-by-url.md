@@ -20,7 +20,7 @@ owner の決定 (2026-11-28、https://github.com/bannzai/quickbuy/issues/95 の�
 - 画面の URL が支払いを終えたページ (サンクスページ) の形に変わった時に、開いたお気に入りの「最後に購入した日時」を保存する。判定は関数 1 つ (`isShopifyCheckoutCompletedURL(url:)`) にまとめ、URL のパスだけを見る
 - URL と、URL に含まれる注文・決済の識別子は、保存しない・ログに出さない・計測のイベントに載せない。保存するのは日時だけ
 - 画面に、同じお気に入りの購入画面を外のブラウザで開き直すボタンを置く。開き直すのは保存済みのお気に入りから組み立て直した URL で、表示中のページの URL は渡さない
-- Amazon の商品は、対応を戻す時もアプリの外で開く (アソシエイトの規約が WebView での表示を禁じている。documents/research/2026-11-18/search-api-and-amazon-purchase-url.md)
+- Amazon の商品は、アプリの外で開く (アソシエイトの規約が WebView での表示を禁じている。documents/research/2026-11-18/search-api-and-amazon-purchase-url.md)
 
 ## Consequences
 
