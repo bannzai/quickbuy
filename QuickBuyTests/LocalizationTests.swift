@@ -227,7 +227,7 @@ struct LocalizationTests {
         let favorite = shopifyFavorite(name: "Kaffee", variantName: "200g", quantity: 2)
         #expect(try #require(cartInConfirmationNotificationContent(favorite: favorite, locale: Locale(identifier: localeIdentifier))).body == notificationBody)
         #expect(cartInConfirmationText(favorite: favorite, locale: Locale(identifier: localeIdentifier)) == confirmationText)
-        #expect(widgetNotificationRequiredText(locale: Locale(identifier: localeIdentifier)) == notificationRequiredText)
+        #expect(widgetNotificationRequiredText(favorites: [favorite], locale: Locale(identifier: localeIdentifier)) == notificationRequiredText)
     }
 
     /// 足した 7 つの言語で、ウィジェットの行の説明・アプリの一覧の個数・リマインドの次の日付の文が、区切りの記号と差し込む値の順を取り違えずに出る。
