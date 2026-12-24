@@ -36,14 +36,13 @@ chmod +x "$workdir/bin/xcrun" "$workdir/bin/xcodebuild"
 
 # 引数: ケース名 期待する終了コード 期待する recorded=true の行数 期待するテストの起動の回数 環境変数の代入...
 expect() {
-  local name="$1" expected="$2 $3 $4"
+  local name="$1" expected="$2 $3 $4" actual
   shift 4
   : > "$workdir/calls"
   : > "$workdir/output"
   env PATH="$workdir/bin:$PATH" FAKE_CALLS="$workdir/calls" GITHUB_OUTPUT="$workdir/output" \
     SNAPSHOT_SIMULATOR_NAME="iPhone 17" SNAPSHOT_SIMULATOR_OS=26.5 TEST_RUNNER_SNAPSHOT_TESTING_RECORD=failed "$@" \
     bash "$target" > "$workdir/log" 2>&1
-  local actual
   actual="$? $(grep -c '^recorded=true$' "$workdir/output") $(grep -c '^test ' "$workdir/calls")"
   if [ "$actual" = "$expected" ]; then
     echo "PASS $name"
