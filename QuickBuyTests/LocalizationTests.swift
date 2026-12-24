@@ -70,7 +70,6 @@ struct LocalizationTests {
             widgetNotificationRequiredText(favorites: [shopifyFavorite(name: "豆", variantName: nil, quantity: 1), amazonFavorite(name: "電池")], locale: englishLocale)
                 == "Add to Cart / Open in Amazon needs notification permission"
         )
-        #expect(widgetNotificationRequiredText(favorites: [], locale: englishLocale) == "Add to Cart needs notification permission")
     }
 
     /// ウィジェットの行の説明は、個数を「×N」で出し、商品バリアントの名前との区切りを「 · 」にする。

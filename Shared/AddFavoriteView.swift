@@ -227,17 +227,20 @@ struct AddFavoriteView: View {
     }
 
     /// 入力欄の文字列から商品の情報を取得し、確認の画面に進む。取得できなかった時は理由を入力欄の下に出す。
+    ///
+    /// 取得を待つ間も入力欄は書き換えられるため、始めた時の文字列だけを最後まで使う。
     private func loadAddition() async {
+        let submittedText = text
         isLoading = true
         errorMessage = nil
         do {
-            if let asin = try await loadAmazonASIN(text: text, urlSession: urlSession) {
+            if let asin = try await loadAmazonASIN(text: submittedText, urlSession: urlSession) {
                 name = ""
                 loadedAmazonProduct = (asin, UUID())
                 isLoading = false
                 return
             }
-            let favoriteAddition = try await loadFavoriteAddition(text: text, urlSession: urlSession)
+            let favoriteAddition = try await loadFavoriteAddition(text: submittedText, urlSession: urlSession)
             name = favoriteAddition.product.title
             savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)
             quantitiesByVariantID = variantQuantitiesStartingFromSaved(

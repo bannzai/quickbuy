@@ -147,10 +147,10 @@ func openingURLForNotificationResponse(
     return favoriteOpeningURL
 }
 
-/// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、アプリの中の購入画面で開くよう画面へ求めるお気に入りの識別子を返す。
+/// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、開くよう画面へ求めるお気に入りの識別子を返す (Shopify の店の購入画面はアプリの中、Amazon の商品ページはアプリの外で開く)。
 ///
 /// `openingURL` は `openingURLForNotificationResponse` が返した開く URL で、タップ以外の操作の時と、通知が指すお気に入りが保存されていない時は nil。
-/// 開く URL がある時は、通知の付加情報 `userInfo` が指すお気に入りの識別子を返し、開く URL が無い時は nil (購入画面を開かない) を返す。
+/// 開く URL がある時は、通知の付加情報 `userInfo` が指すお気に入りの識別子を返し、開く URL が無い時は nil (何も開かない) を返す。
 func favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: URL?, userInfo: [AnyHashable: Any]) -> UUID? {
     openingURL == nil ? nil : favoriteNotificationFavoriteID(userInfo: userInfo)
 }
@@ -193,12 +193,13 @@ func restoreMissingReminderNotifications(fileURL: URL, center: any ReminderNotif
     )
 }
 
-/// 予約の無いリマインドについて、通知の予約へ加える変更を `applyChanges` に渡す。
+/// 予約の無いリマインドと、保存されていないお気に入りの予約について、通知の予約へ加える変更を `applyChanges` に渡す。
 ///
 /// - 日数がまだ過ぎていないリマインドは、`now` から数え直して保存し、予約する (予約は予約した時刻から日数ごとに届くため、一覧の「次の知らせは N 日後」と届く時刻を合わせる)
 /// - 日数が過ぎているリマインドは、数え直さずに予約する (「そろそろ買う頃」は、購入画面を開くかリマインドを設定し直すまで出し続けるため)
+/// - 保存されていないお気に入りの予約は取り消す (`reminderNotificationFavoriteIDsWithoutFavorite`)
 ///
-/// `pendingNotificationIdentifiers` は、端末に残っている未配信の予約の識別子。予約の無いリマインドが無い時は `applyChanges` に空の変更が渡る。
+/// `pendingNotificationIdentifiers` は、端末に残っている未配信の予約の識別子。予約の無いリマインドも取り消す予約も無い時は `applyChanges` に空の変更が渡る。
 /// 通知の仕組みを呼ばずにテストできるよう、未配信の予約の識別子と、変更を反映する処理を引数で受け取る。
 func restoreMissingReminderNotifications(
     fileURL: URL,
@@ -206,7 +207,8 @@ func restoreMissingReminderNotifications(
     now: Date,
     applyChanges: ([ReminderNotificationChange]) -> Void
 ) throws {
-    let favoritesMissingNotification = try loadFavorites(fileURL: fileURL).filter { favorite in
+    let savedFavorites = try loadFavorites(fileURL: fileURL)
+    let favoritesMissingNotification = savedFavorites.filter { favorite in
         favoriteIDsMissingReminderNotification(favorites: [favorite], pendingNotificationIdentifiers: pendingNotificationIdentifiers) == [favorite.id]
     }
     try performSaving(fileURL: fileURL, applyChanges: applyChanges) {
@@ -220,10 +222,23 @@ func restoreMissingReminderNotifications(
         favoritesMissingNotification
             .filter { favorite in favorite.reminder.map { isReminderDue(reminder: $0, now: now) } == true }
             .map { ReminderNotificationChange.schedule(favorite: $0) }
+            + reminderNotificationFavoriteIDsWithoutFavorite(favorites: savedFavorites, pendingNotificationIdentifiers: pendingNotificationIdentifiers)
+            .map { ReminderNotificationChange.cancel(favoriteID: $0) }
     )
 }
 
-/// リマインドの通知と「カートイン」の確認の通知を受け取る。通知がタップされた時に、通知が指すお気に入りの購入画面を開く。
+/// 未配信のリマインドの予約のうち、保存されていないお気に入りの識別子を、識別子の文字列の順に返す。
+///
+/// リマインドの予約の識別子はお気に入りの識別子の文字列 (`reminderNotificationRequest(favorite:locale:)`) なので、それとして読めない識別子 (「カートイン」の確認の通知等) は返さない。
+/// 保存の操作は前後のお気に入りの違いからしか予約を取り消さないため、お気に入りを消した保存の後、予約を取り消す前にアプリが終わった時の繰り返しの予約は、ここで見つけないと残り続ける。
+func reminderNotificationFavoriteIDsWithoutFavorite(favorites: [Favorite], pendingNotificationIdentifiers: Set<String>) -> [UUID] {
+    pendingNotificationIdentifiers
+        .sorted()
+        .compactMap { UUID(uuidString: $0) }
+        .filter { pendingFavoriteID in !favorites.contains { $0.id == pendingFavoriteID } }
+}
+
+/// リマインドの通知と「カートイン」の確認の通知を受け取る。通知がタップされた時に、通知が指すお気に入りの購入画面 (Amazon の商品は商品ページ) を開く。
 ///
 /// 通知の仕組み (`UNUserNotificationCenterDelegate`) がクラスのオブジェクトを求めるため、クラスにしている。
 /// 通知のタップが求めたタブを画面 (`ContentView`) へ伝えるため、`ObservableObject` にしている。
@@ -232,7 +247,7 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
     ///
     /// 通知のタップでアプリが起動した時は、画面ができる前にタップが届くことがあるため、画面が読むまで値を持っておく。
     @Published var appTabRequestedByNotificationTap: AppTab?
-    /// 通知のタップが、アプリの中の購入画面で開くよう求めたお気に入りの識別子。画面が読んだら (購入画面を開いたか、お気に入りが見つからず開かなかったかに関わらず) nil に戻す。求めが無い間は nil。
+    /// 通知のタップが、開くよう求めたお気に入りの識別子 (Shopify の店の購入画面はアプリの中、Amazon の商品ページはアプリの外で開く)。画面が読んだら (開いたか、お気に入りが見つからず開かなかったかに関わらず) nil に戻す。求めが無い間は nil。
     ///
     /// タブの求めと同じく、通知のタップでアプリが起動した時は画面ができる前に届くことがあるため、画面が読むまで値を持っておく。
     @Published var favoriteIDOfPurchaseScreenRequestedByNotificationTap: UUID?

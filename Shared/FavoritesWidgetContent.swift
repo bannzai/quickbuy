@@ -59,7 +59,7 @@ func widgetFavorites(favorites: [Favorite], widgetFamily: WidgetFamily) -> [Favo
 ///
 /// 文に出すボタンの名前は、並べているお気に入りの店で決める (`cartInButtonTitle(favorite:locale:)`)。Shopify の店の商品だけなら「カートイン」、
 /// Amazon の商品だけなら「Amazon で開く」、両方を並べている時は両方の名前を出す (Amazon の商品の行に「カートイン」と書かないため)。
-/// お気に入りが空の時は「カートイン」にする。空のウィジェットはこの文を出さず「お気に入りはまだありません」を出すため使われないが、変更前の文言と同じにしておく。
+/// `favorites` は 1 件以上を渡す (空のウィジェットはこの文を出さず「お気に入りはまだありません」を出す)。
 func widgetNotificationRequiredText(favorites: [Favorite], locale: Locale) -> String {
     var buttonTitles: [String] = []
     for buttonTitle in favorites.map({ cartInButtonTitle(favorite: $0, locale: locale) }) where !buttonTitles.contains(buttonTitle) {
@@ -67,7 +67,7 @@ func widgetNotificationRequiredText(favorites: [Favorite], locale: Locale) -> St
     }
     return String(
         localized: LocalizedStringResource(
-            "\(buttonTitles.isEmpty ? String(localized: LocalizedStringResource("カートイン", locale: locale)) : buttonTitles.joined(separator: String(localized: LocalizedStringResource("・", locale: locale))))には通知の許可が要ります",
+            "\(buttonTitles.joined(separator: String(localized: LocalizedStringResource("・", locale: locale))))には通知の許可が要ります",
             locale: locale
         )
     )

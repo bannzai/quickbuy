@@ -764,6 +764,39 @@ struct ReminderTests {
         #expect(appliedChanges.isEmpty)
     }
 
+    /// 保存されていないお気に入りのリマインドの予約は取り消し、保存されているお気に入りの予約と「カートイン」の確認の通知は変えない。
+    @Test func 保存されていないお気に入りのリマインドの予約は取り消す() throws {
+        let fileURL = temporaryFavoritesFileURL()
+        let deletedFavoriteID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        try Data(
+            """
+            [
+              {"id": "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA1", "name": "洗剤", "quantity": 1,
+               "product": {"shopify": {"_0": {"shopDomain": "example.myshopify.com", "variantID": "70881412"}}},
+               "reminder": {"intervalDays": 30, "countedFrom": \(countedFrom.timeIntervalSinceReferenceDate)}},
+              {"id": "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2", "name": "電池", "quantity": 1,
+               "product": {"amazon": {"_0": {"asin": "B00EXAMPLE"}}},
+               "reminder": {"intervalDays": 30, "countedFrom": \(countedFrom.timeIntervalSinceReferenceDate)}}
+            ]
+            """.utf8
+        ).write(to: fileURL)
+        var appliedChanges: [ReminderNotificationChange] = []
+
+        try restoreMissingReminderNotifications(
+            fileURL: fileURL,
+            pendingNotificationIdentifiers: [
+                "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA1",
+                "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2",
+                deletedFavoriteID.uuidString,
+                cartInConfirmationNotificationIdentifier(favoriteID: deletedFavoriteID),
+            ],
+            now: countedFrom.addingTimeInterval(3 * daySeconds),
+            applyChanges: { appliedChanges += $0 }
+        )
+
+        #expect(appliedChanges == [.cancel(favoriteID: deletedFavoriteID)])
+    }
+
     // MARK: - 通知の仕組みへの反映
 
     /// 予約を取り消す時は、まだ届いていない予約と、届いて通知センターに残っている通知の両方を、お気に入りの識別子で消す。予約はしない。

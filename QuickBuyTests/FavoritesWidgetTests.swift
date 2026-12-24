@@ -134,7 +134,6 @@ struct FavoritesWidgetTests {
         #expect(widgetNotificationRequiredText(favorites: [favorite(name: "洗剤"), favorite(name: "豆")], locale: Locale(identifier: "ja")) == "カートインには通知の許可が要ります")
         #expect(widgetNotificationRequiredText(favorites: [amazonFavorite], locale: Locale(identifier: "ja")) == "Amazon で開くには通知の許可が要ります")
         #expect(widgetNotificationRequiredText(favorites: [favorite(name: "洗剤"), amazonFavorite], locale: Locale(identifier: "ja")) == "カートイン・Amazon で開くには通知の許可が要ります")
-        #expect(widgetNotificationRequiredText(favorites: [], locale: Locale(identifier: "ja")) == "カートインには通知の許可が要ります")
     }
 
     // MARK: - 「カートイン」を出すか

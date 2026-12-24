@@ -1,11 +1,5 @@
 import Foundation
 
-/// Amazon の URL のホストとして見分けるホストのうち、ドメインの部分に `amazon` を含まない短い URL のホスト。
-///
-/// `amzn.asia` は `amazonShortURLHost`。`amzn.to` と `a.co` は Amazon のほかの国の短い URL のホスト (https://github.com/bannzai/quickbuy/issues/35 で、Amazon の共有の操作が作るリンクとして検索で見つかった値)。
-/// 受け取らない Amazon の URL に、Shopify の店の URL の案内ではなく Amazon の共有から渡す案内を出すためだけに使う。
-private let amazonLookingShortURLHosts: Set<String> = [amazonShortURLHost, "amzn.to", "a.co"]
-
 /// 文字列を空白と改行で区切った部分のうち、最初の Amazon の商品ページの URL (`amazonASIN(text:)` が通すもの) か短い URL (`amazonShortURL(text:)` が通すもの) を返す。どちらも無ければ nil を返す。
 ///
 /// Amazon のアプリの共有は、URL の前に商品の名前などの文章を付けた文字列を渡すことがあるため、文字列の全体ではなく区切った部分ごとに見る。
@@ -17,11 +11,14 @@ func amazonURLText(text: String) -> String? {
 ///
 /// `amazon.co.jp` は受け取る店 (`amazonHost`) のドメイン、`amazon.com` は Amazon の米国の店のドメイン。Shopify の店がこれらのドメインで商品ページを出すことは無いため、
 /// `/products/…` の形でも Shopify の店として通信しない (https://github.com/bannzai/quickbuy/pull/50 のレビューの指摘)。
-private let amazonOwnedDomains = ["amazon.co.jp", "amazon.com"]
+/// `amazonShortURLHost` は受け取る短い URL のホスト。`amzn.to` と `a.co` は Amazon のほかの国の短い URL のホスト (https://github.com/bannzai/quickbuy/issues/35 で、Amazon の共有の操作が作るリンクとして検索で見つかった値)。
+private let amazonOwnedDomains = ["amazon.co.jp", "amazon.com", amazonShortURLHost, "amzn.to", "a.co"]
 
-/// ホストが Amazon が持つホスト (`amazonLookingShortURLHosts` のどれか、`amazonOwnedDomains` のドメインかそのサブドメイン) なら true を返す。
+/// ホストが Amazon が持つホスト (`amazonOwnedDomains` のドメインかそのサブドメイン) なら true を返す。`host` は小文字で渡す。
+///
+/// 名前に `amazon` を含むだけのほかのドメイン (`amazon-coffee.example` 等) は false。
 func amazonOwnedHost(host: String) -> Bool {
-    amazonLookingShortURLHosts.contains(host) || amazonOwnedDomains.contains { host == $0 || host.hasSuffix(".\($0)") }
+    amazonOwnedDomains.contains { host == $0 || host.hasSuffix(".\($0)") }
 }
 
 /// 文字列を空白と改行で区切った部分のどれかが、受け取らない形の Amazon の URL として断る URL なら true を返す。受け取る形かどうかは見ない (受け取る形は `amazonURLText(text:)` が見分ける)。

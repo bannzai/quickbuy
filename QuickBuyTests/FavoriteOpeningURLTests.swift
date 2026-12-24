@@ -62,6 +62,28 @@ struct FavoriteOpeningURLTests {
         #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPL")))) == nil)
     }
 
+    /// Amazon の商品は、待っている前の購入画面を出さないようにした後に、商品ページをアプリの外で開く。アプリの中の購入画面は開かない。
+    @Test func Amazonの商品は待っている購入画面を取りやめてからアプリの外で開く() {
+        #expect(routedOpenings(favorite: favorite(quantity: 1, product: amazonProduct)) == ["supersede", "external https://www.amazon.co.jp/dp/B00EXAMPLE"])
+    }
+
+    /// Shopify の店の商品は、アプリの中の購入画面だけを開く。
+    @Test func Shopifyの商品はアプリの中の購入画面だけを開く() {
+        #expect(routedOpenings(favorite: favorite(quantity: 1, product: shopifyProduct)) == ["purchaseScreen"])
+    }
+
+    /// `routeFavoriteOpening` が呼んだ処理を、呼んだ順に返す。
+    private func routedOpenings(favorite: Favorite) -> [String] {
+        var openings: [String] = []
+        routeFavoriteOpening(
+            favorite: favorite,
+            supersedePendingPurchaseScreen: { openings.append("supersede") },
+            openInExternalBrowser: { openings.append("external \($0.absoluteString)") },
+            openPurchaseScreen: { openings.append("purchaseScreen") }
+        )
+        return openings
+    }
+
     // MARK: - 最後にカートインした日の文言
 
     /// 東京の time zone のグレゴリオ暦。日付の区切りを runner の time zone (UTC) によらず決めるため。

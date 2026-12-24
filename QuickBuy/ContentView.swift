@@ -95,13 +95,12 @@ struct ContentView: View {
 
     /// お気に入り `favorite` を開く。Amazon の商品ページはアプリの外 (`externalBrowserURL(favorite:)`)、Shopify の店の購入画面はアプリの中 (`openPurchaseScreen`) で開く。
     private func openFavorite(favorite: Favorite, favoritesFileURL: URL) {
-        guard let favoriteExternalBrowserURL = externalBrowserURL(favorite: favorite) else {
-            openPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL)
-            return
-        }
-        // 前に求められた購入画面が出るのを待っている間なら、後から求めた Amazon の商品ページを優先し、待っている購入画面は出さない。
-        _ = purchaseScreenRequests.beginRequest()
-        openURL(favoriteExternalBrowserURL)
+        routeFavoriteOpening(
+            favorite: favorite,
+            supersedePendingPurchaseScreen: { _ = purchaseScreenRequests.beginRequest() },
+            openInExternalBrowser: { openURL($0) },
+            openPurchaseScreen: { openPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL) }
+        )
     }
 
     /// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面の上に出す (`presentPurchaseScreen`)。閉じた時に、お気に入りの一覧へ最後に購入した日時を読み直させる。
@@ -122,12 +121,30 @@ struct ContentView: View {
     }
 }
 
+/// お気に入り `favorite` を開く先を選んで、渡された処理を呼ぶ。
+///
+/// アプリの外で開くお気に入り (`externalBrowserURL(favorite:)` が URL を返す Amazon の商品) では、`supersedePendingPurchaseScreen` (出すのを待っている前の購入画面を出さないようにする処理) の後に `openInExternalBrowser` を呼ぶ。
+/// 前の購入画面が後から出て、後に求めた Amazon の商品ページへの移動と重ならないようにするため。それ以外のお気に入りでは `openPurchaseScreen` だけを呼ぶ。
+func routeFavoriteOpening(
+    favorite: Favorite,
+    supersedePendingPurchaseScreen: () -> Void,
+    openInExternalBrowser: (URL) -> Void,
+    openPurchaseScreen: () -> Void
+) {
+    guard let favoriteExternalBrowserURL = externalBrowserURL(favorite: favorite) else {
+        openPurchaseScreen()
+        return
+    }
+    supersedePendingPurchaseScreen()
+    openInExternalBrowser(favoriteExternalBrowserURL)
+}
+
 /// お気に入りの一覧の上に、通知の許可の説明の画面と同時には表示できない画面 (編集・追加・設定の画面、オンボーディング、アプリの中の購入画面) が出ているかを返す。
 func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bool, isSettingsPresented: Bool, isOnboardingPresented: Bool, isPurchaseScreenPresented: Bool) -> Bool {
     isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented || isPurchaseScreenPresented
 }
 
-/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」で「購入画面を開きますか？」の確認を出して、確認の「開く」で店の購入画面をアプリの中で開く。
+/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」(Amazon の商品は「Amazon で開く」) で開くかの確認を出して、確認の「開く」で店の購入画面をアプリの中で (Amazon の商品ページはアプリの外で) 開く。
 /// 追加・名前と個数の変更・並べ替え・削除・設定画面の入口を持つ。
 struct FavoritesListView: View {
     /// お気に入りの保存先のファイルの URL。
