@@ -5,12 +5,15 @@ import Testing
 import UIKit
 @testable import QuickBuy
 
+/// 撮る言語。snapshot テストとして起動していない時 (ほかの CI の全テストの実行等) は nil。
+private let snapshotLanguage = ProcessInfo.processInfo.environment["QUICKBUY_SNAPSHOT_LANGUAGE"]
+
 /// 画面を描いて基準画像 (`__Snapshots__/`) と比べるテスト。
 ///
 /// 環境変数 `QUICKBUY_SNAPSHOT_LANGUAGE` の言語で起動した時だけ動く。`scripts/snapshot_testing/run-ios-snapshot-tests.sh` が言語ごとに起動する。
 /// 基準画像は `.github/workflows/snapshot-testing.yml` の simulator で撮ったものだけを使う (機種と OS で描画が変わるため)。
 @MainActor
-@Suite(.serialized, .enabled(if: ScreenSnapshotTests.language != nil))
+@Suite(.serialized, .enabled(if: snapshotLanguage != nil))
 struct ScreenSnapshotTests {
     /// 撮る画面。`rawValue` は基準画像のファイル名の先頭に使う。
     enum Screen: String, CaseIterable {
@@ -42,9 +45,6 @@ struct ScreenSnapshotTests {
         case onboardingSuitedProducts
     }
 
-    /// 撮る言語。snapshot テストとして起動していない時 (ほかの CI の全テストの実行等) は nil。
-    nonisolated static let language = ProcessInfo.processInfo.environment["QUICKBUY_SNAPSHOT_LANGUAGE"]
-
     /// 見本の店のドメイン。実在しない `.example` (RFC 2606 の予約済みのドメイン)。
     private static let shopDomain = "mori-coffee.example"
 
@@ -74,7 +74,7 @@ struct ScreenSnapshotTests {
     /// 画面 `screen` を起動した言語で描き、基準画像と比べる。
     @Test(arguments: Screen.allCases)
     func 画面が基準画像と一致する(screen: Screen) async throws {
-        let language = try #require(Self.language)
+        let language = try #require(snapshotLanguage)
         // 指定した言語で起動していないと、別の言語の画像を基準にしてしまう。
         try #require(Bundle.main.preferredLocalizations.first == language)
 
