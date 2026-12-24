@@ -104,3 +104,63 @@ func loadAmazonASIN(text: String, urlSession: URLSession) async throws -> String
 func amazonFavorite(asin: String, name: String, id: UUID) -> Favorite {
     Favorite(id: id, name: name, variantName: nil, imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: asin)), reminder: nil)
 }
+
+/// 渡された文字列から取得した、確認の画面に出す商品。
+enum FavoriteAdditionProduct: Equatable {
+    /// Amazon の商品。
+    case amazon(asin: String)
+    /// Shopify の店の商品と、最初に選んである商品バリアントの ID ごとの個数 (`loadFavoriteAddition(text:urlSession:)` が返す値)。
+    case shopify(productPage: ShopifyProductPage, product: ShopifyAjaxProduct, quantitiesByVariantID: [UInt64: Int])
+}
+
+/// 渡された文字列から、確認の画面に出す商品を取得して返す。保存はしない。
+///
+/// Amazon の URL を含む文字列では `loadAmazonASIN(text:urlSession:)` の結果だけで決め、Shopify の店としては通信しない。含まない文字列では `loadFavoriteAddition(text:urlSession:)` の結果を返す。
+/// 失敗した時は、この 2 つの関数が投げる `FavoriteAdditionLoadError` をそのまま投げる。
+func loadFavoriteAdditionProduct(text: String, urlSession: URLSession) async throws -> FavoriteAdditionProduct {
+    if let asin = try await loadAmazonASIN(text: text, urlSession: urlSession) {
+        return .amazon(asin: asin)
+    }
+    let favoriteAddition = try await loadFavoriteAddition(text: text, urlSession: urlSession)
+    return .shopify(
+        productPage: favoriteAddition.productPage,
+        product: favoriteAddition.product,
+        quantitiesByVariantID: favoriteAddition.quantitiesByVariantID
+    )
+}
+
+/// 確認の画面で利用者が確かめた商品を、保存するお気に入りにして返す。保存はしない。
+///
+/// `loadedProduct` があれば選んだ商品バリアントごとのお気に入り (`selectedVariantFavorites`)、無くて `loadedAmazonProduct` があれば Amazon の商品のお気に入り 1 件 (`amazonFavorite(asin:name:id:)`)。
+/// どちらも無い時 (確認の画面に進む前) は空の配列。
+func confirmedFavorites(
+    loadedProduct: (productPage: ShopifyProductPage, product: ShopifyAjaxProduct)?,
+    loadedAmazonProduct: (asin: String, favoriteID: UUID)?,
+    name: String,
+    quantitiesByVariantID: [UInt64: Int],
+    favoriteIDsByVariantID: [UInt64: UUID]
+) -> [Favorite] {
+    if let loadedProduct {
+        return selectedVariantFavorites(
+            productPage: loadedProduct.productPage,
+            product: loadedProduct.product,
+            name: name,
+            quantitiesByVariantID: quantitiesByVariantID,
+            favoriteIDsByVariantID: favoriteIDsByVariantID
+        )
+    }
+    if let loadedAmazonProduct {
+        return [amazonFavorite(asin: loadedAmazonProduct.asin, name: name, id: loadedAmazonProduct.favoriteID)]
+    }
+    return []
+}
+
+/// お気に入りの一覧の行と編集の画面に、個数を出すかを返す。Amazon の商品は個数を持たない (個数は利用者が Amazon の画面で選ぶ。`amazonFavorite(asin:name:id:)`) ため false。
+func showsFavoriteQuantity(favorite: Favorite) -> Bool {
+    switch favorite.product {
+    case .shopify:
+        true
+    case .amazon:
+        false
+    }
+}

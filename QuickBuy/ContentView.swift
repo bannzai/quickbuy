@@ -394,8 +394,7 @@ struct FavoritesListView: View {
                             Text(shopDomainText(favorite: favorite))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                            // Amazon の商品は個数を持たない (個数は利用者が Amazon の画面で選ぶ。`amazonFavorite(asin:name:id:)`)。
-                            if case .shopify = favorite.product {
+                            if showsFavoriteQuantity(favorite: favorite) {
                                 Text(" ・ \(favorite.quantity) 個")
                                     .fixedSize()
                             }

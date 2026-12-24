@@ -37,8 +37,7 @@ struct EditFavoriteView: View {
                 Section {
                     TextField("名前", text: $favorite.name, axis: .vertical)
                         .accessibilityIdentifier("favoriteNameField")
-                    // Amazon の商品は個数を持たない (個数は利用者が Amazon の画面で選ぶ。`amazonFavorite(asin:name:id:)`)。
-                    if case .shopify = favorite.product {
+                    if showsFavoriteQuantity(favorite: favorite) {
                         QuantityStepperRow(quantity: $favorite.quantity)
                     }
                 }

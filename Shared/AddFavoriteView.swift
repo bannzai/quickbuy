@@ -234,25 +234,24 @@ struct AddFavoriteView: View {
         isLoading = true
         errorMessage = nil
         do {
-            if let asin = try await loadAmazonASIN(text: submittedText, urlSession: urlSession) {
+            switch try await loadFavoriteAdditionProduct(text: submittedText, urlSession: urlSession) {
+            case let .amazon(asin):
                 name = ""
                 loadedAmazonProduct = (asin, UUID())
-                isLoading = false
-                return
+            case let .shopify(productPage, product, initialQuantitiesByVariantID):
+                name = product.title
+                savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)
+                quantitiesByVariantID = variantQuantitiesStartingFromSaved(
+                    quantitiesByVariantID: initialQuantitiesByVariantID,
+                    selectedVariantIDs: Array(initialQuantitiesByVariantID.keys),
+                    shopDomain: productPage.shopDomain,
+                    savedFavorites: savedFavorites
+                )
+                favoriteIDsByVariantID = makeFavoriteIDsByVariantID(product: product, makeID: { UUID() })
+                loadedProduct = (productPage, product)
             }
-            let favoriteAddition = try await loadFavoriteAddition(text: submittedText, urlSession: urlSession)
-            name = favoriteAddition.product.title
-            savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)
-            quantitiesByVariantID = variantQuantitiesStartingFromSaved(
-                quantitiesByVariantID: favoriteAddition.quantitiesByVariantID,
-                selectedVariantIDs: Array(favoriteAddition.quantitiesByVariantID.keys),
-                shopDomain: favoriteAddition.productPage.shopDomain,
-                savedFavorites: savedFavorites
-            )
-            favoriteIDsByVariantID = makeFavoriteIDsByVariantID(product: favoriteAddition.product, makeID: { UUID() })
-            loadedProduct = (favoriteAddition.productPage, favoriteAddition.product)
         } catch {
-            // `loadAmazonASIN` と `loadFavoriteAddition` が投げるのは `FavoriteAdditionLoadError` だけ。それ以外が来た時は、登録できない扱いにして確認の画面へ進めない。
+            // `loadFavoriteAdditionProduct` が投げるのは `FavoriteAdditionLoadError` だけ。それ以外が来た時は、登録できない扱いにして確認の画面へ進めない。
             errorMessage = favoriteAdditionLoadErrorMessage(error: error as? FavoriteAdditionLoadError ?? .notRegistrable, locale: appTextLocale)
         }
         isLoading = false
@@ -261,25 +260,17 @@ struct AddFavoriteView: View {
     /// 利用者が選んだ操作を保存に反映して画面を閉じる。確認の画面に進む前の「やめる」は、保存するものが無いので閉じるだけ。
     private func finish(choice: FavoriteAdditionChoice) {
         do {
-            if let loadedProduct {
-                try finishFavoriteAddition(
-                    choice: choice,
-                    favorites: selectedVariantFavorites(
-                        productPage: loadedProduct.productPage,
-                        product: loadedProduct.product,
-                        name: name,
-                        quantitiesByVariantID: quantitiesByVariantID,
-                        favoriteIDsByVariantID: favoriteIDsByVariantID
-                    ),
-                    fileURL: favoritesFileURL
-                )
-            } else if let loadedAmazonProduct {
-                try finishFavoriteAddition(
-                    choice: choice,
-                    favorites: [amazonFavorite(asin: loadedAmazonProduct.asin, name: name, id: loadedAmazonProduct.favoriteID)],
-                    fileURL: favoritesFileURL
-                )
-            }
+            try finishFavoriteAddition(
+                choice: choice,
+                favorites: confirmedFavorites(
+                    loadedProduct: loadedProduct,
+                    loadedAmazonProduct: loadedAmazonProduct,
+                    name: name,
+                    quantitiesByVariantID: quantitiesByVariantID,
+                    favoriteIDsByVariantID: favoriteIDsByVariantID
+                ),
+                fileURL: favoritesFileURL
+            )
             onFinish()
         } catch {
             isSaveFailed = true

@@ -201,6 +201,107 @@ struct AmazonProductPageTests {
         #expect(try await loadAmazonASIN(text: text, urlSession: StubURLProtocol.urlSession()) == nil)
     }
 
+    // MARK: - 追加の画面の入口
+
+    /// 商品ページの URL と短い URL は、Shopify の店の商品ではなく Amazon の商品として返す。
+    @Test func AmazonのURLはAmazonの商品として確認に進む() async throws {
+        let shortURLText = "https://amzn.asia/d/\(uniqueShortURLCode())"
+        StubURLProtocol.stubResponses.withLock { $0[shortURLText] = .redirect(locationURLText: "https://www.amazon.co.jp/dp/B0DTESTAB3") }
+        #expect(
+            try await loadFavoriteAdditionProduct(text: "https://www.amazon.co.jp/dp/B0DTESTAB1", urlSession: StubURLProtocol.urlSession())
+                == .amazon(asin: "B0DTESTAB1")
+        )
+        #expect(try await loadFavoriteAdditionProduct(text: shortURLText, urlSession: StubURLProtocol.urlSession()) == .amazon(asin: "B0DTESTAB3"))
+    }
+
+    /// Amazon が持つホストの、Shopify の商品ページの形の URL は、Shopify の商品の情報の取得に進まず、通信せずに断る。
+    @Test func AmazonのホストのShopifyの形のURLは入口でも通信せずに断る() async {
+        // ほかのテストの通信と区別できるよう、テストごとに別の商品のハンドルにする。
+        let productHandle = "coffee-\(UUID().uuidString.lowercased())"
+        await #expect(throws: FavoriteAdditionLoadError.notAmazonProductPageURL) {
+            try await loadFavoriteAdditionProduct(text: "https://www.amazon.co.jp/products/\(productHandle)", urlSession: StubURLProtocol.urlSession())
+        }
+        #expect(StubURLProtocol.requestedURLTexts.withLock { !$0.contains { $0.contains(productHandle) } })
+    }
+
+    /// Shopify の店の商品ページの URL は、店から取得した商品と最初の個数を返す。
+    @Test func ShopifyのURLは店の商品として確認に進む() async throws {
+        let shopDomain = "shop-\(UUID().uuidString.lowercased()).example"
+        StubURLProtocol.stubResponses.withLock {
+            $0["https://\(shopDomain)/products/coffee-beans.js"] = .http(
+                statusCode: 200,
+                body: Data(#"{"title":"コーヒー豆","variants":[{"id":70881412,"title":"Default Title","available":true}]}"#.utf8)
+            )
+        }
+        let additionProduct = try await loadFavoriteAdditionProduct(text: "https://\(shopDomain)/products/coffee-beans", urlSession: StubURLProtocol.urlSession())
+        guard case let .shopify(productPage, product, quantitiesByVariantID) = additionProduct else {
+            Issue.record("Shopify の店の商品として返らなかった: \(additionProduct)")
+            return
+        }
+        #expect(productPage.shopDomain == shopDomain)
+        #expect(product.title == "コーヒー豆")
+        #expect(quantitiesByVariantID == [70881412: 1])
+    }
+
+    /// 確認の画面の Amazon の商品は、「お気に入りに追加」で入力した名前・ASIN・受け取った時の識別子のまま保存され、「やめる」では保存されない。
+    @Test func 確認したAmazonの商品は追加で保存されやめるで保存されない() throws {
+        let favorites = confirmedFavorites(
+            loadedProduct: nil,
+            loadedAmazonProduct: ("B0DTESTAB1", UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!),
+            name: "単3電池",
+            quantitiesByVariantID: [:],
+            favoriteIDsByVariantID: [:]
+        )
+        let fileURL = FileManager.default.temporaryDirectory.appending(path: "favorites-\(UUID().uuidString).json")
+        try finishFavoriteAddition(choice: .cancel, favorites: favorites, fileURL: fileURL)
+        #expect(!FileManager.default.fileExists(atPath: fileURL.path))
+        try finishFavoriteAddition(choice: .add, favorites: favorites, fileURL: fileURL)
+        #expect(
+            try loadFavorites(fileURL: fileURL) == [
+                Favorite(
+                    id: UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!, name: "単3電池", imageURL: nil, quantity: 1,
+                    product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil
+                ),
+            ]
+        )
+    }
+
+    /// 確認の画面の Shopify の店の商品は、選んだ商品バリアントの個数のお気に入りになる。確認の画面に進む前は、保存するお気に入りが無い。
+    @Test func 確認したShopifyの商品は選んだ個数になり確認の前は空() {
+        let favoriteID = UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA3")!
+        #expect(
+            confirmedFavorites(
+                loadedProduct: (
+                    ShopifyProductPage(shopDomain: "mori-coffee.example", localePathComponent: nil, percentEncodedProductHandle: "coffee-beans", variantID: nil),
+                    ShopifyAjaxProduct(title: "コーヒー豆", featuredImage: nil, variants: [ShopifyAjaxProduct.Variant(id: 70881412, title: "Default Title", available: true)])
+                ),
+                loadedAmazonProduct: nil,
+                name: "いつもの豆",
+                quantitiesByVariantID: [70881412: 2],
+                favoriteIDsByVariantID: [70881412: favoriteID]
+            ) == [
+                Favorite(
+                    id: favoriteID, name: "いつもの豆", imageURL: nil, quantity: 2,
+                    product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")), reminder: nil
+                ),
+            ]
+        )
+        #expect(confirmedFavorites(loadedProduct: nil, loadedAmazonProduct: nil, name: "", quantitiesByVariantID: [:], favoriteIDsByVariantID: [:]) == [])
+    }
+
+    /// 一覧の行と編集の画面の個数は、Shopify の店の商品でだけ出し、Amazon の商品では出さない。
+    @Test func 個数はShopifyの商品だけに出す() {
+        #expect(!showsFavoriteQuantity(favorite: amazonFavorite(asin: "B0DTESTAB1", name: "単3電池", id: UUID())))
+        #expect(
+            showsFavoriteQuantity(
+                favorite: Favorite(
+                    id: UUID(), name: "豆", imageURL: nil, quantity: 1,
+                    product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")), reminder: nil
+                )
+            )
+        )
+    }
+
     // MARK: - お気に入りにする
 
     /// ASIN・名前・識別子だけを持ち、商品バリアントの名前・画像の URL・リマインドを持たず、個数は 1 のお気に入りを作る。
