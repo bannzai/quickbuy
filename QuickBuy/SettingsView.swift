@@ -33,6 +33,8 @@ func appVersionText(infoDictionary: [String: Any]?) -> String? {
 struct SettingsView: View {
     /// お気に入りの保存先のファイルの URL。開発者メニュー (DEBUG ビルドだけ) に渡す。
     let favoritesFileURL: URL
+    /// 「バージョン」の行に出す文字列。nil の時は行を出さない。
+    var versionText = appVersionText(infoDictionary: Bundle.main.infoDictionary)
     /// この画面を閉じる処理。
     let onFinish: () -> Void
 
@@ -59,7 +61,7 @@ struct SettingsView: View {
                     // 日本語の文は、Amazon アソシエイト・プログラム運営規約 第 5 条が表示を求める文 (https://affiliate.amazon.co.jp/help/operating/agreement 。2026-12-24 に取得) で、句点も原文のまま。名称は利用規約の提供者の名前
                     Text("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。")
                 }
-                if let versionText = appVersionText(infoDictionary: Bundle.main.infoDictionary) {
+                if let versionText {
                     Section {
                         LabeledContent("バージョン", value: versionText)
                     }
