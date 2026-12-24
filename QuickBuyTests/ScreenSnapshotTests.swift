@@ -241,11 +241,17 @@ struct ScreenSnapshotTests {
             window.rootViewController = nil
         }
 
+        // 既定の形式 (端末の 3 倍・広色域の 16 bit) では 9 言語分の基準画像が 37 MB になり、更新のたびにリポジトリに残るため、文字を読める 2 倍・8 bit で撮る。
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.preferredRange = .standard
+        format.opaque = true
+
         var previousPNG: Data?
         // 0.5 秒おきに撮り、2 回続けて同じ画像になったら落ち着いたとみなす。30 回 (15 秒) は、混んだ runner でも差し替えた通信と描画が終わる長さとして決めた上限。
         for _ in 0 ..< 30 {
             try await Task.sleep(for: .milliseconds(500))
-            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
             let png = try #require(image.pngData())
