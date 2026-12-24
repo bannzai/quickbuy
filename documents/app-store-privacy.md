@@ -67,7 +67,7 @@ App Store Connect の「App のプライバシー」(App Privacy) に何と答�
 
 - Contact Info (Email Address 以外)・Financial Info・Purchases: アカウントの登録・アプリ内課金・決済の処理が無い。店の画面で入力する情報は店の運営者が取り扱い、本アプリは受け取らない。アプリの中の購入画面 (`QuickBuy/PurchaseScreen.swift`) で支払いを終えたと判定した時に保存する「最後に購入した日時」は、お気に入りと同じく端末の中にだけ置き、外へ送らない (Apple の「collect」は端末の外へ送ることを指すため、集めないと答える。ADR 0005) (`docs/PrivacyPolicy-ja.md`「商品を検索する時に Shopify へ送られる情報」の最後の段落)。氏名・電話番号・住所は、お問い合わせのフォームにも欄が無い
 - User Content (Customer Support 以外): お気に入り (店のドメイン・商品の識別子・名前・個数・リマインド) は端末の中にだけ保存し、外へ送らない (`Shared/FavoriteStore.swift`。ADR 0001)
-- Browsing History: 購入画面はアプリの中の画面 (WKWebView) で開き、アプリが読むのは支払いを終えたかを判定するための画面の URL だけで、URL は保存もせず外へも送らない (ADR 0005)。Shopify の店と Amazon の商品ページはアプリの外で開く。どちらも開いた URL をアプリから外へ送らない (Analytics に URL を入れないことは上の `AnalyticsEvent` を参照)
+- Browsing History: 購入画面はアプリの中の画面 (WKWebView) で開き、アプリが読むのは支払いを終えたかを判定するための画面の URL だけで、URL は保存もせず外へも送らない (ADR 0005)。Shopify の店の商品ページと Amazon の商品ページはアプリの外で開く。どれも開いた URL をアプリから外へ送らない (Analytics に URL を入れないことは上の `AnalyticsEvent` を参照)
 - Precise Location: 位置情報の API を使わない
 - Health & Fitness・Contacts・Sensitive Info・Other Data: 扱うコードが無い
 

@@ -24,10 +24,14 @@ func isASIN(text: String) -> Bool {
 /// - `https://www.amazon.co.jp/gp/product/{ASIN}`
 /// - `https://www.amazon.co.jp/gp/aw/d/{ASIN}`
 ///
+/// 3 つの形はどれも、ホストのすぐ後ろに表示の言語 `/-/{言語}` (例: `/-/en`) が付いてもよい。言語は読まずに落とす。
+///
 /// 形式の出典: `/dp/{ASIN}` は、Amazon の短い URL の転送先 (2026-11-19 に `https://amzn.asia/d/8TwVTO3` の `Location` が `https://www.amazon.co.jp/dp/4065356113?ref_=…`) と、
 /// Creators API の応答の見本の `detailPageURL` (`https://www.amazon.com/dp/0545162076?tag=…`。documents/research/2026-11-18/search-api-and-amazon-purchase-url.md)。
 /// 公式の文書が無い 3 つの形は、2026-11-19 に GitHub Actions の Linux Runner の Chromium (webtunnel) で開いて確かめた:
 /// `/Python-CasADi/dp/4065356113/ref=sr_1_1?keywords=casadi`・`/gp/product/4065356113`・`/gp/aw/d/4065356113` は、どれも URL を変えずに同じ商品の商品ページを表示した。
+/// 表示の言語が付く形は、2026-12-24 に curl で GET して確かめた: `/-/en/dp/4873115655`・`/-/en/Readable-Code/dp/4873115655/ref=sr_1_1`・`/-/en/gp/product/4873115655`・`/-/en/gp/aw/d/4873115655`・`/-/zh/dp/4873115655`・`/-/ko/dp/4873115655`・`/-/zh_TW/dp/4873115655` は、
+/// どれも転送されずに HTTP 200 で同じ商品のページを返した。英語で開いたページの `<link rel="canonical">` は `/-/en/{商品名の部分}/dp/4873115655` だった。
 ///
 /// nil を返す入力: 印字できる ASCII 以外の文字を含む文字列、`https` 以外のスキーム、認証情報・ポートを含む URL、ホストが `amazonHost` でない URL (ほかの国の Amazon・`amazon.co.jp`・短い URL を含む)、
 /// 上の形でないパス (商品名の部分が 2 つ以上・`ref=` で始まらない後ろの部分・カートの URL・検索の URL を含む)、ASIN の形でない値。
@@ -43,7 +47,7 @@ func amazonASIN(text: String) -> String? {
         return nil
     }
     let pathComponents = Array(urlComponents.percentEncodedPath.split(separator: "/", omittingEmptySubsequences: false).dropFirst())
-    guard let asinIndex = amazonProductPathASINIndex(pathComponents: pathComponents) else {
+    guard let asinIndex = amazonProductPathASINIndex(pathComponents: pathComponents) ?? amazonLanguageProductPathASINIndex(pathComponents: pathComponents) else {
         return nil
     }
     let asin = pathComponents[asinIndex].uppercased()
@@ -58,7 +62,7 @@ func amazonASIN(text: String) -> String? {
     return asin
 }
 
-/// 商品ページの URL のパスを `/` で区切った部分の並び (先頭の `/` の前の空の部分は除く) から、ASIN が入る位置を返す。`amazonASIN(text:)` が通す 3 つの形のどれでもなければ nil を返す。
+/// 商品ページの URL のパスを `/` で区切った部分の並び (先頭の `/` の前の空の部分は除く) から、ASIN が入る位置を返す。`amazonASIN(text:)` が通す 3 つの形 (表示の言語が付かない形) のどれでもなければ nil を返す。
 private func amazonProductPathASINIndex(pathComponents: [Substring]) -> Int? {
     if pathComponents.starts(with: ["gp", "product"]) {
         return pathComponents.count >= 3 ? 2 : nil
@@ -74,6 +78,19 @@ private func amazonProductPathASINIndex(pathComponents: [Substring]) -> Int? {
         return 2
     }
     return nil
+}
+
+/// 表示の言語 `/-/{言語}` が前に付いた商品ページの URL のパスの部分の並びから、ASIN が入る位置を返す。言語が付いていない時と、言語の後ろが `amazonProductPathASINIndex(pathComponents:)` の通す形でない時は nil を返す。
+///
+/// 言語として通すのは、英字 2 文字 (`en`) か、`_` と英字 2 文字が続く形 (`zh_TW`) だけ (実際に開いて確かめた値の形。`amazonASIN(text:)` の出典を参照)。
+private func amazonLanguageProductPathASINIndex(pathComponents: [Substring]) -> Int? {
+    guard pathComponents.count >= 2,
+          pathComponents[0] == "-",
+          pathComponents[1].wholeMatch(of: #/[A-Za-z]{2}(_[A-Za-z]{2})?/#) != nil
+    else {
+        return nil
+    }
+    return amazonProductPathASINIndex(pathComponents: Array(pathComponents.dropFirst(2))).map { $0 + 2 }
 }
 
 /// 文字列が Amazon の商品ページの短い URL (`https://amzn.asia/d/{英数字}`) の形なら URL を返す。形が違えば nil を返す。

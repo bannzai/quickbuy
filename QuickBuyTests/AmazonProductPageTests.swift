@@ -24,6 +24,12 @@ struct AmazonProductPageTests {
         ("https://www.amazon.co.jp/dp/b0dtestab1", "B0DTESTAB1"),
         ("HTTPS://WWW.AMAZON.CO.JP/dp/4065356113", "4065356113"),
         ("https://www.amazon.co.jp/dp/406535611X", "406535611X"),
+        // 表示の言語が付く形
+        ("https://www.amazon.co.jp/-/en/dp/4873115655", "4873115655"),
+        ("https://www.amazon.co.jp/-/en/Readable-Code/dp/4873115655/ref=sr_1_1?keywords=code", "4873115655"),
+        ("https://www.amazon.co.jp/-/en/gp/product/4873115655", "4873115655"),
+        ("https://www.amazon.co.jp/-/en/gp/aw/d/4873115655", "4873115655"),
+        ("https://www.amazon.co.jp/-/zh_TW/dp/4873115655", "4873115655"),
     ])
     func 商品ページのURLからASINを取り出す(text: String, expectedASIN: String) {
         #expect(amazonASIN(text: text) == expectedASIN)
@@ -54,6 +60,15 @@ struct AmazonProductPageTests {
         "https://www.amazon.co.jp/gp/product/",
         "https://www.amazon.co.jp/gp/aw/d/",
         "https://www.amazon.co.jp//dp/4065356113",
+        // 表示の言語の形でない・言語の後ろが商品ページの形でない (言語が無い・3 文字・数字・言語が 2 回・商品名の部分が 2 つ・カート・ASIN が無い)
+        "https://www.amazon.co.jp/-//dp/4873115655",
+        "https://www.amazon.co.jp/-/eng/dp/4873115655",
+        "https://www.amazon.co.jp/-/e1/dp/4873115655",
+        "https://www.amazon.co.jp/-/en/-/en/dp/4873115655",
+        "https://www.amazon.co.jp/-/en/a/b/dp/4873115655",
+        "https://www.amazon.co.jp/-/en/gp/cart/view.html",
+        "https://www.amazon.co.jp/-/en/dp/",
+        "https://www.amazon.co.jp/-/en",
         // 印字できる ASCII 以外を含む
         "https://www.amazon.co.jp/dp/4065356113 ",
         "https://www.amazon.co.jp/コーヒー/dp/4065356113",
