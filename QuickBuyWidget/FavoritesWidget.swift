@@ -217,9 +217,6 @@ struct FavoriteWidgetCartInButton: View {
                 Text(cartInButtonTitle(favorite: favorite, locale: appTextLocale))
                     .font(.footnote.weight(.heavy))
                     .foregroundStyle(.white)
-                    .lineLimit(1)
-                    // iPhone SE の小サイズで文字に使える幅は約 90pt で、いちばん長いドイツ語の「Bei Amazon öffnen」が約 126pt のため (2026-12-24 に実測)。
-                    .minimumScaleFactor(0.7)
                     .padding(.horizontal, 12)
                     .frame(height: 36)
                     .background(quickBuyAccentColor, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
