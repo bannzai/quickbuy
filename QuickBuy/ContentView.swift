@@ -8,6 +8,8 @@ struct ContentView: View {
     @ObservedObject var reminderNotificationDelegate: ReminderNotificationDelegate
     /// 出しているタブ。開いた時はトップページで、ウィジェットのタップで開いた時と、通知のタップで開く URL が無かった時はお気に入りの一覧にする。
     @State private var selectedTab = AppTab.home
+    /// アプリの外のブラウザ (既定のブラウザ) で開く処理。Amazon の商品ページを開く。
+    @Environment(\.openURL) private var openURL
     /// アプリが前面にあるか。前面に来た時の処理を、出しているタブに関わらず行うために見る。
     @Environment(\.scenePhase) private var scenePhase
     /// 前面に来た時のリマインドの予約の復元 (日数の数え直しを保存に書く) を終えた時刻。まだ終えていない時は nil。
@@ -16,7 +18,7 @@ struct ContentView: View {
     @State private var isOnboardingPresented = !isOnboardingCompleted(userDefaults: .standard)
     /// アプリの中の購入画面を出している間は true。出している間はお気に入りの一覧が通知の許可の説明の画面を出さない。
     @State private var isPurchaseScreenPresented = false
-    /// 購入画面の求めの識別子。購入画面を出すのを待っている間に後から別の購入画面が求められたら、前の求めでは出さないために見る。
+    /// 購入画面の求めの識別子。購入画面を出すのを待っている間に後から別の購入画面か Amazon の商品ページが求められたら、前の求めでは出さないために見る。
     @State private var purchaseScreenRequests = PurchaseScreenRequests()
     /// アプリの中の購入画面を最後に閉じた時刻。お気に入りの一覧が、購入画面で保存した最後に購入した日時を読み直すために見る。閉じたことが無い時は nil。
     @State private var purchaseScreenDismissedAt: Date?
@@ -38,7 +40,7 @@ struct ContentView: View {
                     isPurchaseScreenPresented: isPurchaseScreenPresented,
                     purchaseScreenDismissedAt: purchaseScreenDismissedAt
                 ) { openedFavorite in
-                    openPurchaseScreen(favorite: openedFavorite, favoritesFileURL: favoritesFileURL)
+                    openFavorite(favorite: openedFavorite, favoritesFileURL: favoritesFileURL)
                 }
                     .tabItem {
                         Label("お気に入り", systemImage: "star")
@@ -71,7 +73,7 @@ struct ContentView: View {
                 guard let requestedFavorite = favoriteOfPurchaseScreen(favoriteID: requestedFavoriteID, fileURL: favoritesFileURL) else {
                     return
                 }
-                openPurchaseScreen(favorite: requestedFavorite, favoritesFileURL: favoritesFileURL)
+                openFavorite(favorite: requestedFavorite, favoritesFileURL: favoritesFileURL)
             }
             // 選んでいないタブの task は動かないため、前面に来た時にどのタブでも行う処理はタブの外に置く。
             // 通知が許可されているのに予約の無いリマインド (通知を拒否していた間に保存したもの) を予約し、
@@ -91,8 +93,18 @@ struct ContentView: View {
         }
     }
 
+    /// お気に入り `favorite` を開く。Amazon の商品ページはアプリの外 (`externalBrowserURL(favorite:)`)、Shopify の店の購入画面はアプリの中 (`openPurchaseScreen`) で開く。
+    private func openFavorite(favorite: Favorite, favoritesFileURL: URL) {
+        routeFavoriteOpening(
+            favorite: favorite,
+            supersedePendingPurchaseScreen: { _ = purchaseScreenRequests.beginRequest() },
+            openInExternalBrowser: { openURL($0) },
+            openPurchaseScreen: { openPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL) }
+        )
+    }
+
     /// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面の上に出す (`presentPurchaseScreen`)。閉じた時に、お気に入りの一覧へ最後に購入した日時を読み直させる。
-    /// 出すのを待っている間に、この関数がまた呼ばれたら、前の呼び出しの購入画面は出さない。
+    /// 出すのを待っている間に、この関数がまた呼ばれるか、`openFavorite` で Amazon の商品ページを開いたら、前の呼び出しの購入画面は出さない。
     private func openPurchaseScreen(favorite: Favorite, favoritesFileURL: URL) {
         let purchaseScreenRequestID = purchaseScreenRequests.beginRequest()
         Task {
@@ -109,12 +121,30 @@ struct ContentView: View {
     }
 }
 
+/// お気に入り `favorite` を開く先を選んで、渡された処理を呼ぶ。
+///
+/// アプリの外で開くお気に入り (`externalBrowserURL(favorite:)` が URL を返す Amazon の商品) では、`supersedePendingPurchaseScreen` (出すのを待っている前の購入画面を出さないようにする処理) の後に `openInExternalBrowser` を呼ぶ。
+/// 前の購入画面が後から出て、後に求めた Amazon の商品ページへの移動と重ならないようにするため。それ以外のお気に入りでは `openPurchaseScreen` だけを呼ぶ。
+func routeFavoriteOpening(
+    favorite: Favorite,
+    supersedePendingPurchaseScreen: () -> Void,
+    openInExternalBrowser: (URL) -> Void,
+    openPurchaseScreen: () -> Void
+) {
+    guard let favoriteExternalBrowserURL = externalBrowserURL(favorite: favorite) else {
+        openPurchaseScreen()
+        return
+    }
+    supersedePendingPurchaseScreen()
+    openInExternalBrowser(favoriteExternalBrowserURL)
+}
+
 /// お気に入りの一覧の上に、通知の許可の説明の画面と同時には表示できない画面 (編集・追加・設定の画面、オンボーディング、アプリの中の購入画面) が出ているかを返す。
 func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bool, isSettingsPresented: Bool, isOnboardingPresented: Bool, isPurchaseScreenPresented: Bool) -> Bool {
     isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented || isPurchaseScreenPresented
 }
 
-/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」で「購入画面を開きますか？」の確認を出して、確認の「開く」で店の購入画面をアプリの中で開く。
+/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」(Amazon の商品は「Amazon で開く」) で開くかの確認を出して、確認の「開く」で店の購入画面をアプリの中で (Amazon の商品ページはアプリの外で) 開く。
 /// 追加・名前と個数の変更・並べ替え・削除・設定画面の入口を持つ。
 struct FavoritesListView: View {
     /// お気に入りの保存先のファイルの URL。
@@ -127,8 +157,8 @@ struct FavoritesListView: View {
     let isPurchaseScreenPresented: Bool
     /// アプリの中の購入画面を最後に閉じた時刻 (`ContentView` が持つ)。変わった時に、購入画面で保存した最後に購入した日時を読み直す。
     let purchaseScreenDismissedAt: Date?
-    /// 確認の「開く」を押した時に、開くお気に入り (保存済みの値) を渡してアプリの中の購入画面を開く処理。
-    let openPurchaseScreen: (Favorite) -> Void
+    /// 確認の「開く」を押した時に、開くお気に入り (保存済みの値) を渡して開く処理。Shopify の店の購入画面はアプリの中、Amazon の商品ページはアプリの外で開く。
+    let openFavorite: (Favorite) -> Void
 
     /// アプリが前面にあるか。共有メニューの拡張で足したお気に入りを、アプリへ戻った時に読み直すために見る。
     @Environment(\.scenePhase) private var scenePhase
@@ -283,7 +313,7 @@ struct FavoritesListView: View {
                         }
                     }
                 } footer: {
-                    Text("「カートイン」の後に「開く」を押すと店の購入画面が開きます\n支払いの確定は店の画面で行います")
+                    Text("「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は商品ページが開きます\n支払いの確定は店の画面で行います")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -298,13 +328,13 @@ struct FavoritesListView: View {
         }
     }
 
-    /// 「カートイン」を押した後に画面の下に出す確認。「開く」を押すと、確認が指すお気に入りの購入画面を開く。
+    /// 「カートイン」(Amazon の商品は「Amazon で開く」) を押した後に画面の下に出す確認。「開く」を押すと、確認が指すお気に入りの購入画面 (Amazon の商品は商品ページ) を開く。
     /// 確認が指すお気に入りが保存先から消えた時と、開く URL を組み立てられなくなった時は出さない。
     @ViewBuilder private var cartInConfirmationView: some View {
         if let confirmingFavorite = cartInConfirmationFavorite(confirmation: cartInConfirmation, favorites: favorites, now: .now) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(cartInConfirmationTitle(locale: appTextLocale))
+                    Text(cartInConfirmationTitle(favorite: confirmingFavorite, locale: appTextLocale))
                         .font(.subheadline.weight(.heavy))
                     Text(cartInConfirmationText(favorite: confirmingFavorite, locale: appTextLocale))
                         .font(.caption)
@@ -321,7 +351,7 @@ struct FavoritesListView: View {
                             fileURL: favoritesFileURL,
                             recordAnalyticsEvent: recordAnalyticsEventToFirebase(event:)
                         ) != nil {
-                            openPurchaseScreen(confirmingFavorite)
+                            openFavorite(confirmingFavorite)
                         }
                     }
                 } label: {
@@ -343,7 +373,7 @@ struct FavoritesListView: View {
         }
     }
 
-    /// お気に入り 1 件の行。名前の側を押すと編集の画面が開き、「カートイン」を押すと開くかの確認が出る (まだ開かない)。
+    /// お気に入り 1 件の行。名前の側を押すと編集の画面が開き、「カートイン」(Amazon の商品は「Amazon で開く」) を押すと開くかの確認が出る (まだ開かない)。
     private func row(favorite: Favorite) -> some View {
         HStack(spacing: 12) {
             Button {
@@ -364,8 +394,10 @@ struct FavoritesListView: View {
                             Text(shopDomainText(favorite: favorite))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                            Text(" ・ \(favorite.quantity) 個")
-                                .fixedSize()
+                            if showsFavoriteQuantity(favorite: favorite) {
+                                Text(" ・ \(favorite.quantity) 個")
+                                    .fixedSize()
+                            }
                         }
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -391,7 +423,7 @@ struct FavoritesListView: View {
             }
             .buttonStyle(.plain)
             if openingURL(favorite: favorite) != nil {
-                Button(cartInButtonTitle(locale: appTextLocale)) {
+                Button(cartInButtonTitle(favorite: favorite, locale: appTextLocale)) {
                     cartInConfirmation = (favoriteID: favorite.id, shownAt: .now)
                 }
                 .font(.subheadline.weight(.heavy))
@@ -465,11 +497,11 @@ let cartInConfirmationBackgroundColor = Color(red: 0x11 / 255, green: 0x13 / 255
 let cartInConfirmationSecondaryTextColor = Color(red: 0xD5 / 255, green: 0xD9 / 255, blue: 0xE0 / 255)
 
 /// お気に入りの一覧の行と編集の画面に出す、最後にカートインした日の行。1 度もカートインしていないお気に入りでは何も出さない。
-/// 日付は今の時刻・端末の暦と地域・画面の文言の言語で出す (`lastCartInText(lastCartInAt:now:calendar:locale:region:)`)。
+/// 日付は今の時刻・端末の暦と地域・画面の文言の言語で出す (`lastCartInText(product:lastCartInAt:now:calendar:locale:region:)`)。
 @ViewBuilder
 func lastCartInLabel(favorite: Favorite) -> some View {
     if let lastCartInAt = favorite.lastCartInAt {
-        Text(lastCartInText(lastCartInAt: lastCartInAt, now: .now, calendar: .current, locale: appTextLocale, region: Locale.current.region))
+        Text(lastCartInText(product: favorite.product, lastCartInAt: lastCartInAt, now: .now, calendar: .current, locale: appTextLocale, region: Locale.current.region))
             .font(.caption)
             .foregroundStyle(.secondary)
     }
@@ -498,9 +530,17 @@ func cartInConfirmationFavorite(confirmation: (favoriteID: UUID, shownAt: Date)?
     return favorites.first { $0.id == confirmation.favoriteID && openingURL(favorite: $0) != nil }
 }
 
-/// 「カートイン」の確認の 2 行目に出す、何を何個カートに入れて開くかの文を `locale` の言語で返す (商品バリアントの名前を持つお気に入りでは、名前の後ろに足す)。
+/// 「カートイン」の確認の 2 行目に出す文を `locale` の言語で返す。
+///
+/// Shopify の店の商品は、何を何個カートに入れて開くか (商品バリアントの名前を持つお気に入りでは、名前の後ろに足す)。
+/// Amazon の商品は、商品ページを開くことと、開いた時に商品がカートに入っていないこと (個数は出さない)。
 func cartInConfirmationText(favorite: Favorite, locale: Locale) -> String {
-    String(localized: LocalizedStringResource("\([favorite.name, favorite.variantName].compactMap { $0 }.joined(separator: " ")) を \(favorite.quantity) 個カートに入れて開きます", locale: locale))
+    switch favorite.product {
+    case .shopify:
+        String(localized: LocalizedStringResource("\([favorite.name, favorite.variantName].compactMap { $0 }.joined(separator: " ")) を \(favorite.quantity) 個カートに入れて開きます", locale: locale))
+    case .amazon:
+        String(localized: LocalizedStringResource("\(favorite.name) の商品ページを開きます (カートには入りません)", locale: locale))
+    }
 }
 
 /// 一覧の並べ替え (`onMove`) が渡す移動先を、`moveFavorite(id:destinationIndex:fileURL:)` の `destinationIndex` (移動した後の位置) に直して返す。

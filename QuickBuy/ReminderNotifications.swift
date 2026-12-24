@@ -7,13 +7,18 @@ import UserNotifications
 /// 載せるのは見出し・お気に入りの名前・商品バリアントの名前 (持つお気に入りだけ)・案内の文言と、タップされた時にお気に入りを探すための識別子だけ。
 /// 商品バリアントの名前は、同じ商品の商品バリアントごとのお気に入りの通知を見分けられるよう、名前と同じ行に空白で区切って続ける
 /// (並べ方は documents/design/mock-2026-11-18/project/WidgetPush.dc.html の通知の見本「コーヒー豆 200g / 豆のまま」)。
-/// 案内の文言は、タップで購入画面が開くことを書く。
+/// 案内の文言は、タップで開くもの (Shopify の店の商品は購入画面、Amazon の商品は商品ページ) を書く。
 /// 開く URL は載せない (.claude/rules/purchase-url.md。URL はタップされた時に保存済みのお気に入りから組み立てる)。
 /// 文言は `locale` の言語にする。予約した時に文言を決めるため、予約した後に端末の言語を変えても、届く通知は予約した時の言語のまま。
 func reminderNotificationContent(favorite: Favorite, locale: Locale) -> UNMutableNotificationContent {
     let content = UNMutableNotificationContent()
     content.title = String(localized: LocalizedStringResource("そろそろ買う頃です", locale: locale))
-    content.body = String(localized: LocalizedStringResource("\([favorite.name, favorite.variantName].compactMap { $0 }.joined(separator: " "))\nタップすると購入画面が開きます", locale: locale))
+    content.body = switch favorite.product {
+    case .shopify:
+        String(localized: LocalizedStringResource("\([favorite.name, favorite.variantName].compactMap { $0 }.joined(separator: " "))\nタップすると購入画面が開きます", locale: locale))
+    case .amazon:
+        String(localized: LocalizedStringResource("\(favorite.name)\nタップすると Amazon の商品ページが開きます", locale: locale))
+    }
     content.sound = .default
     content.userInfo = [favoriteNotificationFavoriteIDKey: favorite.id.uuidString]
     return content
@@ -107,7 +112,7 @@ func performSaving(fileURL: URL, applyChanges: ([ReminderNotificationChange]) ->
     try operation()
 }
 
-/// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、開く URL (`openingURL(favorite:)`。購入画面) を返す。
+/// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、開く URL (`openingURL(favorite:)`。Shopify の店は購入画面、Amazon は商品ページ) を返す。
 /// 開く時は、通知が指すお気に入りの最後にカートインした日時を `now` にし、リマインドを `now` から数え直して保存し、通知の予約へ加える変更を `applyChanges` に、開いた記録を `recordAnalyticsEvent` に渡す。
 ///
 /// `notificationIdentifier` は通知の識別子。「カートイン」の確認の通知の識別子 (`cartInConfirmationNotificationIdentifier(favoriteID:)`) なら入口を確認の通知、それ以外ならリマインドの通知として記録する。
@@ -142,10 +147,10 @@ func openingURLForNotificationResponse(
     return favoriteOpeningURL
 }
 
-/// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、アプリの中の購入画面で開くよう画面へ求めるお気に入りの識別子を返す。
+/// 通知 (リマインドの通知と「カートイン」の確認の通知) への操作を受けて、開くよう画面へ求めるお気に入りの識別子を返す (Shopify の店の購入画面はアプリの中、Amazon の商品ページはアプリの外で開く)。
 ///
 /// `openingURL` は `openingURLForNotificationResponse` が返した開く URL で、タップ以外の操作の時と、通知が指すお気に入りが保存されていない時は nil。
-/// 開く URL がある時は、通知の付加情報 `userInfo` が指すお気に入りの識別子を返し、開く URL が無い時は nil (購入画面を開かない) を返す。
+/// 開く URL がある時は、通知の付加情報 `userInfo` が指すお気に入りの識別子を返し、開く URL が無い時は nil (何も開かない) を返す。
 func favoriteIDOfPurchaseScreenForNotificationResponse(openingURL: URL?, userInfo: [AnyHashable: Any]) -> UUID? {
     openingURL == nil ? nil : favoriteNotificationFavoriteID(userInfo: userInfo)
 }
@@ -169,7 +174,7 @@ func favoriteIDsMissingReminderNotification(favorites: [Favorite], pendingNotifi
         .map(\.id)
 }
 
-/// 通知が許可されているのに予約の無いリマインドを予約し、保存されていないお気に入りのリマインドの予約を取り消す。アプリが前面に来た時に呼ぶ。
+/// 通知が許可されている時に、予約の無いリマインドを予約し、保存されていないお気に入りの予約を取り消す。アプリが前面に来た時に呼ぶ。
 ///
 /// 通知を拒否している間に保存したリマインドは予約されない (拒否された状態の予約は失敗する。
 /// https://developer.apple.com/documentation/usernotifications/unerror/notificationsnotallowed )。後から設定アプリで許可した時に届くようにする。
@@ -188,11 +193,11 @@ func restoreMissingReminderNotifications(fileURL: URL, center: any ReminderNotif
     )
 }
 
-/// 予約の無いリマインドと、保存されていないお気に入りのリマインドの予約について、通知の予約へ加える変更を `applyChanges` に渡す。
+/// 予約の無いリマインドと、保存されていないお気に入りの予約について、通知の予約へ加える変更を `applyChanges` に渡す。
 ///
-/// - 保存されていないお気に入りの識別子のリマインドの予約 (`reminderNotificationFavoriteIDsWithoutFavorite`) は取り消す
 /// - 日数がまだ過ぎていないリマインドは、`now` から数え直して保存し、予約する (予約は予約した時刻から日数ごとに届くため、一覧の「次の知らせは N 日後」と届く時刻を合わせる)
-/// - 日数が過ぎているリマインドは、数え直さずに予約する (「そろそろ買う頃」は、購入画面を開くかリマインドを設定し直すまで出し続けるため)
+/// - 日数が過ぎているリマインドは、数え直さずに予約する (「そろそろ買う頃」は、購入画面 (Amazon の商品は商品ページ) を開くかリマインドを設定し直すまで出し続けるため)
+/// - 保存されていないお気に入りの予約は取り消す (`reminderNotificationFavoriteIDsWithoutFavorite`)
 ///
 /// `pendingNotificationIdentifiers` は、端末に残っている未配信の予約の識別子。予約の無いリマインドも取り消す予約も無い時は `applyChanges` に空の変更が渡る。
 /// 通知の仕組みを呼ばずにテストできるよう、未配信の予約の識別子と、変更を反映する処理を引数で受け取る。
@@ -225,7 +230,7 @@ func restoreMissingReminderNotifications(
 /// 未配信のリマインドの予約のうち、保存されていないお気に入りの識別子を、識別子の文字列の順に返す。
 ///
 /// リマインドの予約の識別子はお気に入りの識別子の文字列 (`reminderNotificationRequest(favorite:locale:)`) なので、それとして読めない識別子 (「カートイン」の確認の通知等) は返さない。
-/// 保存の操作は前後のお気に入りの違いからしか予約を取り消さないため、読み込む時に捨てたお気に入り (以前のビルドが保存した Amazon の商品のお気に入り。`loadFavorites(fileURL:)`) の繰り返しの予約は、ここで見つけないと残り続ける (https://github.com/bannzai/quickbuy/issues/88 )。
+/// 保存の操作は前後のお気に入りの違いからしか予約を取り消さないため、お気に入りを消した保存の後、予約を取り消す前にアプリが終わった時の繰り返しの予約は、ここで見つけないと残り続ける。
 func reminderNotificationFavoriteIDsWithoutFavorite(favorites: [Favorite], pendingNotificationIdentifiers: Set<String>) -> [UUID] {
     pendingNotificationIdentifiers
         .sorted()
@@ -233,7 +238,7 @@ func reminderNotificationFavoriteIDsWithoutFavorite(favorites: [Favorite], pendi
         .filter { pendingFavoriteID in !favorites.contains { $0.id == pendingFavoriteID } }
 }
 
-/// リマインドの通知と「カートイン」の確認の通知を受け取る。通知がタップされた時に、通知が指すお気に入りの購入画面を開く。
+/// リマインドの通知と「カートイン」の確認の通知を受け取る。通知がタップされた時に、通知が指すお気に入りの購入画面 (Amazon の商品は商品ページ) を開く。
 ///
 /// 通知の仕組み (`UNUserNotificationCenterDelegate`) がクラスのオブジェクトを求めるため、クラスにしている。
 /// 通知のタップが求めたタブを画面 (`ContentView`) へ伝えるため、`ObservableObject` にしている。
@@ -242,7 +247,7 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
     ///
     /// 通知のタップでアプリが起動した時は、画面ができる前にタップが届くことがあるため、画面が読むまで値を持っておく。
     @Published var appTabRequestedByNotificationTap: AppTab?
-    /// 通知のタップが、アプリの中の購入画面で開くよう求めたお気に入りの識別子。画面が読んだら (購入画面を開いたか、お気に入りが見つからず開かなかったかに関わらず) nil に戻す。求めが無い間は nil。
+    /// 通知のタップが、開くよう求めたお気に入りの識別子 (Shopify の店の購入画面はアプリの中、Amazon の商品ページはアプリの外で開く)。画面が読んだら (開いたか、お気に入りが見つからず開かなかったかに関わらず) nil に戻す。求めが無い間は nil。
     ///
     /// タブの求めと同じく、通知のタップでアプリが起動した時は画面ができる前に届くことがあるため、画面が読むまで値を持っておく。
     @Published var favoriteIDOfPurchaseScreenRequestedByNotificationTap: UUID?
@@ -256,7 +261,7 @@ final class ReminderNotificationDelegate: NSObject, UNUserNotificationCenterDele
         completionHandler([.banner, .list, .sound])
     }
 
-    /// 通知がタップされた時に、通知が指すお気に入りの購入画面をアプリの中で開くよう画面へ求め、リマインドの日数を数え直す。
+    /// 通知がタップされた時に、通知が指すお気に入りを開くよう画面へ求め (Shopify の店の購入画面はアプリの中、Amazon の商品ページはアプリの外で開く)、リマインドの日数を数え直す。
     ///
     /// 通知が指すお気に入りが保存されていない時など、開く URL が無い時は何も開かず、お気に入りのタブを出すよう画面へ求める (`appTabForNotificationResponse`)。
     /// 画面からの保存の操作と同時に保存先を読み書きしないよう、数え直しの保存もメインのスレッド (画面の操作と同じ) で実行する。

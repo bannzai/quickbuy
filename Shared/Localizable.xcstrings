@@ -105,6 +105,110 @@
         }
       }
     },
+    "%@\nタップすると %@ の商品ページが開きます" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\nTippe, um die Produktseite auf %2$@ zu öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\nTap to open the product page on %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\nToca para abrir la página del producto en %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\nTouchez pour ouvrir la page du produit sur %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n탭하면 %2$@의 상품 페이지가 열립니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\nToque para abrir a página do produto em %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n轻点后打开 %2$@ 的商品页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n點一下即可開啟 %2$@ 的商品頁面"
+          }
+        }
+      }
+    },
+    "%@\nタップすると Amazon の商品ページが開きます" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nTippe, um die Produktseite bei Amazon zu öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nTap to open the Amazon product page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nToca para abrir la página del producto en Amazon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nTouchez pour ouvrir la page du produit sur Amazon"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n탭하면 Amazon 상품 페이지가 열립니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\nToque para abrir a página do produto na Amazon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n轻点即可打开 Amazon 商品页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n點一下即可開啟 Amazon 商品頁面"
+          }
+        }
+      }
+    },
     "%@\nタップすると購入画面が開きます" : {
       "localizations" : {
         "de" : {
@@ -257,6 +361,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@\n下次通知時間是 %@\n通知未獲允許\n在「設定」中允許 Matakau 傳送通知後即可收到"
+          }
+        }
+      }
+    },
+    "%@ の商品ページを開きます (カートには入りません)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Produktseite von %@ (nicht im Warenkorb)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the product page for %@ (not added to cart)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la página de %@ (no se añade al carrito)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre la page de %@ (sans ajout au panier)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 상품 페이지를 엽니다 (장바구니에는 담기지 않습니다)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre a página de %@ (não adiciona ao carrinho)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 %@ 的商品页面 (不会加入购物车)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟 %@ 的商品頁面 (不會加入購物車)"
           }
         }
       }
@@ -748,6 +904,217 @@
         }
       }
     },
+    "ASIN" : {
+      "shouldTranslate" : false
+    },
+    "Amazon で開く" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei Amazon öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Amazon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Amazon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir sur Amazon"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazon에서 열기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir na Amazon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Amazon 打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Amazon 開啟"
+          }
+        }
+      }
+    },
+    "Amazon の商品ページが開きます\n商品は Amazon の画面でカートに入れてください" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Produktseite bei Amazon wird geöffnet\nLege das Produkt bei Amazon in den Warenkorb"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the Amazon product page\nAdd the item to your cart on Amazon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se abre la página del producto en Amazon\nAñade el producto al carrito en Amazon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page du produit s’ouvre sur Amazon\nAjoutez le produit au panier sur Amazon"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazon 상품 페이지가 열립니다\n상품은 Amazon 화면에서 장바구니에 담아 주세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A página do produto abre na Amazon\nAdicione o produto ao carrinho na Amazon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会打开 Amazon 商品页面\n请在 Amazon 页面将商品加入购物车"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會開啟 Amazon 商品頁面\n請在 Amazon 頁面將商品加入購物車"
+          }
+        }
+      }
+    },
+    "Amazon の商品ページを開いた日から数え直します" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tage werden ab dem Tag neu gezählt, an dem du die Produktseite bei Amazon öffnest"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The count restarts on the day you open the Amazon product page"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los días se vuelven a contar desde que abres la página del producto en Amazon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le décompte reprend le jour où vous ouvrez la page du produit sur Amazon"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazon 상품 페이지를 연 날부터 다시 계산합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A contagem recomeça no dia em que você abre a página do produto na Amazon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从打开 Amazon 商品页面的当天重新计数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從打開 Amazon 商品頁面的當天重新計算"
+          }
+        }
+      }
+    },
+    "Amazon の商品ページを開きますか？" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Produktseite bei Amazon öffnen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Amazon product page?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir la página del producto en Amazon?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la page du produit sur Amazon ?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazon 상품 페이지를 열까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir a página do produto na Amazon?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要打开 Amazon 商品页面吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要開啟 Amazon 商品頁面嗎？"
+          }
+        }
+      }
+    },
     "Matakau" : {
       "shouldTranslate" : false
     },
@@ -855,54 +1222,106 @@
         }
       }
     },
-    "Shopify で作られた店の商品が対象です\n毎回選び直す物や 1 回だけ買う物には向きません" : {
+    "Shopify で作られた店と日本の Amazon の商品が対象です\n毎回選び直す物や 1 回だけ買う物には向きません" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für Produkte aus Shops, die mit Shopify erstellt wurden\nNicht geeignet für Artikel, die du jedes Mal neu auswählst oder nur einmal kaufst"
+            "value" : "Für Produkte aus Shops, die mit Shopify erstellt wurden, und von Amazon Japan\nNicht geeignet für Artikel, die du jedes Mal neu auswählst oder nur einmal kaufst"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Works with products from Shopify stores\nNot suited to items you choose again each time or buy only once"
+            "value" : "Works with products from Shopify stores and Amazon Japan\nNot suited to items you choose again each time or buy only once"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funciona con productos de tiendas creadas con Shopify\nNo es para productos que eliges de nuevo cada vez o compras una sola vez"
+            "value" : "Funciona con productos de tiendas creadas con Shopify y de Amazon Japón\nNo es para productos que eliges de nuevo cada vez o compras una sola vez"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fonctionne avec les produits des boutiques créées avec Shopify\nNe convient pas aux produits que vous choisissez à nouveau chaque fois ou n’achetez qu’une fois"
+            "value" : "Fonctionne avec les produits des boutiques créées avec Shopify et d’Amazon Japon\nNe convient pas aux produits que vous choisissez à nouveau chaque fois ou n’achetez qu’une fois"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shopify로 만든 스토어의 상품에 사용할 수 있습니다\n매번 다시 고르는 상품이나 한 번만 구매하는 상품에는 적합하지 않습니다"
+            "value" : "Shopify로 만든 스토어와 일본 Amazon의 상품에 사용할 수 있습니다\n매번 다시 고르는 상품이나 한 번만 구매하는 상품에는 적합하지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funciona com produtos de lojas criadas com Shopify\nNão é ideal para itens que você escolhe de novo a cada vez ou compra só uma vez"
+            "value" : "Funciona com produtos de lojas criadas com Shopify e da Amazon Japão\nNão é ideal para itens que você escolhe de novo a cada vez ou compra só uma vez"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "适用于使用 Shopify 搭建的店铺中的商品\n不适合你每次都要重新挑选或只买一次的商品"
+            "value" : "适用于使用 Shopify 搭建的店铺和日本 Amazon 的商品\n不适合你每次都要重新挑选或只买一次的商品"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "適用於使用 Shopify 建立的商店商品\n不適合你每次都要重新挑選或只買一次的商品"
+            "value" : "適用於使用 Shopify 建立的商店和日本 Amazon 的商品\n不適合你每次都要重新挑選或只買一次的商品"
+          }
+        }
+      }
+    },
+    "Shopify の店か Amazon (www.amazon.co.jp) の商品ページの URL を貼り付けてください" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge die URL der Produktseite eines Shopify-Shops oder von Amazon (www.amazon.co.jp) ein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a product page URL from a Shopify store or Amazon (www.amazon.co.jp)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pega la URL de la página del producto de una tienda Shopify o de Amazon (www.amazon.co.jp)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez l’URL de la page du produit d’une boutique Shopify ou d’Amazon (www.amazon.co.jp)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shopify 스토어 또는 Amazon (www.amazon.co.jp)의 상품 페이지 URL을 붙여 넣으십시오"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole a URL da página do produto de uma loja Shopify ou da Amazon (www.amazon.co.jp)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请粘贴 Shopify 店铺或 Amazon (www.amazon.co.jp) 的商品页面 URL"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請貼上 Shopify 商店或 Amazon (www.amazon.co.jp) 的商品頁面 URL"
           }
         }
       }
@@ -955,58 +1374,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你可以選好款式和數量，儲存 Shopify 商店的商品"
-          }
-        }
-      }
-    },
-    "Shopify の店の商品ページの URL を貼り付けてください" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge die URL der Produktseite eines Shopify-Shops ein"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste a product page URL from a Shopify store"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pega la URL de la página del producto de una tienda Shopify"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collez l’URL de la page du produit d’une boutique Shopify"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shopify 스토어의 상품 페이지 URL을 붙여 넣으십시오"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cole a URL da página do produto de uma loja Shopify"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请粘贴 Shopify 店铺的商品页面 URL"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請貼上 Shopify 商店的商品頁面 URL"
           }
         }
       }
@@ -1066,54 +1433,54 @@
         }
       }
     },
-    "「カートイン」の後に「開く」を押すと店の購入画面が開きます\n支払いの確定は店の画面で行います" : {
+    "「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は商品ページが開きます\n支払いの確定は店の画面で行います" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe nach „In den Korb“ auf „Öffnen“, um zur Kasse des Shops zu gelangen\nDu bestätigst die Zahlung auf der Shopseite"
+            "value" : "Tippe nach „In den Korb“ auf „Öffnen“, um zur Kasse des Shops zu gelangen\nBei Amazon-Produkten öffnet sich die Produktseite\nDu bestätigst die Zahlung auf der Shopseite"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap “Open” after “Add to Cart” to open the store's checkout\nYou confirm payment in the store"
+            "value" : "Tap “Open” after “Add to Cart” to open the store's checkout\nAmazon items open the product page\nYou confirm payment in the store"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después de «Al carrito», toca «Abrir» para ir a la página de pago de la tienda\nConfirmas el pago en la página de la tienda"
+            "value" : "Después de «Al carrito», toca «Abrir» para ir a la página de pago de la tienda\nLos productos de Amazon abren la página del producto\nConfirmas el pago en la página de la tienda"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Après « Au panier », touchez « Ouvrir » pour accéder à la page de paiement de la boutique\nVous confirmez le paiement sur la page de la boutique"
+            "value" : "Après « Au panier », touchez « Ouvrir » pour accéder à la page de paiement de la boutique\nPour les produits Amazon, la page du produit s’ouvre\nVous confirmez le paiement sur la page de la boutique"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘장바구니 담기’ 후 ‘열기’를 누르면 스토어의 결제 화면이 열립니다\n결제는 스토어 화면에서 확정합니다"
+            "value" : "‘장바구니 담기’ 후 ‘열기’를 누르면 스토어의 결제 화면이 열립니다\nAmazon 상품은 상품 페이지가 열립니다\n결제는 스토어 화면에서 확정합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depois de «Ao carrinho», toque em «Abrir» para acessar a página de pagamento da loja\nVocê confirma o pagamento na página da loja"
+            "value" : "Depois de «Ao carrinho», toque em «Abrir» para acessar a página de pagamento da loja\nOs produtos da Amazon abrem a página do produto\nVocê confirma o pagamento na página da loja"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点击“加入购物车”后，再点击“打开”，即可进入店铺的结账页面\n你需要在店铺页面确认付款"
+            "value" : "点击“加入购物车”后，再点击“打开”，即可进入店铺的结账页面\nAmazon 商品会打开商品页面\n你需要在店铺页面确认付款"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點選「加入購物車」後，再點選「開啟」，即可前往商店的結帳頁面\n你需要在商店頁面確認付款"
+            "value" : "點選「加入購物車」後，再點選「開啟」，即可前往商店的結帳頁面\nAmazon 商品會開啟商品頁面\n你需要在商店頁面確認付款"
           }
         }
       }
@@ -2470,54 +2837,106 @@
         }
       }
     },
-    "この URL は登録できません\nShopify の店の商品ページの URL を入れてください" : {
+    "この Amazon の URL は登録できません\nAmazon のアプリかサイトの商品ページで共有から Matakau を選んでください" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du kannst diese URL nicht speichern\nGib die URL der Produktseite eines Shopify-Shops ein"
+            "value" : "Du kannst diese Amazon-URL nicht speichern\nTippe auf der Produktseite in der Amazon-App oder auf der Website auf „Teilen“ und wähle Matakau"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This URL can't be added\nEnter a product page URL from a Shopify store"
+            "value" : "This Amazon URL can't be added\nOn an Amazon product page in the app or website, tap Share and choose Matakau"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No puedes guardar esta URL\nIntroduce la URL de la página del producto de una tienda Shopify"
+            "value" : "No puedes guardar esta URL de Amazon\nEn la página del producto, en la app o el sitio de Amazon, toca Compartir y elige Matakau"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous ne pouvez pas enregistrer cette URL\nSaisissez l’URL de la page du produit d’une boutique Shopify"
+            "value" : "Vous ne pouvez pas enregistrer cette URL Amazon\nSur la page du produit, dans l’app ou sur le site d’Amazon, touchez Partager et choisissez Matakau"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 URL은 등록할 수 없습니다\nShopify 스토어의 상품 페이지 URL을 입력해 주세요"
+            "value" : "이 Amazon URL은 등록할 수 없습니다\nAmazon 앱이나 사이트의 상품 페이지에서 공유를 누르고 Matakau를 선택해 주세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você não pode salvar esta URL\nInsira a URL da página do produto de uma loja Shopify"
+            "value" : "Você não pode salvar esta URL da Amazon\nNa página do produto, no app ou no site da Amazon, toque em Compartilhar e escolha Matakau"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法添加此 URL\n请输入 Shopify 店铺的商品页面 URL"
+            "value" : "无法添加此 Amazon URL\n请在 Amazon 应用或网站的商品页面点击“共享”，然后选择 Matakau"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法新增此 URL\n請輸入 Shopify 商店的商品頁面 URL"
+            "value" : "無法新增此 Amazon URL\n請在 Amazon App 或網站的商品頁面點選「分享」，然後選擇 Matakau"
+          }
+        }
+      }
+    },
+    "この URL は登録できません\nShopify の店か Amazon の商品ページの URL を入れてください" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst diese URL nicht speichern\nGib die URL der Produktseite eines Shopify-Shops oder von Amazon ein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This URL can't be added\nEnter a product page URL from a Shopify store or Amazon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No puedes guardar esta URL\nIntroduce la URL de la página del producto de una tienda Shopify o de Amazon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous ne pouvez pas enregistrer cette URL\nSaisissez l’URL de la page du produit d’une boutique Shopify ou d’Amazon"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 URL은 등록할 수 없습니다\nShopify 스토어 또는 Amazon의 상품 페이지 URL을 입력해 주세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você não pode salvar esta URL\nInsira a URL da página do produto de uma loja Shopify ou da Amazon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加此 URL\n请输入 Shopify 店铺或 Amazon 的商品页面 URL"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法新增此 URL\n請輸入 Shopify 商店或 Amazon 的商品頁面 URL"
           }
         }
       }
@@ -4446,6 +4865,58 @@
         }
       }
     },
+    "・" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " / "
+          }
+        }
+      }
+    },
     "不具合の時は\nどの画面で何をした時に何が起きたかを書いてください" : {
       "localizations" : {
         "de" : {
@@ -4914,6 +5385,58 @@
         }
       }
     },
+    "前回 Amazon で開いた日 %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt bei Amazon geöffnet %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last opened in Amazon %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última vez en Amazon %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière ouverture sur Amazon %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막으로 Amazon에서 연 날 %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última vez na Amazon %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次在 Amazon 打开 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次在 Amazon 開啟 %@"
+          }
+        }
+      }
+    },
     "前回のカートイン %@" : {
       "localizations" : {
         "de" : {
@@ -5118,6 +5641,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名稱"
+          }
+        }
+      }
+    },
+    "名前 (一覧で見分けられる名前)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name (zum Wiedererkennen in der Liste)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name (to tell it apart in the list)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre (para reconocerlo en la lista)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom (pour le reconnaître dans la liste)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름 (목록에서 알아볼 수 있는 이름)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome (para reconhecer na lista)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称 (便于在列表中辨认)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱 (方便在清單中辨認)"
           }
         }
       }

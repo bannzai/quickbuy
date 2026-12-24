@@ -51,8 +51,8 @@ func isPurchaseWebViewNavigationAllowed(url: URL?) -> Bool {
     ["http", "https", "about", "blob", "data"].contains(url?.scheme?.lowercased() ?? "")
 }
 
-/// 保存先 `fileURL` から、識別子が `favoriteID` のお気に入りを読んで返す。購入画面を開く直前に、保存済みの最新の値を得るために使う。
-/// 保存されていない (削除済み) 時と、保存先を読めない時は nil を返す (購入画面を開かない)。
+/// 保存先 `fileURL` から、識別子が `favoriteID` のお気に入りを読んで返す。購入画面 (Amazon の商品は商品ページ) を開く直前に、保存済みの最新の値を得るために使う。
+/// 保存されていない (削除済み) 時と、保存先を読めない時は nil を返す (何も開かない)。
 func favoriteOfPurchaseScreen(favoriteID: UUID, fileURL: URL) -> Favorite? {
     try? loadFavorites(fileURL: fileURL).first { $0.id == favoriteID }
 }
@@ -178,7 +178,7 @@ func topmostPresentableViewController() -> UIViewController? {
 /// 購入画面の Web のページのダイアログが出ている時は、ダイアログごと購入画面を閉じてから出し直す (ページへの答えはキャンセルになる。`WebPageDialogCompletion`)。
 /// 購入画面のものでないダイアログ (アプリのアラート) が出ている時は、利用者がいつ答えるか分からないため、時間の上限を設けずに閉じられるまで待ち、閉じられた後に出す。
 /// 通知のタップでアプリが起動した直後と、ほかの画面が出る・閉じる途中は出せないため、出せる状態になるまで待ち、待ちきれなければ出さずに false を返す (`repeatPurchaseScreenPresentationAttempts`)。
-/// 待っている間に `isLatestRequest` が false を返すようになったら (後から別の購入画面が求められたら)、出さずに false を返す。アラートを長く待つ間に求めが重なっても、閉じた後に出すのは最後に求められた購入画面だけにするため。
+/// 待っている間に `isLatestRequest` が false を返すようになったら (後から別の購入画面か Amazon の商品ページが求められたら)、出さずに false を返す。アラートを長く待つ間に求めが重なっても、アラートが閉じた後に、最後の求めでない購入画面を出さないため。
 @MainActor
 func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, isLatestRequest: () -> Bool, onDismiss: @escaping () -> Void) async -> Bool {
     await repeatPurchaseScreenPresentationAttempts {
@@ -211,7 +211,7 @@ func presentPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, isLatestRe
 
 /// 購入画面を出す 1 回の試み (`presentPurchaseScreen`) で、一番上の画面に対して行うこと。
 enum PurchaseScreenPresentationStep {
-    /// 後から別の購入画面が求められたため、何もせずに諦める。
+    /// 後から別の購入画面か Amazon の商品ページが求められたため、何もせずに諦める。
     case superseded
     /// 購入画面の Web のページのダイアログが出ているため、ダイアログごと購入画面を閉じる。
     case closeDialogAndPurchaseScreen(PurchaseScreenHostingController)
@@ -260,7 +260,7 @@ func decidePurchaseScreenPresentationStep(topmost: UIViewController?, presenterO
     return .waitForTransition
 }
 
-/// 購入画面の求めの識別子を発行し、最後に発行したものを覚える。購入画面を出すのを待っている間に後から別の購入画面が求められたら、前の求めでは出さないために使う。
+/// 購入画面の求めの識別子を発行し、最後に発行したものを覚える。購入画面を出すのを待っている間に後から別の購入画面か Amazon の商品ページが求められたら、前の求めでは出さないために使う。
 struct PurchaseScreenRequests {
     /// 最後に発行した識別子。まだ発行していない時は nil。
     private var latestRequestID: UUID?
@@ -286,7 +286,7 @@ enum PurchaseScreenPresentationAttemptResult {
     case waitingForUserResponse
     /// 窓がまだ無い・画面が出る・閉じる途中で、出せる状態になるのを待っている。
     case waitingForTransition
-    /// 後から別の購入画面が求められたため、この求めでは出さない。
+    /// 後から別の購入画面か Amazon の商品ページが求められたため、この求めでは出さない。
     case superseded
 }
 
