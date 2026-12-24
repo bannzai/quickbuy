@@ -49,7 +49,7 @@ struct ScreenSnapshotTests {
     private static let shopDomain = "mori-coffee.example"
 
     /// トップページの検索の応答。画像はネットワークから読むため持たせない。
-    private static let searchResponseJSON = Data(#"""
+    private nonisolated static let searchResponseJSON = Data(#"""
     {"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"products":[
       {"id":"gid://shopify/p/1","title":"コーヒー豆 中煎り",
        "variants":[{"id":"gid://shopify/ProductVariant/1","title":"200g","price":{"amount":1800,"currency":"JPY"},"seller":{"url":"https://mori-coffee.example"}}]},
@@ -63,7 +63,7 @@ struct ScreenSnapshotTests {
     """#.utf8)
 
     /// 店の入口の応答。画像はネットワークから読むため持たせない。
-    private static let storefrontProductJSON = Data(#"""
+    private nonisolated static let storefrontProductJSON = Data(#"""
     {"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"product":{
       "id":"gid://shopify/Product/1","title":"コーヒー豆 中煎り","description":{"html":"<p>毎日飲める中煎りのコーヒー豆です</p>"},
       "options":[{"name":"内容量","values":[{"label":"200g"},{"label":"500g"}]},{"name":"挽き方","values":[{"label":"豆のまま"},{"label":"粉"}]}],
