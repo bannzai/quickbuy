@@ -58,7 +58,7 @@ struct AppAnalyticsTests {
                 now: Date(timeIntervalSince1970: 1_800_000_000),
                 fileURL: fileURL,
                 recordAnalyticsEvent: { recordedEvents.append($0) }
-            )?.absoluteString == "https://www.amazon.co.jp/dp/B00EXAMPLE"
+            )?.absoluteString == "https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22"
         )
         #expect(recordedEvents == [AnalyticsEvent(name: "purchase_screen_open", parameters: ["entry_point": "favorites_list", "store": "amazon"])])
     }

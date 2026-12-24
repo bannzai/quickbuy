@@ -109,11 +109,30 @@ struct AmazonProductPageTests {
 
     // MARK: - 商品ページの URL を組み立てる
 
-    /// ASIN から `https://www.amazon.co.jp/dp/{ASIN}` を組み立て、アソシエイトの ID (`tag`) を含む引数を付けない。
-    @Test func ASINから商品ページのURLを組み立てる() throws {
-        let url = try #require(amazonProductPageURL(asin: "B0DTESTAB1"))
-        #expect(url.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1")
-        #expect(url.query == nil)
+    /// ASIN から、運営者のアソシエイトの ID (`tag`) だけを引数に付けた商品ページの URL を組み立てる。
+    @Test func ASINから商品ページのURLを組み立てる() {
+        #expect(amazonProductPageURL(asin: "B0DTESTAB1")?.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1?tag=affiliategene-22")
+    }
+
+    /// 登録の時に渡された URL (商品ページの URL と、短い URL の転送先) に他人のアソシエイトの ID が付いていても、保存するファイルと開く URL に入らない。
+    @Test(arguments: [true, false])
+    func 渡されたURLのアソシエイトのIDは保存も使用もしない(isShortURL: Bool) async throws {
+        let productPageURLText = "https://www.amazon.co.jp/dp/B0DTESTAB4?tag=someoneelse-22&linkCode=ll1&ascsubtag=someonesub"
+        let shortURLText = "https://amzn.asia/d/\(uniqueShortURLCode())"
+        StubURLProtocol.stubResponses.withLock { $0[shortURLText] = .redirect(locationURLText: productPageURLText) }
+        let additionProduct = try await loadFavoriteAdditionProduct(text: isShortURL ? shortURLText : productPageURLText, urlSession: StubURLProtocol.urlSession())
+        guard case let .amazon(asin) = additionProduct else {
+            Issue.record("Amazon の商品として返らなかった: \(additionProduct)")
+            return
+        }
+        let fileURL = FileManager.default.temporaryDirectory.appending(path: "favorites-\(UUID().uuidString).json")
+        try finishFavoriteAddition(choice: .add, favorites: [amazonFavorite(asin: asin, name: "単3電池", id: UUID())], fileURL: fileURL)
+
+        let savedText = try String(contentsOf: fileURL, encoding: .utf8)
+        #expect(savedText.contains("B0DTESTAB4"))
+        #expect(!savedText.contains("someone"))
+        #expect(!savedText.contains("tag"))
+        #expect(try loadFavorites(fileURL: fileURL).map { openingURL(favorite: $0)?.absoluteString } == ["https://www.amazon.co.jp/dp/B0DTESTAB4?tag=affiliategene-22"])
     }
 
     /// ASIN の形でない値 (空・9 文字・11 文字・小文字・パスや引数を含む) では組み立てない。

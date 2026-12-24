@@ -3,6 +3,11 @@ import Foundation
 /// Matakau が受け取る Amazon の店のホスト。ほかの国の Amazon は受け取らない (https://github.com/bannzai/quickbuy/issues/35 で agent が決めた範囲)。
 let amazonHost = "www.amazon.co.jp"
 
+/// Amazon の商品ページの URL の `tag` に入れる、運営者の Amazon アソシエイトの ID (ストア ID)。この ID の付いたリンク経由の購入の紹介料が運営者に入る。
+///
+/// 値の根拠: owner の指定 (2026-12-24。https://github.com/bannzai/quickbuy/issues/145 )。
+let amazonAssociateID = "affiliategene-22"
+
 /// Amazon の商品ページの短い URL のホスト。
 ///
 /// 2026-11-19 に `https://amzn.asia/d/8TwVTO3` へ GET した時、HTTP 301 で `Location: https://www.amazon.co.jp/dp/4065356113?ref_=cm_sw_r_cp_ud_dp_…` が返った
@@ -119,10 +124,13 @@ func amazonShortURL(text: String) -> URL? {
     return URL(string: "https://\(amazonShortURLHost)/d/\(code)")
 }
 
-/// 保存済みの ASIN から、Amazon の商品ページの URL `https://www.amazon.co.jp/dp/{ASIN}` を組み立てて返す。ASIN の形 (`isASIN(text:)`) でない値では nil を返す。
+/// 保存済みの ASIN から、運営者のアソシエイトの ID を付けた Amazon の商品ページの URL `https://www.amazon.co.jp/dp/{ASIN}?tag={amazonAssociateID}` を組み立てて返す。ASIN の形 (`isASIN(text:)`) でない値では nil を返す。
 ///
-/// 形式の出典は `amazonASIN(text:)` と同じ。開いた時に商品はカートに入っていない (documents/DIRECTION.md「必要な機能」)。
-/// アソシエイトの ID (`tag`) を含む引数は付けない (Amazon がアプリを承認するまで付けない。documents/DIRECTION.md「決めたこと」)。
+/// `/dp/{ASIN}` の形式の出典は `amazonASIN(text:)` と同じ。`tag` の出典は、アソシエイトの ID をリンクの URL のパラメータに含めると定めた Amazon のプログラム・ポリシー (https://affiliate.amazon.co.jp/help/operating/policies 。2026-12-24 に取得) と、Creators API の応答の見本の `detailPageURL` (同じ出典の `?tag=…`)。
+/// この形のリンクが紹介料の対象になるかは確かめていない (documents/DIRECTION.md「決めたこと」の 2026-12-24 の行)。
+///
+/// 開いた時に商品はカートに入っていない (documents/DIRECTION.md「必要な機能」)。
+/// `tag` のほかの引数は付けない。返した URL は開くためだけに使い、画面の表示・共有・コピーに出さない (同じポリシーが、アソシエイトの ID 付きのリンクのブックマークを利用者に勧めることを禁じているため)。
 func amazonProductPageURL(asin: String) -> URL? {
-    isASIN(text: asin) ? URL(string: "https://\(amazonHost)/dp/\(asin)") : nil
+    isASIN(text: asin) ? URL(string: "https://\(amazonHost)/dp/\(asin)?tag=\(amazonAssociateID)") : nil
 }

@@ -210,7 +210,7 @@ struct CartInConfirmationNotificationTests {
                 fileURL: fileURL,
                 applyChanges: { _ in },
                 recordAnalyticsEvent: { recordedEvents.append($0) }
-            )?.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1"
+            )?.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1?tag=affiliategene-22"
         )
         #expect(try loadFavorites(fileURL: fileURL) == [recountedAmazonFavorite])
         #expect(recordedEvents == [AnalyticsEvent(name: "purchase_screen_open", parameters: ["entry_point": "cart_in_notification", "store": "amazon"])])

@@ -275,6 +275,22 @@ struct LocalizationTests {
         )
     }
 
+    /// 設定画面の、Amazon アソシエイトであることの表示が、9 つの言語でその言語の文で引ける。日本語は運営規約 第 5 条の文の「［乙の名称を挿入］」を提供者の名前にしたもの (https://affiliate.amazon.co.jp/help/operating/agreement )。
+    @Test(arguments: [
+        ("ja", "Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。"),
+        ("en", "As an Amazon Associate, bannzai earns from qualifying purchases."),
+        ("es", "En calidad de Afiliado de Amazon, bannzai obtiene ingresos por las compras adscritas que cumplen los requisitos aplicables."),
+        ("fr", "En tant que Partenaire Amazon, bannzai réalise un bénéfice sur les achats remplissant les conditions requises."),
+        ("de", "Als Amazon-Partner verdient bannzai an qualifizierten Verkäufen."),
+        ("pt-BR", "Como associado da Amazon, bannzai recebe por compras qualificadas."),
+        ("ko", "bannzai는 Amazon 어소시에이트로서 적격 구매를 통해 수익을 얻습니다."),
+        ("zh-Hans", "作为 Amazon 联盟成员，bannzai 会从符合条件的购买中获得收入。"),
+        ("zh-Hant", "作為 Amazon 聯盟成員，bannzai 會從符合資格的購買中獲得收入。"),
+    ])
+    func アソシエイトの表示はその言語(localeIdentifier: String, associateText: String) {
+        #expect(String(localized: LocalizedStringResource("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。", locale: Locale(identifier: localeIdentifier))) == associateText)
+    }
+
     /// 画面に直接書いた、数を含む文言のカタログの訳 (編集の画面の「N 日ごと」と次の知らせの日付) が英語で引ける。
     @Test func 画面の数を含む文言は英語() {
         #expect(String(localized: LocalizedStringResource("\(1) 日ごと", locale: englishLocale)) == "1 day")
