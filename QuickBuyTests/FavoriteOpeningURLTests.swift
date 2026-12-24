@@ -41,11 +41,11 @@ struct FavoriteOpeningURLTests {
         #expect(openingURL(favorite: favorite(quantity: quantity, product: .shopify(ShopifyProduct(shopDomain: shopDomain, variantID: variantID)))) == nil)
     }
 
-    /// Amazon の商品は、www.amazon.co.jp の商品ページの URL になる。個数とアソシエイトの ID は URL に入れない。
+    /// Amazon の商品は、www.amazon.co.jp の商品ページの URL になる。運営者のアソシエイトの ID を付け、個数は URL に入れない。
     @Test func Amazonの商品は商品ページのURLになる() {
         #expect(
             openingURL(favorite: favorite(quantity: 3, product: .amazon(AmazonProduct(asin: "B00EXAMPLE"))))?.absoluteString
-                == "https://www.amazon.co.jp/dp/B00EXAMPLE"
+                == "https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22"
         )
     }
 
@@ -58,13 +58,13 @@ struct FavoriteOpeningURLTests {
     /// Shopify の店の商品はアプリの中の購入画面で開くため、アプリの外で開く URL を返さない。Amazon の商品だけが、商品ページの URL をアプリの外で開く。
     @Test func アプリの外で開くのはAmazonの商品だけ() {
         #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: shopifyProduct)) == nil)
-        #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: amazonProduct))?.absoluteString == "https://www.amazon.co.jp/dp/B00EXAMPLE")
+        #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: amazonProduct))?.absoluteString == "https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22")
         #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPL")))) == nil)
     }
 
     /// Amazon の商品は、待っている前の購入画面を出さないようにした後に、商品ページをアプリの外で開く。アプリの中の購入画面は開かない。
     @Test func Amazonの商品は待っている購入画面を取りやめてからアプリの外で開く() {
-        #expect(routedOpenings(favorite: favorite(quantity: 1, product: amazonProduct)) == ["supersede", "external https://www.amazon.co.jp/dp/B00EXAMPLE"])
+        #expect(routedOpenings(favorite: favorite(quantity: 1, product: amazonProduct)) == ["supersede", "external https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22"])
     }
 
     /// Shopify の店の商品は、アプリの中の購入画面だけを開く。

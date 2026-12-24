@@ -1115,6 +1115,58 @@
         }
       }
     },
+    "Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Amazon-Partner verdient bannzai an qualifizierten Verkäufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As an Amazon Associate, bannzai earns from qualifying purchases."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En calidad de Afiliado de Amazon, bannzai obtiene ingresos por las compras adscritas que cumplen los requisitos aplicables."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tant que Partenaire Amazon, bannzai réalise un bénéfice sur les achats remplissant les conditions requises."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bannzai는 Amazon 어소시에이트로서 적격 구매를 통해 수익을 얻습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como associado da Amazon, bannzai recebe por compras qualificadas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作为 Amazon 联盟成员，bannzai 会从符合条件的购买中获得收入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作為 Amazon 聯盟成員，bannzai 會從符合資格的購買中獲得收入。"
+          }
+        }
+      }
+    },
     "Matakau" : {
       "shouldTranslate" : false
     },
