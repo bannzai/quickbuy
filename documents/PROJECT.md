@@ -50,8 +50,8 @@ Shopify の店と Amazon で「同じものをまた買う」ための、再購�
 - **Shopify の決済の URL** (`feasibility.md`): Checkout MCP の `continue_url` は本人以外に共有せず、ログに残さない
 - **iOS のウィジェット** (`feasibility.md`): タップで渡る URL は自分のアプリが受け取る。ウィジェットから Safari を直接開けるかは実機で未確認
 - **Shopify の Catalog** (`research/2026-11-18/search-api-and-amazon-purchase-url.md`): 商品の検索に使う。鍵なしで呼べるが、Shopify は Global Catalog の鍵なしの呼び出しを本番に使わないよう書いており、上限を上げられない。返った名前と画像は 24 時間、価格は 10 分を超えて持たない。client secret はアプリに埋め込まない
-- **Amazon の Creators API とリンク** (同じファイル): 検索の API は、Amazon が承認したモバイルアプリ・過去 30 日に 10 件の適格販売・鍵を置く自分のサーバーが要る。アプリは Amazon が返した名前・画像・価格を保存もキャッシュもできない (ASIN は保存できる)。承認の前のアプリのリンクにアソシエイトの ID を付けない。Amazon のリンクはアプリの外で開く。アプリは商品ページを開き、開いた時に商品はカートに入っていない
+- **Amazon の Creators API とリンク** (同じファイル): 検索の API は、Amazon が承認したモバイルアプリ・過去 30 日に 10 件の適格販売・鍵を置く自分のサーバーが要る。アプリは Amazon が返した名前・画像・価格を保存もキャッシュもできない (ASIN は保存できる)。アソシエイトの ID は、2026-12-24 に owner が管理画面に Matakau を足した時点で承認の扱いとし、リンクに付けると決めた ([DIRECTION.md](DIRECTION.md)「決めたこと」の 2026-12-24 の行)。Amazon のリンクはアプリの外で開く。アプリは商品ページを開き、開いた時に商品はカートに入っていない
 
 ## 収益
 
-当面の収益源は決まっていない (企画の「収益」)。候補は Amazon アソシエイトの紹介料、Shopify の promoted placements、店の表示枠。試算と条件は [research/2026-11-17/report.md](research/2026-11-17/report.md) の「マネタイズ」。
+Amazon の商品ページを開くリンクに運営者のアソシエイトの ID を付け、紹介料を受け取れる形にした (紹介料の対象になるかは未確認。[DIRECTION.md](DIRECTION.md)「決めたこと」の 2026-12-24 の行)。ほかの候補は Shopify の promoted placements、店の表示枠。試算と条件は [research/2026-11-17/report.md](research/2026-11-17/report.md) の「マネタイズ」。

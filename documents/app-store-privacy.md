@@ -55,6 +55,7 @@ App Store Connect の「App のプライバシー」(App Privacy) に何と答�
 - Apple の定義の「収集」は、要求に応える間だけ使い続けて保持しないデータを含まない。Shopify が受け取った検索語を応答の後に保持するかは、Shopify の文書で確かめていない (未確認)。保持される場合に答え漏れにならないよう、Search History を「集める」側に倒して答えた。利用目的は検索の結果を出すための App Functionality
 - 商品ページの URL を入れた時と、検索の結果からお気に入りに入れる時に、その店へ店のドメイン・商品の識別子・選んだ種類を送る通信は、商品の情報を表示するために画面の要求に応えるもので、検索の履歴でも閲覧の履歴でもないため答えない (agent の判断)
 - Amazon の商品ページの URL を入れた時は Amazon へ通信せず、URL から商品の識別子 (ASIN) だけを読む。短い URL (amzn.asia) の時だけ、その短い URL へ 1 回通信して転送先の URL を読む (`Shared/AmazonFavoriteAddition.swift` の `loadAmazonASIN`)。商品を登録する画面の要求に応えるだけの通信で、上の店への通信と同じ理由で答えない (agent の判断。2026-12-24)
+- Amazon の商品ページを開く URL に付けるアソシエイトの ID (`Shared/AmazonProductPage.swift` の `amazonAssociateID`) は、全利用者で同じ、運営者を示す値で、利用者も端末も識別しない。アプリは URL をアプリの外 (ブラウザか Amazon のアプリ) で開くだけで、アプリから送るデータは増えないため、回答は変えない。トラッキングも「いいえ」のまま (アプリが集めたデータを Amazon に渡さず、Amazon のデータと結び付けないため)。アソシエイトのレポートで運営者が見るクリックと注文は Amazon が自分のサイトで集めたもので、アプリが集めたデータではない (agent の判断。2026-12-24。https://github.com/bannzai/quickbuy/issues/145 )
 
 ### お問い合わせのフォーム
 
