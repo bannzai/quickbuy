@@ -19,7 +19,7 @@ func isASIN(text: String) -> Bool {
 
 /// 文字列が www.amazon.co.jp の商品ページの URL の形なら、その商品の ASIN (英大文字) を返す。形が違えば nil を返す。
 ///
-/// 通す形は次の 3 つで、どれも後ろに `/{ref= で始まる部分}` と `?{引数}` が付いてもよい。引数と `ref=` の部分は読まずに落とす (アソシエイトの ID `tag` も落ちる)。ASIN の小文字は大文字にする。
+/// 通す形は次の 3 つで、どれも後ろに `/{ref= で始まる部分}` か末尾の `/` と、`?{引数}` が付いてもよい。引数と `ref=` の部分は読まずに落とす (アソシエイトの ID `tag` も落ちる)。ASIN の小文字は大文字にする。
 /// - `https://www.amazon.co.jp[/{商品名の部分}]/dp/{ASIN}`
 /// - `https://www.amazon.co.jp/gp/product/{ASIN}`
 /// - `https://www.amazon.co.jp/gp/aw/d/{ASIN}`
@@ -52,7 +52,6 @@ func amazonASIN(text: String) -> String? {
     }
     let asin = pathComponents[asinIndex].uppercased()
     let trailingComponents = pathComponents[(asinIndex + 1)...]
-    // 後ろに続けてよいのは、`ref=` で始まる部分 1 つか、末尾の `/` (空の部分) 1 つだけ。
     guard isASIN(text: asin),
           trailingComponents.count <= 1,
           trailingComponents.allSatisfy({ $0.isEmpty || $0.hasPrefix("ref=") })
@@ -70,7 +69,6 @@ private func amazonProductPathASINIndex(pathComponents: [Substring]) -> Int? {
     if pathComponents.starts(with: ["gp", "aw", "d"]) {
         return pathComponents.count >= 4 ? 3 : nil
     }
-    // `dp` の前の商品名の部分は、あっても空でない 1 つだけ。
     if pathComponents.count >= 2, pathComponents[0] == "dp" {
         return 1
     }

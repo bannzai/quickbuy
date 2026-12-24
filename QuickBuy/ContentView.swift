@@ -18,7 +18,7 @@ struct ContentView: View {
     @State private var isOnboardingPresented = !isOnboardingCompleted(userDefaults: .standard)
     /// アプリの中の購入画面を出している間は true。出している間はお気に入りの一覧が通知の許可の説明の画面を出さない。
     @State private var isPurchaseScreenPresented = false
-    /// 購入画面の求めの識別子。購入画面を出すのを待っている間に後から別の購入画面が求められたら、前の求めでは出さないために見る。
+    /// 購入画面の求めの識別子。購入画面を出すのを待っている間に後から別の購入画面か Amazon の商品ページが求められたら、前の求めでは出さないために見る。
     @State private var purchaseScreenRequests = PurchaseScreenRequests()
     /// アプリの中の購入画面を最後に閉じた時刻。お気に入りの一覧が、購入画面で保存した最後に購入した日時を読み直すために見る。閉じたことが無い時は nil。
     @State private var purchaseScreenDismissedAt: Date?
@@ -104,7 +104,7 @@ struct ContentView: View {
     }
 
     /// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面の上に出す (`presentPurchaseScreen`)。閉じた時に、お気に入りの一覧へ最後に購入した日時を読み直させる。
-    /// 出すのを待っている間に、この関数がまた呼ばれたら、前の呼び出しの購入画面は出さない。
+    /// 出すのを待っている間に、この関数がまた呼ばれるか、`openFavorite` で Amazon の商品ページを開いたら、前の呼び出しの購入画面は出さない。
     private func openPurchaseScreen(favorite: Favorite, favoritesFileURL: URL) {
         let purchaseScreenRequestID = purchaseScreenRequests.beginRequest()
         Task {

@@ -27,7 +27,7 @@ struct Favorite: Codable, Identifiable, Equatable {
     /// アプリが見るのは購入画面の URL だけのため、そのお気に入りの購入画面で支払いを終えたことを表す (同じ店のカートに入っていたほかのお気に入りには付かない)。
     var lastPurchasedAt: Date?
 
-    /// 購入画面を開くのに要る、店の種類ごとの商品の指し方。
+    /// 購入画面 (Amazon の商品は商品ページ) を開くのに要る、店の種類ごとの商品の指し方。
     enum Product: Codable, Equatable {
         /// Shopify の店の商品。
         case shopify(ShopifyProduct)
