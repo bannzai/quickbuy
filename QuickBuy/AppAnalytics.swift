@@ -35,6 +35,7 @@ func purchaseScreenOpenEvent(entryPoint: PurchaseScreenEntryPoint, product: Favo
 func storeName(product: Favorite.Product) -> String {
     switch product {
     case .shopify: "shopify"
+    case .amazon: "amazon"
     }
 }
 
@@ -97,9 +98,10 @@ func recordWidgetPlacement(recordAnalyticsEvent: @escaping (AnalyticsEvent) -> V
     }
 }
 
-/// 指定した識別子の保存済みのお気に入りを開く時に呼び、開く URL (購入画面) を返す。開く時は `entryPoint` を入口にした開いた記録を `recordAnalyticsEvent` に渡す。
+/// 指定した識別子の保存済みのお気に入りを開く時に呼び、開く URL (Shopify の店は購入画面、Amazon は商品ページ) を返す。開く時は `entryPoint` を入口にした開いた記録を `recordAnalyticsEvent` に渡す。
 ///
 /// 最後にカートインした日時とリマインドの数え直しの保存は `openingURL(favoriteID:now:fileURL:)` と同じ。nil を返す時 (何も開かない時) は記録しない。
+/// Amazon の商品ページを開いた時も同じイベントを店の種類 `amazon` で記録する (用語「購入画面」は Amazon の商品ページを含まないため、判定基準の指標は店の種類が `shopify` のものだけを数える。documents/DIRECTION.md「判定基準」)。
 func openingURL(
     favoriteID: UUID,
     entryPoint: PurchaseScreenEntryPoint,

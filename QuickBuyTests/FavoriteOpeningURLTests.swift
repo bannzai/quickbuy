@@ -3,8 +3,13 @@ import Testing
 @testable import QuickBuy
 
 /// 保存済みのお気に入りから組み立てる開く URL が、決まった形であることを確かめる。
-/// Shopify の店の商品は店のドメイン・商品バリアントの ID・個数だけからなる購入画面の URL。
+/// Shopify の店の商品は店のドメイン・商品バリアントの ID・個数だけからなる購入画面の URL、Amazon の商品は ASIN だけからなる商品ページの URL。
 struct FavoriteOpeningURLTests {
+    /// 文言と開く場所のテストに使う Shopify の店の商品。
+    private let shopifyProduct = Favorite.Product.shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412"))
+    /// 文言と開く場所のテストに使う Amazon の商品。
+    private let amazonProduct = Favorite.Product.amazon(AmazonProduct(asin: "B00EXAMPLE"))
+
     /// 商品と個数だけを指定したお気に入りを返す。
     private func favorite(quantity: Int, product: Favorite.Product) -> Favorite {
         Favorite(id: UUID(), name: "コーヒー豆", imageURL: nil, quantity: quantity, product: product, reminder: nil)
@@ -36,6 +41,27 @@ struct FavoriteOpeningURLTests {
         #expect(openingURL(favorite: favorite(quantity: quantity, product: .shopify(ShopifyProduct(shopDomain: shopDomain, variantID: variantID)))) == nil)
     }
 
+    /// Amazon の商品は、www.amazon.co.jp の商品ページの URL になる。個数とアソシエイトの ID は URL に入れない。
+    @Test func Amazonの商品は商品ページのURLになる() {
+        #expect(
+            openingURL(favorite: favorite(quantity: 3, product: .amazon(AmazonProduct(asin: "B00EXAMPLE"))))?.absoluteString
+                == "https://www.amazon.co.jp/dp/B00EXAMPLE"
+        )
+    }
+
+    /// ASIN の形でない保存値 (9 文字・小文字・パスを含む) の Amazon の商品では URL を返さない。
+    @Test(arguments: ["B00EXAMPL", "b00example", "B00EXAMPLE/../cart"])
+    func ASINの形でない保存値ではURLを返さない(asin: String) {
+        #expect(openingURL(favorite: favorite(quantity: 1, product: .amazon(AmazonProduct(asin: asin)))) == nil)
+    }
+
+    /// Shopify の店の商品はアプリの中の購入画面で開くため、アプリの外で開く URL を返さない。Amazon の商品だけが、商品ページの URL をアプリの外で開く。
+    @Test func アプリの外で開くのはAmazonの商品だけ() {
+        #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: shopifyProduct)) == nil)
+        #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: amazonProduct))?.absoluteString == "https://www.amazon.co.jp/dp/B00EXAMPLE")
+        #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPL")))) == nil)
+    }
+
     // MARK: - 最後にカートインした日の文言
 
     /// 東京の time zone のグレゴリオ暦。日付の区切りを runner の time zone (UTC) によらず決めるため。
@@ -60,14 +86,14 @@ struct FavoriteOpeningURLTests {
     ])
     func 最後にカートインした日は同じ年なら年を出さない(languageCode: String, regionCode: String, sameYearText: String, otherYearText: String) {
         let locale = Locale(identifier: languageCode)
-        #expect(lastCartInText(lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: Locale.Region(regionCode)) == sameYearText)
-        #expect(lastCartInText(lastCartInAt: lastYearCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: Locale.Region(regionCode)) == otherYearText)
+        #expect(lastCartInText(product: shopifyProduct, lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: Locale.Region(regionCode)) == sameYearText)
+        #expect(lastCartInText(product: shopifyProduct, lastCartInAt: lastYearCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: Locale.Region(regionCode)) == otherYearText)
     }
 
     /// 日付の区切りは渡した calendar の time zone で数える (UTC では 11 月 19 日の 2026-11-19 20:00:00 UTC は、東京では 11 月 20 日)。
     @Test func 日付は渡したcalendarのtimezoneで数える() {
         #expect(
-            lastCartInText(lastCartInAt: Date(timeIntervalSince1970: 1_795_118_400), now: now, calendar: tokyoCalendar, locale: Locale(identifier: "ja"), region: Locale.Region("JP"))
+            lastCartInText(product: shopifyProduct, lastCartInAt: Date(timeIntervalSince1970: 1_795_118_400), now: now, calendar: tokyoCalendar, locale: Locale(identifier: "ja"), region: Locale.Region("JP"))
                 == "前回のカートイン 11月20日"
         )
     }
@@ -78,11 +104,11 @@ struct FavoriteOpeningURLTests {
     @Test func 年の境目は渡したcalendarのtimezoneで数える() {
         let newYearNow = Date(timeIntervalSince1970: 1_767_236_400)
         #expect(
-            lastCartInText(lastCartInAt: Date(timeIntervalSince1970: 1_767_193_199), now: newYearNow, calendar: tokyoCalendar, locale: Locale(identifier: "ja"), region: Locale.Region("JP"))
+            lastCartInText(product: shopifyProduct, lastCartInAt: Date(timeIntervalSince1970: 1_767_193_199), now: newYearNow, calendar: tokyoCalendar, locale: Locale(identifier: "ja"), region: Locale.Region("JP"))
                 == "前回のカートイン 2025年12月31日"
         )
         #expect(
-            lastCartInText(lastCartInAt: Date(timeIntervalSince1970: 1_767_193_200), now: newYearNow, calendar: tokyoCalendar, locale: Locale(identifier: "ja"), region: Locale.Region("JP"))
+            lastCartInText(product: shopifyProduct, lastCartInAt: Date(timeIntervalSince1970: 1_767_193_200), now: newYearNow, calendar: tokyoCalendar, locale: Locale(identifier: "ja"), region: Locale.Region("JP"))
                 == "前回のカートイン 1月1日"
         )
     }
@@ -93,7 +119,7 @@ struct FavoriteOpeningURLTests {
         ("en-US", "Last added to cart Nov 20"),
     ])
     func 地域を渡さない時は言語に付いた地域の書き方で出す(localeIdentifier: String, expectedText: String) {
-        #expect(lastCartInText(lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: Locale(identifier: localeIdentifier), region: nil) == expectedText)
+        #expect(lastCartInText(product: shopifyProduct, lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: Locale(identifier: localeIdentifier), region: nil) == expectedText)
     }
 
     /// 9 つの言語のどれでも、文言は日本語の前置きのまま出ず、同じ年は年の数字を含まず、違う年は年の数字を含む。
@@ -101,8 +127,8 @@ struct FavoriteOpeningURLTests {
     @Test(arguments: ["ja", "en", "es", "fr", "de", "pt-BR", "ko", "zh-Hans", "zh-Hant"])
     func 九つの言語で年の有無と購入に当たる語が無いこと(localeIdentifier: String) {
         let locale = Locale(identifier: localeIdentifier)
-        let sameYearText = lastCartInText(lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil)
-        let otherYearText = lastCartInText(lastCartInAt: lastYearCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil)
+        let sameYearText = lastCartInText(product: shopifyProduct, lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil)
+        let otherYearText = lastCartInText(product: shopifyProduct, lastCartInAt: lastYearCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil)
         #expect(!sameYearText.contains("2026"), "\(sameYearText)")
         #expect(otherYearText.contains("2025"), "\(otherYearText)")
         #expect(localeIdentifier == "ja" || !sameYearText.contains("前回のカートイン"), "\(sameYearText)")
@@ -111,9 +137,31 @@ struct FavoriteOpeningURLTests {
         }
     }
 
-    /// 確認を出すボタンと確認の見出しの文言は、購入画面を開くと読める。
-    @Test func ボタンと確認の文言() {
-        #expect(cartInButtonTitle(locale: Locale(identifier: "ja")) == "カートイン")
-        #expect(cartInConfirmationTitle(locale: Locale(identifier: "ja")) == "購入画面を開きますか？")
+    /// Amazon の商品の最後にカートインした日は、9 つの言語のどれでも Amazon で開いた日と読め、カートに入れた・購入したと読める語を含まない (開いた時に商品はカートに入っていない)。
+    @Test(arguments: [
+        ("ja", "前回 Amazon で開いた日 11月20日"),
+        ("en", "Last opened in Amazon Nov 20"),
+        ("es", nil), ("fr", nil), ("de", nil), ("pt-BR", nil), ("ko", nil), ("zh-Hans", nil), ("zh-Hant", nil),
+    ] as [(String, String?)])
+    func Amazonの商品はAmazonで開いた日と書く(localeIdentifier: String, expectedText: String?) {
+        let locale = Locale(identifier: localeIdentifier)
+        let amazonText = lastCartInText(product: amazonProduct, lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil)
+        #expect(expectedText == nil || amazonText == expectedText, "\(amazonText)")
+        #expect(amazonText.contains("Amazon"), "\(amazonText)")
+        #expect(localeIdentifier == "ja" || !amazonText.contains("前回"), "\(amazonText)")
+        #expect(amazonText != lastCartInText(product: shopifyProduct, lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil))
+        for cartOrPurchaseWord in ["カート", "cart", "carrito", "panier", "warenkorb", "carrinho", "장바구니", "购物车", "購物車", "購入", "purchase", "bought", "compra", "achat", "gekauft", "구매", "购买", "購買"] {
+            #expect(!amazonText.lowercased().contains(cartOrPurchaseWord), "\(localeIdentifier): \(amazonText)")
+        }
+    }
+
+    /// 確認を出すボタンと確認の見出しの文言は、Shopify の店の商品は購入画面、Amazon の商品は商品ページを開くと読める。
+    @Test func ボタンと確認の文言は店ごとに変わる() {
+        let shopifyFavorite = favorite(quantity: 1, product: shopifyProduct)
+        let amazonFavorite = favorite(quantity: 1, product: amazonProduct)
+        #expect(cartInButtonTitle(favorite: shopifyFavorite, locale: Locale(identifier: "ja")) == "カートイン")
+        #expect(cartInButtonTitle(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "Amazon で開く")
+        #expect(cartInConfirmationTitle(favorite: shopifyFavorite, locale: Locale(identifier: "ja")) == "購入画面を開きますか？")
+        #expect(cartInConfirmationTitle(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "Amazon の商品ページを開きますか？")
     }
 }

@@ -536,12 +536,14 @@ let appStoreScreenshotGroupedBackgroundColor = Color(uiColor: UIColor.systemGrou
 
 /// 「カートイン」のボタン。アプリの一覧 (QuickBuy/ContentView.swift) とウィジェット (QuickBuyWidget/FavoritesWidget.swift) のボタンの見た目に合わせる。
 private struct AppStoreScreenshotCartInButton: View {
+    /// ボタンが指すお気に入り。
+    let favorite: Favorite
     /// 文言の言語。
     let locale: Locale
 
-    /// 「カートイン」。
+    /// 「カートイン」(Amazon の商品は「Amazon で開く」)。
     var body: some View {
-        Text(cartInButtonTitle(locale: locale))
+        Text(cartInButtonTitle(favorite: favorite, locale: locale))
             .font(.system(size: 13, weight: .heavy))
             .foregroundStyle(.white)
             .fixedSize()
@@ -603,7 +605,7 @@ private struct AppStoreScreenshotWidgetScreen: View {
                             .minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    AppStoreScreenshotCartInButton(locale: locale)
+                    AppStoreScreenshotCartInButton(favorite: favorite, locale: locale)
                 }
             }
         }
@@ -646,7 +648,7 @@ private struct AppStoreScreenshotFavoritesScreen: View {
                 }
             }
             .padding(.horizontal, 16)
-            Text(localized(key: "「カートイン」の後に「開く」を押すと店の購入画面が開きます\n支払いの確定は店の画面で行います", locale: locale))
+            Text(localized(key: "「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は商品ページが開きます\n支払いの確定は店の画面で行います", locale: locale))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -687,7 +689,7 @@ private struct AppStoreScreenshotFavoritesScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
-            AppStoreScreenshotCartInButton(locale: locale)
+            AppStoreScreenshotCartInButton(favorite: favorite, locale: locale)
         }
         .padding(12)
         .background(.white, in: RoundedRectangle(cornerRadius: 14))
@@ -697,7 +699,7 @@ private struct AppStoreScreenshotFavoritesScreen: View {
     private var confirmation: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(cartInConfirmationTitle(locale: locale)).font(.system(size: 15, weight: .heavy))
+                Text(cartInConfirmationTitle(favorite: favorites[0], locale: locale)).font(.system(size: 15, weight: .heavy))
                 Text(cartInConfirmationText(favorite: favorites[0], locale: locale))
                     .font(.system(size: 12))
                     .foregroundStyle(cartInConfirmationSecondaryTextColor)
