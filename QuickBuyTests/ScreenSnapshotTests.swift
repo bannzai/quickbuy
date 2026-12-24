@@ -46,13 +46,13 @@ struct ScreenSnapshotTests {
     }
 
     /// 見本の店のドメイン。実在しない `.example` (RFC 2606 の予約済みのドメイン)。
-    private static let shopDomain = "mori-coffee.example"
+    private nonisolated static let shopDomain = "mori-coffee.example"
 
     /// トップページの検索の応答。画像はネットワークから読むため持たせない。
     private nonisolated static let searchResponseJSON = Data(#"""
     {"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"products":[
       {"id":"gid://shopify/p/1","title":"コーヒー豆 中煎り",
-       "variants":[{"id":"gid://shopify/ProductVariant/1","title":"200g","price":{"amount":1800,"currency":"JPY"},"seller":{"url":"https://mori-coffee.example"}}]},
+       "variants":[{"id":"gid://shopify/ProductVariant/1","title":"200g","price":{"amount":1800,"currency":"JPY"},"seller":{"url":"https://\#(shopDomain)"}}]},
       {"id":"gid://shopify/p/2","title":"コーヒー豆 深煎り 飲み比べセット 200g 3 種類",
        "variants":[{"id":"gid://shopify/ProductVariant/2","title":"600g","price":{"amount":4980,"currency":"JPY"},"seller":{"url":"https://long-name-roastery-and-coffee-store.example"}}]},
       {"id":"gid://shopify/p/3","title":"Organic Coffee Beans",
@@ -235,6 +235,7 @@ struct ScreenSnapshotTests {
         UIView.setAnimationsEnabled(false)
         defer { UIView.setAnimationsEnabled(true) }
         let window = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first.map(UIWindow.init(windowScene:)))
+        // 撮るのはライトの外観だけ。simulator の外観の設定で画像が変わらないよう固定する。
         window.overrideUserInterfaceStyle = .light
         window.rootViewController = UIHostingController(rootView: rootView)
         window.makeKeyAndVisible()
@@ -247,6 +248,7 @@ struct ScreenSnapshotTests {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         format.preferredRange = .standard
+        // 画面全体を塗るウィンドウを撮るため透明な画素が無く、画像に透明度を持たせない。
         format.opaque = true
 
         var previousPNG: Data?
