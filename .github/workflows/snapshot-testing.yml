@@ -46,20 +46,13 @@ jobs:
         run: |
           scripts/restore-google-service-info-plist.sh
       # xcodebuild は TEST_RUNNER_ を外した名前の環境変数をテストのプロセスに渡す。SNAPSHOT_TESTING_RECORD は swift-snapshot-testing が読む
-      - name: Compare with baselines
-        id: compare
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.update) }}
+      - name: Run snapshot tests
+        id: snapshot
         env:
-          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: failed
+          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: ${{ (github.event_name == 'workflow_dispatch' && inputs.update) && 'all' || 'failed' }}
         run: scripts/snapshot_testing/run-ios-snapshot-tests.sh
-      - name: Record baselines
-        id: record
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.update }}
-        env:
-          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: all
-        run: scripts/snapshot_testing/run-ios-snapshot-tests.sh || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && (steps.compare.outcome == 'failure' || steps.record.outcome == 'success') }}
+        if: ${{ !cancelled() && steps.snapshot.outputs.recorded == 'true' }}
         with:
           name: snapshot-baselines
           path: ${{ env.SNAPSHOT_BASELINE_DIR }}

@@ -85,6 +85,8 @@ struct ScreenSnapshotTests {
         defer { URLProtocol.unregisterClass(StubURLProtocol.self) }
 
         let image = try await renderedImage(rootView: view(screen: screen, favoritesFileURL: favoritesFileURL))
+        // 画面を撮れたことを run-ios-snapshot-tests.sh に伝える。テストが飛ばされた時と描画に失敗した時を、画像が一致した時と見分けるため。
+        FileHandle.standardOutput.write(Data("\nSNAPSHOT_CAPTURED=\(screen.rawValue).\(language) SCREENS=\(Screen.allCases.count)\n".utf8))
         assertSnapshot(
             of: image,
             // 全部の画素を比べ、人の目で分からない色の差 (GPU の描画の揺れ) だけを許す。0.98 は swift-snapshot-testing が人の目の精度に近いとする値
