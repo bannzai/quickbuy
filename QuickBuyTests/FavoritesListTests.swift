@@ -339,8 +339,10 @@ struct FavoritesListTests {
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }.cgImage)
         let scale = CGFloat(image.width) / window.bounds.width
-        // 説明文の文字と行のカードに当たらない、画面の左の端から 2 pt の所を読む。
+        // x は、説明文の文字も行のカードも左の端から 16 pt 以上内側にあるため、どちらにも当たらない 2 pt にする。
+        // 画面の背景は、説明文の下に並ぶ物が無いため、説明文との境目から離れた 40 pt 下で読む。
         let screenBackground = try #require(pixel(image: image, x: 2 * scale, y: (footerFrame.maxY + 40) * scale))
+        // 上下の端は、枠の座標が画素の境目に揃わない時に隣の色が混ざり得るため、2 pt 内側で読む。
         for y in [footerFrame.minY + 2, footerFrame.midY, footerFrame.maxY - 2] {
             #expect(pixel(image: image, x: 2 * scale, y: y * scale) == screenBackground)
         }
@@ -351,6 +353,7 @@ struct FavoritesListTests {
     /// `footer` は、iOS 26.5 と 27.0 の simulator では補助のビューではなくセルとして並ぶ (2026-12-25 に実測) ため、両方から探す。
     @MainActor
     private func descriptionFooterFrame(window: UIWindow) async throws -> CGRect? {
+        // 50 ms ごとに見て並び次第進む。5 秒 (100 回) は、遅い CI の runner でも並び終えるように余裕を見た上限。
         for _ in 0 ..< 100 {
             window.layoutIfNeeded()
             if let list = collectionView(view: window) {
