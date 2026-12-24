@@ -342,6 +342,9 @@ struct FavoritesListTests {
         // x は、説明文の文字も行のカードも左の端から 16 pt 以上内側にあるため、どちらにも当たらない 2 pt にする。
         // 画面の背景は、説明文の下に並ぶ物が無いため、説明文との境目から離れた 40 pt 下で読む。
         let screenBackground = try #require(pixel(image: image, x: 2 * scale, y: (footerFrame.maxY + 40) * scale))
+        // 何も描かれていない画像では全部の画素が同じ値になって下の比較が通るため、行のカードの色が画面の背景と違うことを先に確かめる。
+        // 12 pt 上は、カードの下の余白 (5 pt) より上で、行の中身の下の余白 (17 pt) より下にあり、カードの色だけの所に当たる。
+        #expect(pixel(image: image, x: window.bounds.midX * scale, y: (footerFrame.minY - 12) * scale) != screenBackground)
         // 上下の端は、枠の座標が画素の境目に揃わない時に隣の色が混ざり得るため、2 pt 内側で読む。
         for y in [footerFrame.minY + 2, footerFrame.midY, footerFrame.maxY - 2] {
             #expect(pixel(image: image, x: 2 * scale, y: y * scale) == screenBackground)
