@@ -599,6 +599,7 @@ struct ReminderTests {
         let openedAt = countedFrom.addingTimeInterval(40 * daySeconds)
         var recountedAmazonFavorite = amazonFavorite
         recountedAmazonFavorite.reminder = Reminder(intervalDays: 30, countedFrom: openedAt)
+        recountedAmazonFavorite.lastCartInAt = openedAt
 
         #expect(try openingURL(favoriteID: amazonFavorite.id, now: openedAt, fileURL: fileURL)?.absoluteString == "https://www.amazon.co.jp/dp/B000000000")
         #expect(try loadFavorites(fileURL: fileURL) == [recountedAmazonFavorite])

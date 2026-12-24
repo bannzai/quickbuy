@@ -198,6 +198,7 @@ struct CartInConfirmationNotificationTests {
         try saveFavorites(favorites: [amazonFavorite], fileURL: fileURL)
         var recountedAmazonFavorite = amazonFavorite
         recountedAmazonFavorite.reminder = Reminder(intervalDays: 30, countedFrom: tappedAt)
+        recountedAmazonFavorite.lastCartInAt = tappedAt
         var recordedEvents: [AnalyticsEvent] = []
 
         #expect(
