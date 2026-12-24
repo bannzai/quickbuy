@@ -1,2 +1,2 @@
-- Ahora puedes añadir productos de Amazon a tus favoritos. Pega la URL de la página del producto o elige Matakau en el menú de compartir
+- Ahora puedes añadir productos de Amazon Japón (www.amazon.co.jp) a tus favoritos. Pega la URL de la página del producto o elige Matakau en el menú de compartir
 - Los favoritos de Amazon abren la página del producto en Amazon tras confirmar (no se añade al carrito)

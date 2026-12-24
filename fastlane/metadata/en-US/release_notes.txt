@@ -1,2 +1,2 @@
-- You can now add Amazon products to your favorites. Paste the product page URL, or choose Matakau from the share menu
+- You can now add Amazon Japan (www.amazon.co.jp) products to your favorites. Paste the product page URL, or choose Matakau from the share menu
 - Amazon favorites open the Amazon product page after you confirm (the item is not added to your cart)

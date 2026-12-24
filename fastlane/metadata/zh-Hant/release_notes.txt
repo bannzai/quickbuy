@@ -1,2 +1,2 @@
-- 現在可以將 Amazon 商品加入收藏。貼上商品頁面的 URL，或在分享選單中選擇 Matakau
+- 現在可以將日本 Amazon (www.amazon.co.jp) 的商品加入收藏。貼上商品頁面的 URL，或在分享選單中選擇 Matakau
 - Amazon 收藏在確認後會開啟 Amazon 的商品頁面 (不會加入購物車)
