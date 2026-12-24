@@ -19,7 +19,7 @@ func isASIN(text: String) -> Bool {
 
 /// 文字列が www.amazon.co.jp の商品ページの URL の形なら、その商品の ASIN (英大文字) を返す。形が違えば nil を返す。
 ///
-/// 通す形は次の 3 つで、どれも後ろに `/{ref= で始まる部分}` か末尾の `/` と、`?{引数}` が付いてもよい。引数と `ref=` の部分は読まずに落とす (アソシエイトの ID `tag` も落ちる)。ASIN の小文字は大文字にする。
+/// 通す形は次の 3 つで、どれも後ろに `/{ref= で始まる部分}` か末尾の `/` と、`?{引数}`・`#{ページ内の位置}` が付いてもよい。引数・`ref=` の部分・ページ内の位置は読まずに落とす (アソシエイトの ID `tag` も落ちる)。ASIN の小文字は大文字にする。
 /// - `https://www.amazon.co.jp[/{商品名の部分}]/dp/{ASIN}`
 /// - `https://www.amazon.co.jp/gp/product/{ASIN}`
 /// - `https://www.amazon.co.jp/gp/aw/d/{ASIN}`

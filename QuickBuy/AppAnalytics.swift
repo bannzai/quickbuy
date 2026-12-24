@@ -5,7 +5,7 @@ import WidgetKit
 /// Firebase Analytics に記録する 1 件のイベント。
 ///
 /// 引数には、個人も商品も特定しない値 (開いた入口の種類・店の種類・ウィジェットの大きさ) だけを入れる。
-/// 商品・店・お気に入りの名前と、購入画面の URL は入れない (documents/adr/0003、.claude/rules/purchase-url.md)。
+/// 商品・店・お気に入りの名前と、購入画面 (Amazon の商品は商品ページ) の URL は入れない (documents/adr/0003、.claude/rules/purchase-url.md)。
 struct AnalyticsEvent: Equatable {
     /// イベントの名前。
     let name: String
@@ -13,7 +13,7 @@ struct AnalyticsEvent: Equatable {
     let parameters: [String: String]
 }
 
-/// 購入画面を開いた入口。イベントの引数 `entry_point` の値に使う。
+/// 購入画面 (Amazon の商品は商品ページ) を開いた入口。イベントの引数 `entry_point` の値に使う。
 enum PurchaseScreenEntryPoint: String {
     /// アプリのお気に入りの一覧で「カートイン」を押し、確認の「開く」を押した。
     case favoritesList = "favorites_list"
@@ -23,7 +23,7 @@ enum PurchaseScreenEntryPoint: String {
     case reminderNotification = "reminder_notification"
 }
 
-/// 購入画面を開いた時のイベントを返す。引数は開いた入口 (`entry_point`) と店の種類 (`store`) だけ。
+/// 購入画面 (Amazon の商品は商品ページ) を開いた時のイベントを返す。引数は開いた入口 (`entry_point`) と店の種類 (`store`) だけ。
 func purchaseScreenOpenEvent(entryPoint: PurchaseScreenEntryPoint, product: Favorite.Product) -> AnalyticsEvent {
     AnalyticsEvent(
         name: "purchase_screen_open",

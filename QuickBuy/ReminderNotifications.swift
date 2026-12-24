@@ -196,7 +196,7 @@ func restoreMissingReminderNotifications(fileURL: URL, center: any ReminderNotif
 /// 予約の無いリマインドと、保存されていないお気に入りの予約について、通知の予約へ加える変更を `applyChanges` に渡す。
 ///
 /// - 日数がまだ過ぎていないリマインドは、`now` から数え直して保存し、予約する (予約は予約した時刻から日数ごとに届くため、一覧の「次の知らせは N 日後」と届く時刻を合わせる)
-/// - 日数が過ぎているリマインドは、数え直さずに予約する (「そろそろ買う頃」は、購入画面を開くかリマインドを設定し直すまで出し続けるため)
+/// - 日数が過ぎているリマインドは、数え直さずに予約する (「そろそろ買う頃」は、購入画面 (Amazon の商品は商品ページ) を開くかリマインドを設定し直すまで出し続けるため)
 /// - 保存されていないお気に入りの予約は取り消す (`reminderNotificationFavoriteIDsWithoutFavorite`)
 ///
 /// `pendingNotificationIdentifiers` は、端末に残っている未配信の予約の識別子。予約の無いリマインドも取り消す予約も無い時は `applyChanges` に空の変更が渡る。

@@ -19,7 +19,7 @@ struct Favorite: Codable, Identifiable, Equatable {
     var reminder: Reminder?
     /// 最後にカートインした日時。購入画面 (Amazon の商品は商品ページ) を開いた時 (`openingURL(favoriteID:now:fileURL:)`) に、その時刻へ更新する。1 度もカートインしていなければ nil。
     ///
-    /// 購入画面を開いた時刻で、支払いを終えたかは問わない (支払いを終えた日時は `lastPurchasedAt`)。このプロパティが無かったビルドで保存したお気に入りは nil として読む。
+    /// 開いた時刻で、支払いを終えたかは問わない (支払いを終えた日時は `lastPurchasedAt`)。このプロパティが無かったビルドで保存したお気に入りは nil として読む。
     var lastCartInAt: Date?
     /// 最後に購入した日時。アプリの中の購入画面 (`PurchaseScreenView`) で支払いを終えたと判定した時 (`isShopifyCheckoutCompletedURL(url:)`) に、その時刻へ更新する。
     /// 1 度も判定していなければ nil (アプリの外で開く Amazon の商品ではいつも nil)。このプロパティが無かったビルドで保存したお気に入りは nil として読む。
@@ -54,6 +54,6 @@ struct AmazonProduct: Codable, Equatable {
 struct Reminder: Codable, Equatable {
     /// 何日ごとに知らせるか。1 以上。
     var intervalDays: Int
-    /// 日数を数え始めた日時。リマインドを設定した時と購入画面を開いた時に、その時刻へ更新する。通知はこの日時から intervalDays 日ごとに出す。
+    /// 日数を数え始めた日時。リマインドを設定した時と購入画面 (Amazon の商品は商品ページ) を開いた時に、その時刻へ更新する。通知はこの日時から intervalDays 日ごとに出す。
     var countedFrom: Date
 }

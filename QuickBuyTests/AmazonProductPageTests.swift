@@ -24,6 +24,7 @@ struct AmazonProductPageTests {
         ("https://www.amazon.co.jp/dp/b0dtestab1", "B0DTESTAB1"),
         ("HTTPS://WWW.AMAZON.CO.JP/dp/4065356113", "4065356113"),
         ("https://www.amazon.co.jp/dp/406535611X", "406535611X"),
+        ("https://www.amazon.co.jp/dp/4065356113#customerReviews", "4065356113"),
         // 表示の言語が付く形
         ("https://www.amazon.co.jp/-/en/dp/4873115655", "4873115655"),
         ("https://www.amazon.co.jp/-/en/Readable-Code/dp/4873115655/ref=sr_1_1?keywords=code", "4873115655"),

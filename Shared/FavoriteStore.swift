@@ -152,7 +152,7 @@ func setFavoriteReminder(id: UUID, reminder: Reminder?, now: Date, fileURL: URL)
     try saveFavorites(favorites: favorites, fileURL: fileURL)
 }
 
-/// 指定した識別子のお気に入りのリマインドの、日数を数え始めた日時を `now` に書き換えて保存する (購入画面を開いた時の数え直し)。
+/// 指定した識別子のお気に入りのリマインドの、日数を数え始めた日時を `now` に書き換えて保存する (購入画面か、Amazon の商品は商品ページを開いた時の数え直し)。
 ///
 /// リマインドを設定していないお気に入りでは何も変えない。
 /// その識別子のお気に入りが無い時は `FavoriteStoreError.favoriteNotFound` を投げる。
@@ -168,7 +168,7 @@ func recountFavoriteReminder(id: UUID, now: Date, fileURL: URL) throws {
     try saveFavorites(favorites: favorites, fileURL: fileURL)
 }
 
-/// 指定した識別子のお気に入りを、`now` にカートインしたこととして保存する (購入画面を開いた時に呼ぶ)。並びとほかの値は変えない。
+/// 指定した識別子のお気に入りを、`now` にカートインしたこととして保存する (購入画面か、Amazon の商品は商品ページを開いた時に呼ぶ)。並びとほかの値は変えない。
 ///
 /// 最後にカートインした日時を `now` にし、リマインドを設定しているお気に入りでは、日数を数え始めた日時も `now` にする (開いた時刻から数え直す)。書き込みは 1 回。
 /// その識別子のお気に入りが無い時は `FavoriteStoreError.favoriteNotFound` を投げる。
