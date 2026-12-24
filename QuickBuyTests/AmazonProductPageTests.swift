@@ -110,9 +110,8 @@ struct AmazonProductPageTests {
     // MARK: - 商品ページの URL を組み立てる
 
     /// ASIN から、運営者のアソシエイトの ID (`tag`) だけを引数に付けた商品ページの URL を組み立てる。
-    @Test func ASINから商品ページのURLを組み立てる() throws {
-        let url = try #require(amazonProductPageURL(asin: "B0DTESTAB1"))
-        #expect(url.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1?tag=affiliategene-22")
+    @Test func ASINから商品ページのURLを組み立てる() {
+        #expect(amazonProductPageURL(asin: "B0DTESTAB1")?.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1?tag=affiliategene-22")
     }
 
     /// 登録の時に渡された URL (商品ページの URL と、短い URL の転送先) に他人のアソシエイトの ID が付いていても、保存するファイルと開く URL に入らない。

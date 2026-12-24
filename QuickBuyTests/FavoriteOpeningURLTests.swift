@@ -3,7 +3,7 @@ import Testing
 @testable import QuickBuy
 
 /// 保存済みのお気に入りから組み立てる開く URL が、決まった形であることを確かめる。
-/// Shopify の店の商品は店のドメイン・商品バリアントの ID・個数だけからなる購入画面の URL、Amazon の商品は ASIN だけからなる商品ページの URL。
+/// Shopify の店の商品は店のドメイン・商品バリアントの ID・個数だけからなる購入画面の URL、Amazon の商品は ASIN と運営者のアソシエイトの ID だけからなる商品ページの URL。
 struct FavoriteOpeningURLTests {
     /// 文言と開く場所のテストに使う Shopify の店の商品。
     private let shopifyProduct = Favorite.Product.shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412"))
