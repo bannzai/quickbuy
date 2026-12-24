@@ -92,6 +92,8 @@
 		B90000000000000000000005 /* AppTextLocale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000003 /* AppTextLocale.swift */; };
 		B90000000000000000000006 /* AppTextLocale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000003 /* AppTextLocale.swift */; };
 		B90000000000000000000007 /* AppTextLocale.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000003 /* AppTextLocale.swift */; };
+		F60000000000000000000002 /* ScreenSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* ScreenSnapshotTests.swift */; };
+		F60000000000000000000006 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = F60000000000000000000005 /* SnapshotTesting */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -202,6 +204,7 @@
 		A90000000000000000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A90000000000000000000002 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
 		A90000000000000000000003 /* AppTextLocale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTextLocale.swift; sourceTree = "<group>"; };
+		F60000000000000000000001 /* ScreenSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSnapshotTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -213,6 +216,14 @@
 				E10000000000000000000005 /* FirebaseCrashlytics in Frameworks */,
 				E20000000000000000000001 /* FirebaseFirestore in Frameworks */,
 				E20000000000000000000002 /* FirebaseAuth in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F60000000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F60000000000000000000006 /* SnapshotTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -324,6 +335,7 @@
 				F50000000000000000000002 /* PurchaseScreenTests.swift */,
 				A10000000000000000000004 /* AppGroupEntitlementsTests.swift */,
 				A10000000000000000000003 /* FavoriteStoreTests.swift */,
+				F60000000000000000000001 /* ScreenSnapshotTests.swift */,
 				C07B6BF13913EB2F80E7BFE6 /* ShopifyCartAddTests.swift */,
 			);
 			path = QuickBuyTests;
@@ -367,6 +379,7 @@
 			buildConfigurationList = 6C20135DC72657D129E17229 /* Build configuration list for PBXNativeTarget "QuickBuyTests" */;
 			buildPhases = (
 				85CF6E35A663A0045A894766 /* Sources */,
+				F60000000000000000000003 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -375,6 +388,7 @@
 			);
 			name = QuickBuyTests;
 			packageProductDependencies = (
+				F60000000000000000000005 /* SnapshotTesting */,
 			);
 			productName = QuickBuyTests;
 			productReference = 6F4A3459386583CFC7694173 /* QuickBuyTests.xctest */;
@@ -468,6 +482,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				F10000000000000000000003 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				F60000000000000000000004 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
 			);
 			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
@@ -582,6 +597,7 @@
 			files = (
 				B10000000000000000000006 /* AppGroupEntitlementsTests.swift in Sources */,
 				B10000000000000000000005 /* FavoriteStoreTests.swift in Sources */,
+				F60000000000000000000002 /* ScreenSnapshotTests.swift in Sources */,
 				B2000000000000000000000D /* FavoriteOpeningURLTests.swift in Sources */,
 				B2000000000000000000000E /* ShopifyProductPageTests.swift in Sources */,
 				B2000000000000000000000F /* FavoritesListTests.swift in Sources */,
@@ -1013,6 +1029,14 @@
 				version = 13.1.1;
 			};
 		};
+		F60000000000000000000004 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
+			requirement = {
+				kind = exactVersion;
+				version = 1.19.7;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1035,6 +1059,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F10000000000000000000003 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAuth;
+		};
+		F60000000000000000000005 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F60000000000000000000004 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
