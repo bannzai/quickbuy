@@ -36,7 +36,7 @@ jobs:
     # アプリをビルドできないため、画像と関係の無い失敗を出さずに飛ばす
     if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     runs-on: macos-26
-    # simulator の起動とビルドに 10 分前後かかるため、Flutter・Expo より長く取る
+    # 9 言語 117 枚の比較に 21〜24 分かかった (2026-12-25 の実測)。runner が混んで 2 倍近くかかっても終わる長さにする
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

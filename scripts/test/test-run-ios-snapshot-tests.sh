@@ -1,6 +1,6 @@
 #!/bin/bash
 # scripts/snapshot_testing/run-ios-snapshot-tests.sh のテスト。xcrun と xcodebuild を偽物に差し替え、終了コードと recorded=true の有無を確かめる。
-# 偽物の xcodebuild の動きは環境変数で変える: FAKE_BUILD_FAILS (1 = ビルドの失敗)・FAKE_MISMATCHED_LANGUAGES (テストが失敗する言語。空白区切り、all = 全言語)・
+# 偽物の xcodebuild の動きは環境変数で変える: FAKE_BUILD_FAILS (1 = ビルドの失敗)・FAKE_BOOT_FAILS (1 = simulator の起動の失敗。偽物の xcrun が読む)・FAKE_MISMATCHED_LANGUAGES (テストが失敗する言語。空白区切り、all = 全言語)・
 # FAKE_UNCAPTURED_LANGUAGE (2 画面のうち 1 画面だけ撮れて失敗する言語)・FAKE_SKIPPED (1 = テストが飛ばされて成功する)
 set -uo pipefail
 
@@ -16,6 +16,7 @@ if [ "$2" = list ]; then
   echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"name":"iPhone 17 Pro","udid":"PRO"},{"name":"iPhone 17","udid":"TARGET"}]}}'
 else
   echo "boot $3" >> "$FAKE_CALLS"
+  [ "${FAKE_BOOT_FAILS:-}" != 1 ] || exit 1
 fi
 FAKE
 cat > "$workdir/bin/xcodebuild" <<'FAKE'
@@ -68,6 +69,7 @@ expect "撮り直しで撮れない画面があれば、画像を取り込ませ
 expect "比較で撮れない画面があれば失敗する" 2 0 9 FAKE_UNCAPTURED_LANGUAGE=ko
 expect "テストが飛ばされたら、xcodebuild が成功しても失敗する" 2 0 9 FAKE_SKIPPED=1
 expect "ビルドに失敗したら、撮り直しでも失敗する" 2 0 0 FAKE_BUILD_FAILS=1 TEST_RUNNER_SNAPSHOT_TESTING_RECORD=all
+expect "simulator の起動に失敗したら、撮り直しでも失敗する" 2 0 0 FAKE_BOOT_FAILS=1 TEST_RUNNER_SNAPSHOT_TESTING_RECORD=all
 expect "simulator の版が無ければ失敗する" 2 0 0 SNAPSHOT_SIMULATOR_OS=26.4
 expect "simulator の名前が無ければ失敗する" 2 0 0 SNAPSHOT_SIMULATOR_NAME="iPhone 16"
 expect "simulator の名前が空なら失敗する" 2 0 0 SNAPSHOT_SIMULATOR_NAME=

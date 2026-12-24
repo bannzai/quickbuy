@@ -250,7 +250,7 @@ struct ScreenSnapshotTests {
         format.opaque = true
 
         var previousPNG: Data?
-        // 0.5 秒おきに撮り、2 回続けて同じ画像になったら落ち着いたとみなす。30 回 (15 秒) は、混んだ runner でも差し替えた通信と描画が終わる長さとして決めた上限。
+        // 0.5 秒おきに撮り、2 回続けて同じ画像になったら落ち着いたとみなす。0.5 秒は、差し替えた通信の応答が次の 1 枚までに画面へ出る長さとして決めた間隔。30 回 (15 秒) は、混んだ runner でも差し替えた通信と描画が終わる長さとして決めた上限。
         for _ in 0 ..< 30 {
             try await Task.sleep(for: .milliseconds(500))
             let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in

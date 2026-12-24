@@ -58,6 +58,7 @@ if [ "${#incomplete_languages[@]}" -gt 0 ]; then
 fi
 
 if [ "${#failed_languages[@]}" -gt 0 ]; then
+  # GitHub Actions の外では GITHUB_OUTPUT が無く、読む後続の step も無いため捨てる
   echo "recorded=true" >> "${GITHUB_OUTPUT:-/dev/null}"
   if [ "${TEST_RUNNER_SNAPSHOT_TESTING_RECORD:-}" != all ]; then
     echo "基準画像と一致しなかった言語: ${failed_languages[*]}" >&2
