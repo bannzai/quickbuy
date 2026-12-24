@@ -32,6 +32,9 @@ env:
 
 jobs:
   snapshot-testing:
+    # fork と Dependabot の PR には Actions の secret が渡らず (https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-on-actions )、
+    # アプリをビルドできないため、画像と関係の無い失敗を出さずに飛ばす
+    if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
     runs-on: macos-26
     # simulator の起動とビルドに 10 分前後かかるため、Flutter・Expo より長く取る
     timeout-minutes: 45
