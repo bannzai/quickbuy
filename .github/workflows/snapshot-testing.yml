@@ -27,7 +27,8 @@ concurrency:
 env:
   SNAPSHOT_BASELINE_DIR: QuickBuyTests/__Snapshots__
   # 基準画像を撮った simulator。機種・OS を変えたら基準画像を撮り直す
-  SNAPSHOT_DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.5
+  SNAPSHOT_SIMULATOR_NAME: iPhone 17
+  SNAPSHOT_SIMULATOR_OS: "26.5"
 
 jobs:
   snapshot-testing:
@@ -44,20 +45,21 @@ jobs:
           GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
         run: |
           scripts/restore-google-service-info-plist.sh
+      # xcodebuild は TEST_RUNNER_ を外した名前の環境変数をテストのプロセスに渡す。SNAPSHOT_TESTING_RECORD は swift-snapshot-testing が読む
       - name: Compare with baselines
         id: compare
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.update) }}
+        env:
+          TEST_RUNNER_SNAPSHOT_TESTING_RECORD: failed
         run: scripts/snapshot_testing/run-ios-snapshot-tests.sh
-      # swift-snapshot-testing は環境変数 SNAPSHOT_TESTING_RECORD=all で全件を撮り直す。xcodebuild は TEST_RUNNER_ を外した名前で
-      # テストのプロセスに渡す
       - name: Record baselines
         id: record
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && steps.compare.outcome != 'success' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.update }}
         env:
           TEST_RUNNER_SNAPSHOT_TESTING_RECORD: all
         run: scripts/snapshot_testing/run-ios-snapshot-tests.sh || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && steps.record.outcome == 'success' }}
+        if: ${{ !cancelled() && (steps.compare.outcome == 'failure' || steps.record.outcome == 'success') }}
         with:
           name: snapshot-baselines
           path: ${{ env.SNAPSHOT_BASELINE_DIR }}
