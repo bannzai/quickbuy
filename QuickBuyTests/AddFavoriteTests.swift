@@ -557,6 +557,15 @@ struct AddFavoriteTests {
         #expect(await sharedText(itemProviders: [NSItemProvider(object: URL(string: urlText)! as NSURL)]) == urlText)
     }
 
+    /// 1 つの項目が Amazon の URL と文字列の両方を持つ時も、文字列を URL の次の行につないで返す。文字列だけの項目が別にあれば、そちらを使う。
+    @Test func 一つの項目がAmazonのURLと文字列を持つ時も文字列をつなぐ() async {
+        let urlText = "https://www.amazon.co.jp/dp/B0DTESTAB1"
+        let itemProvider = NSItemProvider(object: URL(string: urlText)! as NSURL)
+        itemProvider.registerObject("単3電池 20本" as NSString, visibility: .all)
+        #expect(await sharedText(itemProviders: [itemProvider]) == "\(urlText)\n単3電池 20本")
+        #expect(await sharedText(itemProviders: [itemProvider, NSItemProvider(object: "単4電池 8本" as NSString)]) == "\(urlText)\n単4電池 8本")
+    }
+
     /// URL の項目が無ければ、最初の文字列の項目を返す (URL として読めない文字列)。
     @Test func URLの項目が無ければ文字列を返す() async {
         #expect(

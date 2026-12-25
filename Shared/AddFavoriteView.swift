@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// お気に入りの追加の画面。商品ページの URL を受け取り、店のドメインを目立つ形で見せる確認の画面で、Shopify の店の商品は種類 (商品バリアント) と個数を選んでもらい、
 /// Amazon の商品は名前と個数を確かめてもらい、利用者が「お気に入りに追加」を押した時だけ保存する。
@@ -331,14 +332,18 @@ func decrementedQuantity(quantity: Int) -> Int {
 /// 共有メニューから渡された項目のうち、最初に読めた URL (絶対 URL の文字列) を返す。URL の項目が 1 つも無ければ、最初に読めた文字列を返す。どちらも無い・読めない時は nil を返す。
 ///
 /// URL を文字列より優先するのは、受け取りたいのが商品ページの URL で、URL と文字列 (説明文など) の両方の項目が渡された時に文字列の側を登録の入力にしないため。
-/// 読めた URL が Amazon の商品ページの URL か短い URL (`amazonURLText(text:)`) の時だけは、文字列の項目もあれば、URL・改行・文字列の順につないで返す。文字列を名前の欄の最初の値に使うため (`initialAmazonFavoriteName(text:locale:)`)。
+/// 読めた URL が Amazon の商品ページの URL か短い URL (`amazonURLText(text:)`) の時だけは、文字列の項目もあれば、URL・改行・文字列の順につないで返す。文字列を名前の欄の最初の値に使うため (`initialAmazonFavoriteName(text:locale:)`)。文字列だけの項目を先に使い、無ければ 1 つの項目が URL と一緒に持つ文字列を使う。
 func sharedText(itemProviders: [NSItemProvider]) async -> String? {
     for itemProvider in itemProviders where itemProvider.canLoadObject(ofClass: URL.self) {
         if let url = await withCheckedContinuation({ continuation in
             _ = itemProvider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
         }) {
             guard amazonURLText(text: url.absoluteString) != nil,
-                  let plainText = await sharedPlainText(itemProviders: itemProviders.filter { !$0.canLoadObject(ofClass: URL.self) })
+                  // URL だけの項目も canLoadObject(ofClass: String.self) は true になる (2026-12-25 に macOS 27 で実測) ので、文字列の型を持つかで選ぶ
+                  let plainText = await sharedPlainText(
+                      itemProviders: itemProviders.filter { !$0.canLoadObject(ofClass: URL.self) }
+                          + itemProviders.filter { $0.canLoadObject(ofClass: URL.self) && $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) }
+                  )
             else {
                 return url.absoluteString
             }
