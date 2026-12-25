@@ -66,15 +66,15 @@ struct CartInConfirmationNotificationTests {
         #expect(!allText.contains("/cart/"))
     }
 
-    /// Amazon の商品の通知は、見出しを「Amazon の商品ページを開きますか？」にし、本文に個数を出さずに商品ページが開くことを書く。商品ページの URL は載せない。
-    @Test func Amazonの商品の通知は商品ページが開くことを書く() throws {
+    /// Amazon の商品の通知は、見出しを「Amazon のカートに入れる画面を開きますか？」にし、本文に個数と、カートに入れる画面が開くことを書く。開く URL は載せない。
+    @Test func Amazonの商品の通知はカートに入れる画面が開くことを書く() throws {
         let content = try #require(
             cartInConfirmationNotificationContent(
-                favorite: Favorite(id: UUID(), name: "単3電池", imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPLE")), reminder: nil), locale: Locale(identifier: "ja")
+                favorite: Favorite(id: UUID(), name: "単3電池", imageURL: nil, quantity: 2, product: .amazon(AmazonProduct(asin: "B00EXAMPLE")), reminder: nil), locale: Locale(identifier: "ja")
             )
         )
-        #expect(content.title == "Amazon の商品ページを開きますか？")
-        #expect(content.body == "単3電池\nタップすると www.amazon.co.jp の商品ページが開きます")
+        #expect(content.title == "Amazon のカートに入れる画面を開きますか？")
+        #expect(content.body == "単3電池 を 2 個\nタップすると www.amazon.co.jp のカートに入れる画面が開きます")
         #expect(!"\(content.title)\(content.body)\(content.userInfo)".contains("/dp/"))
     }
 
@@ -184,14 +184,14 @@ struct CartInConfirmationNotificationTests {
         #expect(recordedEvents == [AnalyticsEvent(name: "purchase_screen_open", parameters: ["entry_point": "cart_in_notification", "store": "shopify"])])
     }
 
-    /// Amazon の商品の確認の通知のタップでは、www.amazon.co.jp の商品ページの URL を返し、リマインドをタップした時刻から数え直す。
-    @Test func Amazonの商品の通知のタップで商品ページのURLを返して数え直す() throws {
+    /// Amazon の商品の確認の通知のタップでは、www.amazon.co.jp のカートに入れる画面の URL を返し、リマインドをタップした時刻から数え直す。
+    @Test func Amazonの商品の通知のタップでカートに入れる画面のURLを返して数え直す() throws {
         let fileURL = temporaryFavoritesFileURL()
         let amazonFavorite = Favorite(
             id: UUID(),
             name: "単3電池",
             imageURL: nil,
-            quantity: 1,
+            quantity: 3,
             product: .amazon(AmazonProduct(asin: "B0DTESTAB1")),
             reminder: Reminder(intervalDays: 30, countedFrom: countedFrom)
         )
@@ -210,7 +210,7 @@ struct CartInConfirmationNotificationTests {
                 fileURL: fileURL,
                 applyChanges: { _ in },
                 recordAnalyticsEvent: { recordedEvents.append($0) }
-            )?.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1?tag=affiliategene-22"
+            )?.absoluteString == "https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B0DTESTAB1&Quantity.1=3&AssociateTag=affiliategene-22"
         )
         #expect(try loadFavorites(fileURL: fileURL) == [recountedAmazonFavorite])
         #expect(recordedEvents == [AnalyticsEvent(name: "purchase_screen_open", parameters: ["entry_point": "cart_in_notification", "store": "amazon"])])

@@ -10,7 +10,7 @@ func reminderTimeInterval(reminder: Reminder) -> TimeInterval {
 
 /// リマインドの日数が過ぎたか (日数を数え始めた日時から、設定した日数が `now` までに過ぎたか) を返す。
 ///
-/// 過ぎた後は、購入画面 (Amazon の商品は商品ページ) を開いて数え直すか、リマインドを設定し直すまで true のまま。
+/// 過ぎた後は、購入画面 (Amazon の商品はカートに入れる画面) を開いて数え直すか、リマインドを設定し直すまで true のまま。
 func isReminderDue(reminder: Reminder, now: Date) -> Bool {
     now.timeIntervalSince(reminder.countedFrom) >= reminderTimeInterval(reminder: reminder)
 }

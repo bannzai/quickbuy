@@ -41,8 +41,8 @@ struct LocalizationTests {
         #expect(shopifyContent.body == "コーヒー豆 200g ×2\nTap to open checkout on mori-coffee.example")
 
         let amazonContent = try #require(cartInConfirmationNotificationContent(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale))
-        #expect(amazonContent.title == "Open the Amazon product page?")
-        #expect(amazonContent.body == "単3電池\nTap to open the product page on www.amazon.co.jp")
+        #expect(amazonContent.title == "Open the Amazon add-to-cart page?")
+        #expect(amazonContent.body == "単3電池 ×1\nTap to open the add-to-cart page on www.amazon.co.jp")
     }
 
     /// リマインドの通知は、見出しと本文が英語になる。
@@ -50,7 +50,7 @@ struct LocalizationTests {
         let shopifyContent = reminderNotificationContent(favorite: shopifyFavorite(name: "コーヒー豆", variantName: "200g", quantity: 1), locale: englishLocale)
         #expect(shopifyContent.title == "Time to buy again")
         #expect(shopifyContent.body == "コーヒー豆 200g\nTap to open checkout")
-        #expect(reminderNotificationContent(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale).body == "単3電池\nTap to open the Amazon product page")
+        #expect(reminderNotificationContent(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale).body == "単3電池\nTap to open the Amazon add-to-cart page")
     }
 
     // MARK: - ウィジェット
@@ -60,7 +60,7 @@ struct LocalizationTests {
         #expect(cartInButtonTitle(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "Add to Cart")
         #expect(cartInButtonTitle(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Open in Amazon")
         #expect(cartInConfirmationTitle(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "Open checkout?")
-        #expect(cartInConfirmationTitle(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Open the Amazon product page?")
+        #expect(cartInConfirmationTitle(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Open the Amazon add-to-cart page?")
     }
 
     /// 通知の許可が要ることの文は、ボタンの英語の名前を入れた英語の文になる。両方の店を並べた時は 2 つの名前を「 / 」で区切る。
@@ -76,7 +76,7 @@ struct LocalizationTests {
     @Test func 行の説明は英語の個数() {
         #expect(favoriteWidgetRowCaption(favorite: shopifyFavorite(name: "豆", variantName: "200g", quantity: 2), locale: englishLocale) == "200g · ×2")
         #expect(favoriteWidgetRowCaption(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "×1")
-        #expect(favoriteWidgetRowCaption(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Amazon")
+        #expect(favoriteWidgetRowCaption(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Amazon · ×1")
     }
 
     /// リマインドの状態は英語で、残りの日数が 1 日の時は単数、2 日以上の時は複数の形になる。
@@ -93,9 +93,9 @@ struct LocalizationTests {
     /// 一覧の確認の 2 行目と、編集の画面の数え直しの文は英語になる。
     @Test func 確認の文と数え直しの文は英語() {
         #expect(cartInConfirmationText(favorite: shopifyFavorite(name: "コーヒー豆", variantName: "200g", quantity: 2), locale: englishLocale) == "Opens with コーヒー豆 200g ×2 in the cart")
-        #expect(cartInConfirmationText(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale) == "Opens the product page for 単3電池 (not added to cart)")
+        #expect(cartInConfirmationText(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale) == "Opens the Amazon page to add 単3電池 ×1 to your cart")
         #expect(reminderRecountText(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "The count restarts on the day you open checkout")
-        #expect(reminderRecountText(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "The count restarts on the day you open the Amazon product page")
+        #expect(reminderRecountText(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "The count restarts on the day you open the Amazon add-to-cart page")
     }
 
     /// 追加の画面の保存するボタンは、選んだ種類が 1 つの時は単数、2 つ以上の時は複数の形になる。
@@ -289,6 +289,49 @@ struct LocalizationTests {
     ])
     func アソシエイトの表示はその言語(localeIdentifier: String, associateText: String) {
         #expect(String(localized: LocalizedStringResource("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。", locale: Locale(identifier: localeIdentifier))) == associateText)
+    }
+
+    /// Amazon の商品を開く前と後の文言は、9 つの言語のどれでも、名前・個数の値がその順で入り、カートに入れる画面を開くと読める (商品ページを開く・カートに入らないと読める語を含まない)。
+    /// 名前の欄に最初に入れる決まった名前は、その言語の文になる。
+    @Test(arguments: [
+        ("ja", "Amazon の商品", "カートに入れる", ["商品ページ", "カートには入りません"]),
+        ("en", "Amazon item", "cart", ["product page", "not added"]),
+        ("es", "Producto de Amazon", "carrito", ["página del producto", "no se añade"]),
+        ("fr", "Produit Amazon", "panier", ["page du produit", "page produit", "non ajouté"]),
+        ("de", "Amazon-Produkt", "Einkaufswagen", ["Produktseite", "nicht in den"]),
+        ("pt-BR", "Produto da Amazon", "carrinho", ["página do produto", "não é adicionado"]),
+        ("ko", "Amazon 상품", "장바구니", ["상품 페이지", "담기지 않"]),
+        ("zh-Hans", "Amazon 商品", "购物车", ["商品页面", "不会加入"]),
+        ("zh-Hant", "Amazon 商品", "購物車", ["商品頁面", "不會加入"]),
+    ])
+    func Amazonの商品の文言はカートに入れる画面を開くと読める(localeIdentifier: String, fixedName: String, cartWord: String, oldWords: [String]) throws {
+        let locale = Locale(identifier: localeIdentifier)
+        #expect(initialAmazonFavoriteName(text: "https://www.amazon.co.jp/dp/B00EXAMPLE", locale: locale) == fixedName)
+
+        var amazonFavorite = amazonFavorite(name: "AA")
+        amazonFavorite.quantity = 12
+        let confirmationText = cartInConfirmationText(favorite: amazonFavorite, locale: locale)
+        let notificationContent = try #require(cartInConfirmationNotificationContent(favorite: amazonFavorite, locale: locale))
+        for textWithQuantity in [confirmationText, notificationContent.body] {
+            #expect(textWithQuantity.contains("AA"), "\(textWithQuantity)")
+            #expect(textWithQuantity.contains("12"), "\(textWithQuantity)")
+        }
+        #expect(notificationContent.body.contains("www.amazon.co.jp"), "\(notificationContent.body)")
+        for text in [
+            confirmationText,
+            notificationContent.title,
+            notificationContent.body,
+            cartInConfirmationTitle(favorite: amazonFavorite, locale: locale),
+            reminderNotificationContent(favorite: amazonFavorite, locale: locale).body,
+            reminderRecountText(favorite: amazonFavorite, locale: locale),
+            String(localized: LocalizedStringResource("「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は Amazon のカートに入れる画面が開きます\n支払いの確定は店の画面で行います", locale: locale)),
+            String(localized: LocalizedStringResource("Amazon のカートに入れる画面が開きます\nカートに入れる操作は Amazon の画面で行ってください", locale: locale)),
+        ] {
+            #expect(text.contains(cartWord), "\(localeIdentifier): \(text)")
+            for oldWord in oldWords {
+                #expect(!text.lowercased().contains(oldWord.lowercased()), "\(localeIdentifier): \(text)")
+            }
+        }
     }
 
     /// 画面に直接書いた、数を含む文言のカタログの訳 (編集の画面の「N 日ごと」と次の知らせの日付) が英語で引ける。

@@ -90,7 +90,7 @@ func favoriteAdditionSavedFavorites(fileURL: URL) -> [Favorite] {
 /// 渡された並びの中に同じ識別子のお気に入りが複数ある時は、最初の 1 件だけを使う (保存する並びに同じ識別子を 2 つ置かず、個数の書き換えも最初の 1 件の個数で行う)。
 /// `updatesSavedQuantity` が true (追加の画面からの保存) の時、識別子は違うが、Shopify の店の同じ店・同じ種類 (`shopifyFavorite(favorites:shopifyProduct:)`) のお気に入りが並びにある時は、行を増やさず、その最初の 1 件の個数だけを渡された個数にする
 /// (名前・種類の名前・画像・リマインド・並びの位置は変えない。同じ商品の行を 2 つ作らないため。https://github.com/bannzai/quickbuy/issues/84 )。
-/// Amazon の商品は、同じ ASIN が保存済みでも足す (個数を持たず、書き換える値が無いため今までどおり)。
+/// Amazon の商品は、同じ ASIN が保存済みでも足す (名前は利用者が追加の画面で付けるもので、保存済みの行を書き換えると、付けた名前が残らないため。documents/DIRECTION.md「決めたこと」の 2026-12-25 の行)。
 /// `updatesSavedQuantity` が false の時は、同じ店・同じ種類が保存済みでも別の行として足す (`addFavorite(favorite:fileURL:)`)。
 /// 保存済みの並びと変わらない時は何も書かない。
 func addFavorites(favorites addedFavorites: [Favorite], updatesSavedQuantity: Bool, fileURL: URL) throws {
@@ -152,7 +152,7 @@ func setFavoriteReminder(id: UUID, reminder: Reminder?, now: Date, fileURL: URL)
     try saveFavorites(favorites: favorites, fileURL: fileURL)
 }
 
-/// 指定した識別子のお気に入りのリマインドの、日数を数え始めた日時を `now` に書き換えて保存する (購入画面か、Amazon の商品は商品ページを開いた時の数え直し)。
+/// 指定した識別子のお気に入りのリマインドの、日数を数え始めた日時を `now` に書き換えて保存する (購入画面か、Amazon の商品はカートに入れる画面を開いた時の数え直し)。
 ///
 /// リマインドを設定していないお気に入りでは何も変えない。
 /// その識別子のお気に入りが無い時は `FavoriteStoreError.favoriteNotFound` を投げる。
@@ -168,7 +168,7 @@ func recountFavoriteReminder(id: UUID, now: Date, fileURL: URL) throws {
     try saveFavorites(favorites: favorites, fileURL: fileURL)
 }
 
-/// 指定した識別子のお気に入りを、`now` にカートインしたこととして保存する (購入画面か、Amazon の商品は商品ページを開いた時に呼ぶ)。並びとほかの値は変えない。
+/// 指定した識別子のお気に入りを、`now` にカートインしたこととして保存する (購入画面か、Amazon の商品はカートに入れる画面を開いた時に呼ぶ)。並びとほかの値は変えない。
 ///
 /// 最後にカートインした日時を `now` にし、リマインドを設定しているお気に入りでは、日数を数え始めた日時も `now` にする (開いた時刻から数え直す)。書き込みは 1 回。
 /// その識別子のお気に入りが無い時は `FavoriteStoreError.favoriteNotFound` を投げる。

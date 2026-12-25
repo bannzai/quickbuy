@@ -105,106 +105,106 @@
         }
       }
     },
-    "%@\nタップすると %@ の商品ページが開きます" : {
+    "%@ を %lld 個\nタップすると %@ のカートに入れる画面が開きます" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\nTippe, um die Produktseite auf %2$@ zu öffnen"
+            "value" : "%1$@ × %2$lld\nTippe, um die Seite zum Hinzufügen in den Einkaufswagen auf %3$@ zu öffnen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\nTap to open the product page on %2$@"
+            "value" : "%1$@ ×%2$lld\nTap to open the add-to-cart page on %3$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\nToca para abrir la página del producto en %2$@"
+            "value" : "%1$@ × %2$lld\nToca para abrir la página para añadir al carrito de %3$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\nTouchez pour ouvrir la page du produit sur %2$@"
+            "value" : "%1$@ × %2$lld\nTouchez pour ouvrir la page d’ajout au panier de %3$@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\n탭하면 %2$@의 상품 페이지가 열립니다"
+            "value" : "%1$@ %2$lld개\n탭하면 %3$@의 장바구니 담기 화면이 열립니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\nToque para abrir a página do produto em %2$@"
+            "value" : "%1$@ × %2$lld\nToque para abrir a página de adicionar ao carrinho de %3$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\n轻点后打开 %2$@ 的商品页面"
+            "value" : "%1$@ × %2$lld\n轻点后打开 %3$@ 的加入购物车页面"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@\n點一下即可開啟 %2$@ 的商品頁面"
+            "value" : "%1$@ × %2$lld\n點一下即可開啟 %3$@ 的加入購物車頁面"
           }
         }
       }
     },
-    "%@\nタップすると Amazon の商品ページが開きます" : {
+    "%@\nタップすると Amazon のカートに入れる画面が開きます" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nTippe, um die Produktseite bei Amazon zu öffnen"
+            "value" : "%@\nTippe, um bei Amazon die Seite zum Hinzufügen in den Einkaufswagen zu öffnen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nTap to open the Amazon product page"
+            "value" : "%@\nTap to open the Amazon add-to-cart page"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nToca para abrir la página del producto en Amazon"
+            "value" : "%@\nToca para abrir la página para añadir al carrito de Amazon"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nTouchez pour ouvrir la page du produit sur Amazon"
+            "value" : "%@\nTouchez pour ouvrir la page d’ajout au panier d’Amazon"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\n탭하면 Amazon 상품 페이지가 열립니다"
+            "value" : "%@\n탭하면 Amazon의 장바구니 담기 화면이 열립니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nToque para abrir a página do produto na Amazon"
+            "value" : "%@\nToque para abrir a página de adicionar ao carrinho da Amazon"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\n轻点即可打开 Amazon 商品页面"
+            "value" : "%@\n轻点即可打开 Amazon 的加入购物车页面"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\n點一下即可開啟 Amazon 商品頁面"
+            "value" : "%@\n點一下即可開啟 Amazon 的加入購物車頁面"
           }
         }
       }
@@ -365,54 +365,54 @@
         }
       }
     },
-    "%@ の商品ページを開きます (カートには入りません)" : {
+    "%@ を %lld 個カートに入れる Amazon の画面を開きます" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet die Produktseite von %@ (nicht im Warenkorb)"
+            "value" : "Öffnet die Amazon-Seite, um %1$@ ×%2$lld in den Einkaufswagen zu legen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens the product page for %@ (not added to cart)"
+            "value" : "Opens the Amazon page to add %1$@ ×%2$lld to your cart"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre la página de %@ (no se añade al carrito)"
+            "value" : "Abre la página de Amazon para añadir %1$@ ×%2$lld al carrito"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre la page de %@ (sans ajout au panier)"
+            "value" : "Ouvre la page Amazon pour ajouter %1$@ ×%2$lld au panier"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@의 상품 페이지를 엽니다 (장바구니에는 담기지 않습니다)"
+            "value" : "%1$@ %2$lld개를 장바구니에 담는 Amazon 화면을 엽니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre a página de %@ (não adiciona ao carrinho)"
+            "value" : "Abre a página da Amazon para adicionar %1$@ ×%2$lld ao carrinho"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开 %@ 的商品页面 (不会加入购物车)"
+            "value" : "打开将 %1$@ × %2$lld 件加入购物车的 Amazon 页面"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟 %@ 的商品頁面 (不會加入購物車)"
+            "value" : "開啟將 %1$@ × %2$lld 件加入購物車的 Amazon 頁面"
           }
         }
       }
@@ -959,158 +959,210 @@
         }
       }
     },
-    "Amazon の商品ページが開きます\n商品は Amazon の画面でカートに入れてください" : {
+    "Amazon の商品" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Produktseite bei Amazon wird geöffnet\nLege das Produkt bei Amazon in den Warenkorb"
+            "value" : "Amazon-Produkt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opens the Amazon product page\nAdd the item to your cart on Amazon"
+            "value" : "Amazon item"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se abre la página del producto en Amazon\nAñade el producto al carrito en Amazon"
+            "value" : "Producto de Amazon"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La page du produit s’ouvre sur Amazon\nAjoutez le produit au panier sur Amazon"
+            "value" : "Produit Amazon"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amazon 상품 페이지가 열립니다\n상품은 Amazon 화면에서 장바구니에 담아 주세요"
+            "value" : "Amazon 상품"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A página do produto abre na Amazon\nAdicione o produto ao carrinho na Amazon"
+            "value" : "Produto da Amazon"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "会打开 Amazon 商品页面\n请在 Amazon 页面将商品加入购物车"
+            "value" : "Amazon 商品"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "會開啟 Amazon 商品頁面\n請在 Amazon 頁面將商品加入購物車"
+            "value" : "Amazon 商品"
           }
         }
       }
     },
-    "Amazon の商品ページを開いた日から数え直します" : {
+    "Amazon のカートに入れる画面が開きます\nカートに入れる操作は Amazon の画面で行ってください" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Tage werden ab dem Tag neu gezählt, an dem du die Produktseite bei Amazon öffnest"
+            "value" : "Bei Amazon wird die Seite zum Hinzufügen in den Einkaufswagen geöffnet\nBestätige das Hinzufügen bei Amazon"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The count restarts on the day you open the Amazon product page"
+            "value" : "Opens the Amazon add-to-cart page\nConfirm adding the item to your cart on Amazon"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los días se vuelven a contar desde que abres la página del producto en Amazon"
+            "value" : "Se abre la página para añadir al carrito de Amazon\nConfirma en Amazon que quieres añadir el producto"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le décompte reprend le jour où vous ouvrez la page du produit sur Amazon"
+            "value" : "La page d’ajout au panier d’Amazon s’ouvre\nConfirmez l’ajout au panier sur Amazon"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amazon 상품 페이지를 연 날부터 다시 계산합니다"
+            "value" : "Amazon의 장바구니 담기 화면이 열립니다\n장바구니에 담는 조작은 Amazon 화면에서 해 주세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A contagem recomeça no dia em que você abre a página do produto na Amazon"
+            "value" : "A página de adicionar ao carrinho da Amazon abre\nConfirme na Amazon a adição ao carrinho"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从打开 Amazon 商品页面的当天重新计数"
+            "value" : "会打开 Amazon 的加入购物车页面\n请在 Amazon 页面确认加入购物车"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從打開 Amazon 商品頁面的當天重新計算"
+            "value" : "會開啟 Amazon 的加入購物車頁面\n請在 Amazon 頁面確認加入購物車"
           }
         }
       }
     },
-    "Amazon の商品ページを開きますか？" : {
+    "Amazon のカートに入れる画面を開いた日から数え直します" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Produktseite bei Amazon öffnen?"
+            "value" : "Die Tage werden ab dem Tag neu gezählt, an dem du bei Amazon die Seite zum Hinzufügen in den Einkaufswagen öffnest"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open the Amazon product page?"
+            "value" : "The count restarts on the day you open the Amazon add-to-cart page"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Abrir la página del producto en Amazon?"
+            "value" : "Los días se vuelven a contar desde que abres la página para añadir al carrito de Amazon"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir la page du produit sur Amazon ?"
+            "value" : "Le décompte reprend le jour où vous ouvrez la page d’ajout au panier d’Amazon"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amazon 상품 페이지를 열까요?"
+            "value" : "Amazon의 장바구니 담기 화면을 연 날부터 다시 계산합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir a página do produto na Amazon?"
+            "value" : "A contagem recomeça no dia em que você abre a página de adicionar ao carrinho da Amazon"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要打开 Amazon 商品页面吗？"
+            "value" : "从打开 Amazon 加入购物车页面的当天重新计数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要開啟 Amazon 商品頁面嗎？"
+            "value" : "從打開 Amazon 加入購物車頁面的當天重新計算"
+          }
+        }
+      }
+    },
+    "Amazon のカートに入れる画面を開きますか？" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazon-Seite zum Hinzufügen in den Einkaufswagen öffnen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Amazon add-to-cart page?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir la página para añadir al carrito de Amazon?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir la page d’ajout au panier d’Amazon ?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazon의 장바구니 담기 화면을 열까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir a página de adicionar ao carrinho da Amazon?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要打开 Amazon 的加入购物车页面吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要開啟 Amazon 的加入購物車頁面嗎？"
           }
         }
       }
@@ -1485,54 +1537,54 @@
         }
       }
     },
-    "「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は商品ページが開きます\n支払いの確定は店の画面で行います" : {
+    "「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は Amazon のカートに入れる画面が開きます\n支払いの確定は店の画面で行います" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe nach „In den Korb“ auf „Öffnen“, um zur Kasse des Shops zu gelangen\nBei Amazon-Produkten öffnet sich die Produktseite\nDu bestätigst die Zahlung auf der Shopseite"
+            "value" : "Tippe nach „In den Korb“ auf „Öffnen“, um zur Kasse des Shops zu gelangen\nBei Amazon-Produkten öffnet sich die Amazon-Seite zum Hinzufügen in den Einkaufswagen\nDu bestätigst die Zahlung auf der Shopseite"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap “Open” after “Add to Cart” to open the store's checkout\nAmazon items open the product page\nYou confirm payment in the store"
+            "value" : "Tap “Open” after “Add to Cart” to open the store's checkout\nAmazon items open the Amazon add-to-cart page\nYou confirm payment in the store"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Después de «Al carrito», toca «Abrir» para ir a la página de pago de la tienda\nLos productos de Amazon abren la página del producto\nConfirmas el pago en la página de la tienda"
+            "value" : "Después de «Al carrito», toca «Abrir» para ir a la página de pago de la tienda\nLos productos de Amazon abren la página para añadir al carrito de Amazon\nConfirmas el pago en la página de la tienda"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Après « Au panier », touchez « Ouvrir » pour accéder à la page de paiement de la boutique\nPour les produits Amazon, la page du produit s’ouvre\nVous confirmez le paiement sur la page de la boutique"
+            "value" : "Après « Au panier », touchez « Ouvrir » pour accéder à la page de paiement de la boutique\nPour les produits Amazon, la page d’ajout au panier d’Amazon s’ouvre\nVous confirmez le paiement sur la page de la boutique"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘장바구니 담기’ 후 ‘열기’를 누르면 스토어의 결제 화면이 열립니다\nAmazon 상품은 상품 페이지가 열립니다\n결제는 스토어 화면에서 확정합니다"
+            "value" : "‘장바구니 담기’ 후 ‘열기’를 누르면 스토어의 결제 화면이 열립니다\nAmazon 상품은 Amazon의 장바구니 담기 화면이 열립니다\n결제는 스토어 화면에서 확정합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depois de «Ao carrinho», toque em «Abrir» para acessar a página de pagamento da loja\nOs produtos da Amazon abrem a página do produto\nVocê confirma o pagamento na página da loja"
+            "value" : "Depois de «Ao carrinho», toque em «Abrir» para acessar a página de pagamento da loja\nOs produtos da Amazon abrem a página de adicionar ao carrinho da Amazon\nVocê confirma o pagamento na página da loja"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点击“加入购物车”后，再点击“打开”，即可进入店铺的结账页面\nAmazon 商品会打开商品页面\n你需要在店铺页面确认付款"
+            "value" : "点击“加入购物车”后，再点击“打开”，即可进入店铺的结账页面\nAmazon 商品会打开 Amazon 的加入购物车页面\n你需要在店铺页面确认付款"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點選「加入購物車」後，再點選「開啟」，即可前往商店的結帳頁面\nAmazon 商品會開啟商品頁面\n你需要在商店頁面確認付款"
+            "value" : "點選「加入購物車」後，再點選「開啟」，即可前往商店的結帳頁面\nAmazon 商品會開啟 Amazon 的加入購物車頁面\n你需要在商店頁面確認付款"
           }
         }
       }

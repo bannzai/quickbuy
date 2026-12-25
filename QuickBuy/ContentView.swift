@@ -8,7 +8,7 @@ struct ContentView: View {
     @ObservedObject var reminderNotificationDelegate: ReminderNotificationDelegate
     /// 出しているタブ。開いた時はトップページで、ウィジェットのタップで開いた時と、通知のタップで開く URL が無かった時はお気に入りの一覧にする。
     @State private var selectedTab = AppTab.home
-    /// アプリの外のブラウザ (既定のブラウザ) で開く処理。Amazon の商品ページを開く。
+    /// アプリの外のブラウザ (既定のブラウザ) で開く処理。Amazon のカートに入れる画面を開く。
     @Environment(\.openURL) private var openURL
     /// アプリが前面にあるか。前面に来た時の処理を、出しているタブに関わらず行うために見る。
     @Environment(\.scenePhase) private var scenePhase
@@ -18,7 +18,7 @@ struct ContentView: View {
     @State private var isOnboardingPresented = !isOnboardingCompleted(userDefaults: .standard)
     /// アプリの中の購入画面を出している間は true。出している間はお気に入りの一覧が通知の許可の説明の画面を出さない。
     @State private var isPurchaseScreenPresented = false
-    /// 購入画面の求めの識別子。購入画面を出すのを待っている間に後から別の購入画面か Amazon の商品ページが求められたら、前の求めでは出さないために見る。
+    /// 購入画面の求めの識別子。購入画面を出すのを待っている間に後から別の購入画面か Amazon のカートに入れる画面が求められたら、前の求めでは出さないために見る。
     @State private var purchaseScreenRequests = PurchaseScreenRequests()
     /// アプリの中の購入画面を最後に閉じた時刻。お気に入りの一覧が、購入画面で保存した最後に購入した日時を読み直すために見る。閉じたことが無い時は nil。
     @State private var purchaseScreenDismissedAt: Date?
@@ -93,7 +93,7 @@ struct ContentView: View {
         }
     }
 
-    /// お気に入り `favorite` を開く。Amazon の商品ページはアプリの外 (`externalBrowserURL(favorite:)`)、Shopify の店の購入画面はアプリの中 (`openPurchaseScreen`) で開く。
+    /// お気に入り `favorite` を開く。Amazon のカートに入れる画面はアプリの外 (`externalBrowserURL(favorite:)`)、Shopify の店の購入画面はアプリの中 (`openPurchaseScreen`) で開く。
     private func openFavorite(favorite: Favorite, favoritesFileURL: URL) {
         routeFavoriteOpening(
             favorite: favorite,
@@ -104,7 +104,7 @@ struct ContentView: View {
     }
 
     /// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面の上に出す (`presentPurchaseScreen`)。閉じた時に、お気に入りの一覧へ最後に購入した日時を読み直させる。
-    /// 出すのを待っている間に、この関数がまた呼ばれるか、`openFavorite` で Amazon の商品ページを開いたら、前の呼び出しの購入画面は出さない。
+    /// 出すのを待っている間に、この関数がまた呼ばれるか、`openFavorite` で Amazon のカートに入れる画面を開いたら、前の呼び出しの購入画面は出さない。
     private func openPurchaseScreen(favorite: Favorite, favoritesFileURL: URL) {
         let purchaseScreenRequestID = purchaseScreenRequests.beginRequest()
         Task {
@@ -124,7 +124,7 @@ struct ContentView: View {
 /// お気に入り `favorite` を開く先を選んで、渡された処理を呼ぶ。
 ///
 /// アプリの外で開くお気に入り (`externalBrowserURL(favorite:)` が URL を返す Amazon の商品) では、`supersedePendingPurchaseScreen` (出すのを待っている前の購入画面を出さないようにする処理) の後に `openInExternalBrowser` を呼ぶ。
-/// 前の購入画面が後から出て、後に求めた Amazon の商品ページへの移動と重ならないようにするため。それ以外のお気に入りでは `openPurchaseScreen` だけを呼ぶ。
+/// 前の購入画面が後から出て、後に求めた Amazon のカートに入れる画面への移動と重ならないようにするため。それ以外のお気に入りでは `openPurchaseScreen` だけを呼ぶ。
 func routeFavoriteOpening(
     favorite: Favorite,
     supersedePendingPurchaseScreen: () -> Void,
@@ -144,7 +144,7 @@ func isScreenCoveringFavoritesList(isEditingFavorite: Bool, isAddingFavorite: Bo
     isEditingFavorite || isAddingFavorite || isSettingsPresented || isOnboardingPresented || isPurchaseScreenPresented
 }
 
-/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」(Amazon の商品は「Amazon で開く」) で開くかの確認を出して、確認の「開く」で店の購入画面をアプリの中で (Amazon の商品ページはアプリの外で) 開く。
+/// お気に入りの一覧の画面。保存した並びで表示し、「カートイン」(Amazon の商品は「Amazon で開く」) で開くかの確認を出して、確認の「開く」で店の購入画面をアプリの中で (Amazon のカートに入れる画面はアプリの外で) 開く。
 /// 追加・名前と個数の変更・並べ替え・削除・設定画面の入口を持つ。
 struct FavoritesListView: View {
     /// お気に入りの保存先のファイルの URL。
@@ -157,7 +157,7 @@ struct FavoritesListView: View {
     let isPurchaseScreenPresented: Bool
     /// アプリの中の購入画面を最後に閉じた時刻 (`ContentView` が持つ)。変わった時に、購入画面で保存した最後に購入した日時を読み直す。
     let purchaseScreenDismissedAt: Date?
-    /// 確認の「開く」を押した時に、開くお気に入り (保存済みの値) を渡して開く処理。Shopify の店の購入画面はアプリの中、Amazon の商品ページはアプリの外で開く。
+    /// 確認の「開く」を押した時に、開くお気に入り (保存済みの値) を渡して開く処理。Shopify の店の購入画面はアプリの中、Amazon のカートに入れる画面はアプリの外で開く。
     let openFavorite: (Favorite) -> Void
 
     /// アプリが前面にあるか。共有メニューの拡張で足したお気に入りを、アプリへ戻った時に読み直すために見る。
@@ -313,7 +313,7 @@ struct FavoritesListView: View {
                         }
                     }
                 } footer: {
-                    Text("「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は商品ページが開きます\n支払いの確定は店の画面で行います")
+                    Text("「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は Amazon のカートに入れる画面が開きます\n支払いの確定は店の画面で行います")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         // `.plain` の `footer` には既定で白 (`systemBackground`) の背景が付き、`scrollContentBackground(.hidden)` では消えない (iOS 18.5・26.5・27.0 の simulator で実測)。
@@ -330,7 +330,7 @@ struct FavoritesListView: View {
         }
     }
 
-    /// 「カートイン」(Amazon の商品は「Amazon で開く」) を押した後に画面の下に出す確認。「開く」を押すと、確認が指すお気に入りの購入画面 (Amazon の商品は商品ページ) を開く。
+    /// 「カートイン」(Amazon の商品は「Amazon で開く」) を押した後に画面の下に出す確認。「開く」を押すと、確認が指すお気に入りの購入画面 (Amazon の商品はカートに入れる画面) を開く。
     /// 確認が指すお気に入りが保存先から消えた時と、開く URL を組み立てられなくなった時は出さない。
     @ViewBuilder private var cartInConfirmationView: some View {
         if let confirmingFavorite = cartInConfirmationFavorite(confirmation: cartInConfirmation, favorites: favorites, now: .now) {
@@ -396,10 +396,8 @@ struct FavoritesListView: View {
                             Text(shopDomainText(favorite: favorite))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                            if showsFavoriteQuantity(favorite: favorite) {
-                                Text(" ・ \(favorite.quantity) 個")
-                                    .fixedSize()
-                            }
+                            Text(" ・ \(favorite.quantity) 個")
+                                .fixedSize()
                         }
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -535,13 +533,13 @@ func cartInConfirmationFavorite(confirmation: (favoriteID: UUID, shownAt: Date)?
 /// 「カートイン」の確認の 2 行目に出す文を `locale` の言語で返す。
 ///
 /// Shopify の店の商品は、何を何個カートに入れて開くか (商品バリアントの名前を持つお気に入りでは、名前の後ろに足す)。
-/// Amazon の商品は、商品ページを開くことと、開いた時に商品がカートに入っていないこと (個数は出さない)。
+/// Amazon の商品は、何を何個カートに入れる Amazon の画面を開くか (開いただけではカートに入らないため、「カートに入れて開きます」と書かない)。
 func cartInConfirmationText(favorite: Favorite, locale: Locale) -> String {
     switch favorite.product {
     case .shopify:
         String(localized: LocalizedStringResource("\([favorite.name, favorite.variantName].compactMap { $0 }.joined(separator: " ")) を \(favorite.quantity) 個カートに入れて開きます", locale: locale))
     case .amazon:
-        String(localized: LocalizedStringResource("\(favorite.name) の商品ページを開きます (カートには入りません)", locale: locale))
+        String(localized: LocalizedStringResource("\(favorite.name) を \(favorite.quantity) 個カートに入れる Amazon の画面を開きます", locale: locale))
     }
 }
 

@@ -3,7 +3,7 @@ import Foundation
 /// Matakau が受け取る Amazon の店のホスト。ほかの国の Amazon は受け取らない (https://github.com/bannzai/quickbuy/issues/35 で agent が決めた範囲)。
 let amazonHost = "www.amazon.co.jp"
 
-/// Amazon の商品ページの URL の `tag` に入れる、運営者の Amazon アソシエイトの ID (ストア ID)。この ID の付いたリンク経由の購入の紹介料が運営者に入る。
+/// Amazon のカートに入れる画面の URL の `AssociateTag` に入れる、運営者の Amazon アソシエイトの ID (ストア ID)。この ID の付いたリンク経由の購入の紹介料が運営者に入る。
 ///
 /// 値の根拠: owner の指定 (2026-12-24。https://github.com/bannzai/quickbuy/issues/145 )。
 let amazonAssociateID = "affiliategene-22"
@@ -41,6 +41,11 @@ func isASIN(text: String) -> Bool {
 /// nil を返す入力: 印字できる ASCII 以外の文字を含む文字列、`https` 以外のスキーム、認証情報・ポートを含む URL、ホストが `amazonHost` でない URL (ほかの国の Amazon・`amazon.co.jp`・短い URL を含む)、
 /// 上の形でないパス (商品名の部分が 2 つ以上・`ref=` で始まらない後ろの部分・カートの URL・検索の URL を含む)、ASIN の形でない値。
 func amazonASIN(text: String) -> String? {
+    amazonProductPagePath(text: text).map { $0.pathComponents[$0.asinIndex].uppercased() }
+}
+
+/// 文字列が `amazonASIN(text:)` の通す商品ページの URL なら、そのパスを `/` で区切った部分の並び (先頭の `/` の前の空の部分は除き、パーセントエンコードは戻さない) と、ASIN が入る位置を返す。形が違えば nil を返す。
+private func amazonProductPagePath(text: String) -> (pathComponents: [Substring], asinIndex: Int)? {
     guard text.utf8.allSatisfy({ (0x21 ... 0x7E).contains($0) }),
           let urlComponents = URLComponents(string: text, encodingInvalidCharacters: false),
           urlComponents.scheme?.lowercased() == "https",
@@ -55,15 +60,33 @@ func amazonASIN(text: String) -> String? {
     guard let asinIndex = amazonProductPathASINIndex(pathComponents: pathComponents) ?? amazonLanguageProductPathASINIndex(pathComponents: pathComponents) else {
         return nil
     }
-    let asin = pathComponents[asinIndex].uppercased()
     let trailingComponents = pathComponents[(asinIndex + 1)...]
-    guard isASIN(text: asin),
+    guard isASIN(text: pathComponents[asinIndex].uppercased()),
           trailingComponents.count <= 1,
           trailingComponents.allSatisfy({ $0.isEmpty || $0.hasPrefix("ref=") })
     else {
         return nil
     }
-    return asin
+    return (pathComponents, asinIndex)
+}
+
+/// 文字列が、商品名の部分を持つ Amazon の商品ページの URL (`https://www.amazon.co.jp[/-/{言語}]/{商品名の部分}/dp/{ASIN}`) なら、商品名の部分を読める形にして返す。
+///
+/// 読める形は、パーセントエンコードを戻し、`-` と空白・改行の並びを空白 1 つにして、前後の空白を落としたもの。
+/// nil を返す入力: `amazonASIN(text:)` が通さない文字列 (短い URL を含む)、商品名の部分が無い URL (`/dp/{ASIN}`・`/gp/product/{ASIN}`・`/gp/aw/d/{ASIN}`)、パーセントエンコードを UTF-8 の文字に戻せない部分、`-` と空白だけの部分。
+func amazonProductPageURLName(text: String) -> String? {
+    guard let productPagePath = amazonProductPagePath(text: text) else {
+        return nil
+    }
+    // 商品名の部分は、パスの先頭か、表示の言語 (`-` と言語の 2 つの部分) のすぐ後ろにある。
+    let nameIndex = productPagePath.pathComponents.first == "-" ? 2 : 0
+    guard productPagePath.asinIndex == nameIndex + 2, productPagePath.pathComponents[nameIndex + 1] == "dp" else {
+        return nil
+    }
+    return productPagePath.pathComponents[nameIndex].removingPercentEncoding.flatMap { decodedName in
+        let words = decodedName.split { $0 == "-" || $0.isWhitespace }
+        return words.isEmpty ? nil : words.joined(separator: " ")
+    }
 }
 
 /// 商品ページの URL のパスを `/` で区切った部分の並び (先頭の `/` の前の空の部分は除く) から、ASIN が入る位置を返す。`amazonASIN(text:)` が通す 3 つの形 (表示の言語が付かない形) のどれでもなければ nil を返す。
@@ -124,13 +147,23 @@ func amazonShortURL(text: String) -> URL? {
     return URL(string: "https://\(amazonShortURLHost)/d/\(code)")
 }
 
-/// 保存済みの ASIN から、運営者のアソシエイトの ID を付けた Amazon の商品ページの URL `https://www.amazon.co.jp/dp/{ASIN}?tag={amazonAssociateID}` を組み立てて返す。ASIN の形 (`isASIN(text:)`) でない値では nil を返す。
+/// 保存済みの ASIN と個数から、Amazon の「カートに入れる」の確認の画面を開く URL `https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1={ASIN}&Quantity.1={個数}&AssociateTag={amazonAssociateID}` を組み立てて返す。
+/// ASIN の形 (`isASIN(text:)`) でない値と、1 より小さい個数では nil を返す。
 ///
-/// `/dp/{ASIN}` の形式の出典は `amazonASIN(text:)` と同じ。`tag` の出典は、アソシエイトの ID をリンクの URL のパラメータに含めると定めた Amazon のプログラム・ポリシー (https://affiliate.amazon.co.jp/help/operating/policies 。2026-12-24 に取得) と、Creators API の応答の見本の `detailPageURL` (同じ出典の `?tag=…`)。
-/// この形のリンクが紹介料の対象になるかは確かめていない (documents/DIRECTION.md「決めたこと」の 2026-12-24 の行)。
+/// 開いただけでは商品はカートに入らない。利用者が Amazon の画面のボタンを押すと、カートに入る。
 ///
-/// 開いた時に商品はカートに入っていない (documents/DIRECTION.md「必要な機能」)。
-/// `tag` のほかの引数は付けない。返した URL は開くためだけに使い、画面の表示・共有・コピーに出さない (同じポリシーが、アソシエイトの ID 付きのリンクのブックマークを利用者に勧めることを禁じているため)。
-func amazonProductPageURL(asin: String) -> URL? {
-    isASIN(text: asin) ? URL(string: "https://\(amazonHost)/dp/\(asin)?tag=\(amazonAssociateID)") : nil
+/// URL の形式の出典: 現行の公式の文書には無い。取得できるのは 2009 年版の「「ショッピングカートに入れる」フォーム」(https://images-na.ssl-images-amazon.com/images/G/09/associates/paapi/dg/AddToCartForm.html ) だけで、
+/// 予告なく止まりうる (documents/research/2026-11-18/search-api-and-amazon-purchase-url.md「カートに入れる URL」)。実際に開いて確かめた結果は次の 3 つ:
+/// - 2026-11-15: owner が、ログイン済みのブラウザでアソシエイトの ID を付けて開くと「カートに入れる」の確認の画面 (商品名・数量・価格) が出て、ボタンを押すとカートに入った。ID を付けないと空のカートへ送られた
+/// - 2026-12-25: owner が、実機で確認の画面が出ることを確かめた
+/// - 2026-12-25: agent が、ログインしていないブラウザで開くと、Amazon のサインインの画面に移った (戻り先は `/associates/addtocart?…`)
+///
+/// この URL 経由の購入が紹介料の対象になるかは確かめていない (documents/DIRECTION.md「決めたこと」の 2026-12-25 の行)。
+/// 上の 3 つのほかの引数は付けない。返した URL は開くためだけに使い、画面の表示・共有・コピーに出さない
+/// (Amazon のプログラム・ポリシー https://affiliate.amazon.co.jp/help/operating/policies が、アソシエイトの ID 付きのリンクのブックマークを利用者に勧めることを禁じているため。2026-12-24 に取得)。
+func amazonCartAddURL(asin: String, quantity: Int) -> URL? {
+    guard isASIN(text: asin), quantity >= 1 else {
+        return nil
+    }
+    return URL(string: "https://\(amazonHost)/gp/aws/cart/add.html?ASIN.1=\(asin)&Quantity.1=\(quantity)&AssociateTag=\(amazonAssociateID)")
 }
