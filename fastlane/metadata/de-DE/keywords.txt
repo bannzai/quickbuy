@@ -1,1 +1,1 @@
-shopify,widget,erinnerungen,einkaufen,einkauf,online,shop,bestellen,kaufen
+shopify,widget,erinnerung,einkaufen,einkauf,online,shop,bestellen,kaufen

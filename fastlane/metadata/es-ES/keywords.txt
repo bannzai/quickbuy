@@ -1,1 +1,1 @@
-shopify,widget,recordatorios,tienda,online,shopping,carrito,comprar
+shopify,widget,recordatorio,tienda,online,shopping,carrito,comprar

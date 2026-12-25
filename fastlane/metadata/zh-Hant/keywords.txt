@@ -1,1 +1,1 @@
-shopify,小工具,widget,提醒事項,商店
+shopify,小工具,widget,提醒,商店

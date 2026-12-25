@@ -1,1 +1,1 @@
-shopify,widget,lembretes,loja,online,comprar
+shopify,widget,lembrete,loja,online,comprar

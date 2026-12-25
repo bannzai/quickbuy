@@ -1,1 +1,1 @@
-shopify,widget,reminders,store,online,buy,order,cart,home screen
+shopify,widget,reminder,store,online,buy,order,cart,home screen
