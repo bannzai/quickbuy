@@ -238,8 +238,7 @@ struct AddFavoriteView: View {
             switch try await loadFavoriteAdditionProduct(text: submittedText, urlSession: urlSession) {
             case let .amazon(asin):
                 name = initialAmazonFavoriteName(text: submittedText, locale: appTextLocale)
-                // 個数を 1 から始めるのは、Shopify の店の商品の追加で選んだばかりの種類の個数と揃えるため。
-                loadedAmazonProduct = (asin, 1, UUID())
+                loadedAmazonProduct = (asin, initialVariantQuantity, UUID())
             case let .shopify(productPage, product, initialQuantitiesByVariantID):
                 name = product.title
                 savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)

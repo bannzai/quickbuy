@@ -137,7 +137,7 @@ struct ShopifyAjaxProduct: Decodable, Equatable {
     }
 }
 
-/// 商品バリアントを選んだ時に最初に入れる個数。
+/// 商品バリアントを選んだ時と、Amazon の商品の追加の確認の画面を開いた時に最初に入れる個数。
 ///
 /// 1 回に買う個数の下限 (`Favorite.quantity` は 1 以上)。確認の画面で利用者が変えられる。
 let initialVariantQuantity = 1
