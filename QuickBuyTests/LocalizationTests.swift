@@ -291,7 +291,7 @@ struct LocalizationTests {
         #expect(String(localized: LocalizedStringResource("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。", locale: Locale(identifier: localeIdentifier))) == associateText)
     }
 
-    /// Amazon の商品を開く前と後の文言は、9 つの言語のどれでも、名前・個数の値がその順で入り、カートに入れる画面を開くと読める (商品ページを開く・カートに入らないと読める語を含まない)。
+    /// Amazon の商品を開く前と後の文言は、9 つの言語のどれでも、名前・個数の値がその順で入り (通知の本文はその後に店のドメインが入る)、カートに入れる画面を開くと読める (商品ページを開く・カートに入らないと読める語を含まない)。
     /// 名前の欄に最初に入れる決まった名前は、その言語の文になる。
     @Test(arguments: [
         ("ja", "Amazon の商品", "カートに入れる", ["商品ページ", "カートには入りません"]),
@@ -313,10 +313,9 @@ struct LocalizationTests {
         let confirmationText = cartInConfirmationText(favorite: amazonFavorite, locale: locale)
         let notificationContent = try #require(cartInConfirmationNotificationContent(favorite: amazonFavorite, locale: locale))
         for textWithQuantity in [confirmationText, notificationContent.body] {
-            #expect(textWithQuantity.contains("AA"), "\(textWithQuantity)")
-            #expect(textWithQuantity.contains("12"), "\(textWithQuantity)")
+            #expect(textWithQuantity.contains(#/AA.*12/#), "\(textWithQuantity)")
         }
-        #expect(notificationContent.body.contains("www.amazon.co.jp"), "\(notificationContent.body)")
+        #expect(notificationContent.body.contains(#/AA.*12.*www\.amazon\.co\.jp/#.dotMatchesNewlines()), "\(notificationContent.body)")
         for text in [
             confirmationText,
             notificationContent.title,
