@@ -172,7 +172,7 @@ struct FavoriteOpeningURLTests {
         #expect(amazonText.contains("Amazon"), "\(amazonText)")
         #expect(localeIdentifier == "ja" || !amazonText.contains("前回"), "\(amazonText)")
         #expect(amazonText != lastCartInText(product: shopifyProduct, lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil))
-        for cartOrPurchaseWord in ["カート", "cart", "carrito", "panier", "warenkorb", "carrinho", "장바구니", "购物车", "購物車", "購入", "purchase", "bought", "compra", "achat", "gekauft", "구매", "购买", "購買"] {
+        for cartOrPurchaseWord in ["カート", "cart", "carrito", "panier", "warenkorb", "einkaufswagen", "carrinho", "장바구니", "购物车", "購物車", "購入", "purchase", "bought", "compra", "achat", "gekauft", "구매", "购买", "購買"] {
             #expect(!amazonText.lowercased().contains(cartOrPurchaseWord), "\(localeIdentifier): \(amazonText)")
         }
     }

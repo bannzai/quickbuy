@@ -29,8 +29,12 @@ struct ScreenSnapshotTests {
         case favoritesEmpty
         /// リマインドを設定したお気に入りの編集。
         case editFavorite
+        /// Amazon の商品のお気に入りの編集。
+        case editAmazonFavorite
         /// 商品ページの URL からのお気に入りの追加。
         case addFavorite
+        /// 商品名の無い Amazon の URL を渡した、お気に入りの追加の確認。
+        case addAmazonFavorite
         /// 設定。
         case settings
         /// お問い合わせのフォーム。
@@ -130,8 +134,16 @@ struct ScreenSnapshotTests {
             return AnyView(favoritesListView(favoritesFileURL: favoritesFileURL))
         case .editFavorite:
             return AnyView(EditFavoriteView(favorite: editedFavorite(), favoritesFileURL: favoritesFileURL) {})
+        case .editAmazonFavorite:
+            return AnyView(EditFavoriteView(favorite: amazonFavorite(quantity: 3), favoritesFileURL: favoritesFileURL) {})
         case .addFavorite:
             return AnyView(AddFavoriteView(initialText: "", favoritesFileURL: favoritesFileURL, urlSession: StubURLProtocol.urlSession()) {})
+        case .addAmazonFavorite:
+            return AnyView(AddFavoriteView(
+                initialText: "https://www.amazon.co.jp/dp/B000000000",
+                favoritesFileURL: favoritesFileURL,
+                urlSession: StubURLProtocol.urlSession()
+            ) {})
         case .settings:
             return AnyView(SettingsView(favoritesFileURL: favoritesFileURL, versionText: "1.0.0 (1)") {})
         case .contactForm:
@@ -167,16 +179,19 @@ struct ScreenSnapshotTests {
         favorites[0].lastPurchasedAt = Self.pastDate
         // 今から数え始めるため、いつ撮っても「30 日後」になる。
         favorites[1].reminder = Reminder(intervalDays: 30, countedFrom: .now)
-        return favorites + [
-            Favorite(
-                id: UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA4")!,
-                name: "キッチンペーパー",
-                imageURL: nil,
-                quantity: 1,
-                product: .amazon(AmazonProduct(asin: "B000000000")),
-                reminder: nil
-            ),
-        ]
+        return favorites + [amazonFavorite(quantity: 1)]
+    }
+
+    /// 個数 `quantity` の Amazon の商品のお気に入り。
+    private func amazonFavorite(quantity: Int) -> Favorite {
+        Favorite(
+            id: UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA4")!,
+            name: "キッチンペーパー",
+            imageURL: nil,
+            quantity: quantity,
+            product: .amazon(AmazonProduct(asin: "B000000000")),
+            reminder: nil
+        )
     }
 
     /// 編集の画面で開くお気に入り。

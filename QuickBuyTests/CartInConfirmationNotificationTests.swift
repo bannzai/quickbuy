@@ -75,7 +75,10 @@ struct CartInConfirmationNotificationTests {
         )
         #expect(content.title == "Amazon のカートに入れる画面を開きますか？")
         #expect(content.body == "単3電池 を 2 個\nタップすると www.amazon.co.jp のカートに入れる画面が開きます")
-        #expect(!"\(content.title)\(content.body)\(content.userInfo)".contains("/dp/"))
+        let allText = "\(content.title)\(content.subtitle)\(content.body)\(content.userInfo)"
+        for urlPart in ["/gp/aws/cart/", "AssociateTag", "affiliategene-22"] {
+            #expect(!allText.contains(urlPart), "\(urlPart)")
+        }
     }
 
     /// 開く URL を組み立てられないお気に入り (ASIN の形でない Amazon の商品・ホスト名の形でない店のドメイン) では、確認の通知を作らない。
