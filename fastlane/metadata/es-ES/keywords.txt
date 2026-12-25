@@ -1,1 +1,1 @@
-recompra,repetir,widget,shopify,favoritos,recordatorio,compras,carrito,habitual,tienda
+shopify,widget,recordatorios,tienda,online,shopping,carrito,comprar

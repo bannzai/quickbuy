@@ -1,1 +1,1 @@
-rebuy,reorder,widget,shopify,favorites,reminder,shopping,repeat,cart,essentials
+shopify,widget,reminders,store,online,buy,order,cart,home screen
