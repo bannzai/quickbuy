@@ -37,9 +37,7 @@ struct EditFavoriteView: View {
                 Section {
                     TextField("名前", text: $favorite.name, axis: .vertical)
                         .accessibilityIdentifier("favoriteNameField")
-                    if showsFavoriteQuantity(favorite: favorite) {
-                        QuantityStepperRow(quantity: $favorite.quantity)
-                    }
+                    QuantityStepperRow(quantity: $favorite.quantity)
                 }
                 Section {
                     Toggle("リマインド", isOn: isReminderOn)
@@ -157,12 +155,12 @@ func saveEditedFavorite(favorite: Favorite, isReminderEdited: Bool, now: Date, f
     }
 }
 
-/// リマインドの設定の下に出す、日数を数え直す時の文を `locale` の言語で返す。Shopify の店の商品は購入画面、Amazon の商品は商品ページを開いた日から数え直す (`openingURL(favoriteID:now:fileURL:)`)。
+/// リマインドの設定の下に出す、日数を数え直す時の文を `locale` の言語で返す。Shopify の店の商品は購入画面、Amazon の商品はカートに入れる画面を開いた日から数え直す (`openingURL(favoriteID:now:fileURL:)`)。
 func reminderRecountText(favorite: Favorite, locale: Locale) -> String {
     switch favorite.product {
     case .shopify:
         String(localized: LocalizedStringResource("購入画面を開いた日から数え直します", locale: locale))
     case .amazon:
-        String(localized: LocalizedStringResource("Amazon の商品ページを開いた日から数え直します", locale: locale))
+        String(localized: LocalizedStringResource("Amazon のカートに入れる画面を開いた日から数え直します", locale: locale))
     }
 }

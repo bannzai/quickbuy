@@ -96,13 +96,27 @@ func loadAmazonASIN(text: String, urlSession: URLSession) async throws -> String
     return asin
 }
 
-/// 確認の画面で利用者が名前を付けた Amazon の商品を、保存するお気に入りにして返す。保存はしない。
+/// Amazon の商品の追加の確認の画面で、名前の欄に最初に入れる名前を返す。空文字と空白だけの文字列は返さない。
 ///
-/// 持つのは ASIN・利用者が付けた名前・識別子だけで、画像の URL と商品バリアントの名前は持たない (Amazon が返す名前・画像を保存しない。documents/research/2026-11-18/search-api-and-amazon-purchase-url.md)。
-/// 個数は 1 にする。商品ページの URL で個数を渡す方法を確かめられず (`amazonProductPageURL(asin:)` は個数を URL に入れない)、個数は利用者が Amazon の画面で選ぶため、
-/// 1 は `Favorite.quantity` の下限 (1 以上) を満たすためだけの値で、一覧・ウィジェット・通知に出さない。
-func amazonFavorite(asin: String, name: String, id: UUID) -> Favorite {
-    Favorite(id: id, name: name, variantName: nil, imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: asin)), reminder: nil)
+/// `text` は利用者が渡した文字列 (共有メニューから渡された文章か、入力欄に入れた文字列) で、次の順で最初に取れたものを返す (owner の決定。https://github.com/bannzai/quickbuy/issues/158 )。
+/// 1. URL (`http://` か `https://` で始まり、空白か改行までの部分) を除いた文字。間の空白と改行の並びは空白 1 つにする (名前を 1 行にするため)
+/// 2. 渡された Amazon の商品ページの URL の商品名の部分 (`amazonProductPageURLName(text:)`)
+/// 3. 決まった名前「Amazon の商品」(`locale` の言語)
+///
+/// 名前の元にするのは渡された文字列だけで、通信はしない (Amazon が持つ名前を取得しない。documents/research/2026-11-18/search-api-and-amazon-purchase-url.md)。
+func initialAmazonFavoriteName(text: String, locale: Locale) -> String {
+    let nameWords = text.split(whereSeparator: \.isWhitespace).filter { !$0.lowercased().hasPrefix("https://") && !$0.lowercased().hasPrefix("http://") }
+    guard nameWords.isEmpty else {
+        return nameWords.joined(separator: " ")
+    }
+    return amazonURLText(text: text).flatMap(amazonProductPageURLName(text:)) ?? String(localized: LocalizedStringResource("Amazon の商品", locale: locale))
+}
+
+/// 確認の画面で利用者が名前と個数を確かめた Amazon の商品を、保存するお気に入りにして返す。保存はしない。
+///
+/// 持つのは ASIN・名前・個数・識別子だけで、画像の URL と商品バリアントの名前は持たない (Amazon が返す名前・画像を保存しない。documents/research/2026-11-18/search-api-and-amazon-purchase-url.md)。
+func amazonFavorite(asin: String, name: String, quantity: Int, id: UUID) -> Favorite {
+    Favorite(id: id, name: name, variantName: nil, imageURL: nil, quantity: quantity, product: .amazon(AmazonProduct(asin: asin)), reminder: nil)
 }
 
 /// 渡された文字列から取得した、確認の画面に出す商品。
@@ -131,11 +145,11 @@ func loadFavoriteAdditionProduct(text: String, urlSession: URLSession) async thr
 
 /// 確認の画面で利用者が確かめた商品を、保存するお気に入りにして返す。保存はしない。
 ///
-/// `loadedProduct` があれば選んだ商品バリアントごとのお気に入り (`selectedVariantFavorites`)、無くて `loadedAmazonProduct` があれば Amazon の商品のお気に入り 1 件 (`amazonFavorite(asin:name:id:)`)。
+/// `loadedProduct` があれば選んだ商品バリアントごとのお気に入り (`selectedVariantFavorites`)、無くて `loadedAmazonProduct` があれば Amazon の商品のお気に入り 1 件 (`amazonFavorite(asin:name:quantity:id:)`)。
 /// どちらも無い時 (確認の画面に進む前) は空の配列。
 func confirmedFavorites(
     loadedProduct: (productPage: ShopifyProductPage, product: ShopifyAjaxProduct)?,
-    loadedAmazonProduct: (asin: String, favoriteID: UUID)?,
+    loadedAmazonProduct: (asin: String, quantity: Int, favoriteID: UUID)?,
     name: String,
     quantitiesByVariantID: [UInt64: Int],
     favoriteIDsByVariantID: [UInt64: UUID]
@@ -150,17 +164,7 @@ func confirmedFavorites(
         )
     }
     if let loadedAmazonProduct {
-        return [amazonFavorite(asin: loadedAmazonProduct.asin, name: name, id: loadedAmazonProduct.favoriteID)]
+        return [amazonFavorite(asin: loadedAmazonProduct.asin, name: name, quantity: loadedAmazonProduct.quantity, id: loadedAmazonProduct.favoriteID)]
     }
     return []
-}
-
-/// お気に入りの一覧の行と編集の画面に、個数を出すかを返す。Amazon の商品は個数を持たない (個数は利用者が Amazon の画面で選ぶ。`amazonFavorite(asin:name:id:)`) ため false。
-func showsFavoriteQuantity(favorite: Favorite) -> Bool {
-    switch favorite.product {
-    case .shopify:
-        true
-    case .amazon:
-        false
-    }
 }

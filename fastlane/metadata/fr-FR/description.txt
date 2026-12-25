@@ -1,4 +1,4 @@
-Matakau enregistre en favoris les produits que vous achetez régulièrement dans des boutiques Shopify et sur Amazon, pour les racheter depuis l'app ou depuis un widget de l'écran d'accueil. Chaque fois que vous touchez « Au panier », une confirmation vous est demandée avant toute ouverture. Après confirmation, la page de paiement de la boutique s'ouvre avec le produit déjà dans le panier ; pour les produits Amazon, la page du produit s'ouvre. Vous validez toujours le paiement vous-même dans la boutique.
+Matakau enregistre en favoris les produits que vous achetez régulièrement dans des boutiques Shopify et sur Amazon, pour les racheter depuis l'app ou depuis un widget de l'écran d'accueil. Chaque fois que vous touchez « Au panier », une confirmation vous est demandée avant toute ouverture. Après confirmation, la page de paiement de la boutique s'ouvre avec le produit déjà dans le panier ; pour les produits Amazon, la page d'ajout au panier d'Amazon s'ouvre. Vous validez toujours le paiement vous-même dans la boutique.
 
 FONCTIONNEMENT
 1. Recherchez et enregistrez vos favoris
@@ -8,10 +8,10 @@ Recherchez des produits de boutiques Shopify dans l'onglet Accueil de l'app, cho
 Touchez « Au panier » dans vos favoris pour voir « Ouvrir la page de paiement ? ». Vos favoris apparaissent aussi dans un widget de l'écran d'accueil. Toucher « Au panier » sur le widget envoie la même confirmation sous forme de notification : le widget nécessite donc l'autorisation des notifications.
 
 3. La page de paiement s'ouvre
-Après confirmation, la page de paiement de la boutique s'ouvre avec le produit dans le panier. Vérifiez-la et validez le paiement vous-même. Pour les produits Amazon, touchez « Ouvrir sur Amazon » et confirmez pour ouvrir la page du produit sur Amazon. Le produit n'est pas ajouté au panier : choisissez la quantité et ajoutez-le sur Amazon.
+Après confirmation, la page de paiement de la boutique s'ouvre avec le produit dans le panier. Vérifiez-la et validez le paiement vous-même. Pour les produits Amazon, touchez « Ouvrir sur Amazon » et confirmez pour ouvrir la page d'ajout au panier d'Amazon avec la quantité choisie. Vous ajoutez le produit au panier sur cette page.
 
 4. Un rappel quand il est temps de racheter
-Choisissez un nombre de jours pour chaque favori et recevez une notification une fois ces jours écoulés. Touchez-la pour ouvrir la page de paiement (ou la page du produit sur Amazon). Le décompte repart quand vous ouvrez l'une de ces pages.
+Choisissez un nombre de jours pour chaque favori et recevez une notification une fois ces jours écoulés. Touchez-la pour ouvrir la page de paiement (ou la page d'ajout au panier d'Amazon). Le décompte repart quand vous ouvrez l'une de ces pages.
 
 POUR CELLES ET CEUX QUI
 - Ne veulent pas d'abonnement et préfèrent racheter quand ils en ont vraiment besoin
@@ -19,7 +19,7 @@ POUR CELLES ET CEUX QUI
 - Veulent éviter de chercher dans la boutique et d'ajouter le produit au panier à chaque fois
 
 EN TOUTE SÉRÉNITÉ
-- L'app ne finalise jamais un achat. Elle ouvre seulement la page de paiement (ou la page du produit sur Amazon)
+- L'app ne finalise jamais un achat. Elle ouvre seulement la page de paiement (ou la page d'ajout au panier d'Amazon)
 - Elle ne demande jamais vos identifiants de boutique
 - Les favoris sont enregistrés uniquement sur votre appareil, sans compte
 - Les notifications n'achètent jamais rien et aucune notification promotionnelle n'est envoyée

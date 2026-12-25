@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import QuickBuy
 
-/// Amazon の商品ページの URL と短い URL から ASIN を取り出す関数、商品ページの URL を組み立てる関数、Amazon のお気に入りを作る関数を確かめる。
+/// Amazon の商品ページの URL と短い URL から ASIN を取り出す関数、名前の欄の最初の値を決める関数、カートに入れる画面の URL を組み立てる関数、Amazon のお気に入りを作る関数を確かめる。
 struct AmazonProductPageTests {
     /// テストごとに別の、短い URL の英数字の部分を返す (テストどうしが同じ URL の応答を取り合わないため)。
     private func uniqueShortURLCode() -> String {
@@ -107,11 +107,79 @@ struct AmazonProductPageTests {
         #expect(amazonShortURL(text: text) == nil)
     }
 
-    // MARK: - 商品ページの URL を組み立てる
+    // MARK: - 商品ページの URL の商品名の部分
 
-    /// ASIN から、運営者のアソシエイトの ID (`tag`) だけを引数に付けた商品ページの URL を組み立てる。
-    @Test func ASINから商品ページのURLを組み立てる() {
-        #expect(amazonProductPageURL(asin: "B0DTESTAB1")?.absoluteString == "https://www.amazon.co.jp/dp/B0DTESTAB1?tag=affiliategene-22")
+    /// 商品名の部分がある商品ページの URL から、パーセントエンコードを戻し、`-` を空白にした商品名を返す。
+    @Test(arguments: [
+        ("https://www.amazon.co.jp/Panasonic-Eneloop-BK-3MCC/dp/B0DTESTAB1", "Panasonic Eneloop BK 3MCC"),
+        ("https://www.amazon.co.jp/%E5%8D%983%E9%9B%BB%E6%B1%A0-20%E6%9C%AC/dp/B0DTESTAB1/ref=sr_1_1?keywords=x", "単3電池 20本"),
+        ("https://www.amazon.co.jp/-/en/Coffee-Beans/dp/B0DTESTAB1", "Coffee Beans"),
+        ("https://www.amazon.co.jp/-Coffee--Beans-/dp/B0DTESTAB1", "Coffee Beans"),
+        ("https://www.amazon.co.jp/Coffee%20Beans%0A500g/dp/B0DTESTAB1", "Coffee Beans 500g"),
+    ])
+    func 商品ページのURLの商品名の部分を読める形で返す(text: String, expectedName: String) {
+        #expect(amazonProductPageURLName(text: text) == expectedName)
+    }
+
+    /// 商品名の部分が無い URL・読める文字にならない部分・商品ページでない URL・短い URL では nil を返す。
+    @Test(arguments: [
+        "https://www.amazon.co.jp/dp/B0DTESTAB1",
+        "https://www.amazon.co.jp/-/en/dp/B0DTESTAB1",
+        "https://www.amazon.co.jp/gp/product/B0DTESTAB1",
+        "https://www.amazon.co.jp/gp/aw/d/B0DTESTAB1",
+        "https://www.amazon.co.jp/%FF%FE/dp/B0DTESTAB1",
+        "https://www.amazon.co.jp/---/dp/B0DTESTAB1",
+        "https://www.amazon.com/Coffee-Beans/dp/B0DTESTAB1",
+        "https://www.amazon.co.jp/Coffee-Beans/s",
+        "https://amzn.asia/d/8TwVTO3",
+        "",
+    ])
+    func 商品名の部分を読めなければnilを返す(text: String) {
+        #expect(amazonProductPageURLName(text: text) == nil)
+    }
+
+    // MARK: - 名前の欄の最初の値
+
+    /// 渡された文字列に URL のほかの文字があれば、URL を除いた文字を 1 行にして使う。URL に商品名の部分があっても、渡された文字を優先する。
+    @Test(arguments: [
+        ("単3電池 20本\nhttps://www.amazon.co.jp/Coffee-Beans/dp/B0DTESTAB1", "単3電池 20本"),
+        ("https://amzn.asia/d/8TwVTO3\n  単3電池\n20本  ", "単3電池 20本"),
+        ("おすすめ HTTPS://amzn.asia/d/8TwVTO3 です", "おすすめ です"),
+        ("単3電池 http://example.com/x https://www.amazon.co.jp/dp/B0DTESTAB1", "単3電池"),
+    ])
+    func 名前の最初の値は渡された文章からURLを除いたもの(text: String, expectedName: String) {
+        #expect(initialAmazonFavoriteName(text: text, locale: Locale(identifier: "ja")) == expectedName)
+    }
+
+    /// URL だけが渡された時は、URL の商品名の部分を使う。
+    @Test func 名前の最初の値はURLだけなら商品名の部分() {
+        #expect(
+            initialAmazonFavoriteName(text: " https://www.amazon.co.jp/%E5%8D%983%E9%9B%BB%E6%B1%A0-20%E6%9C%AC/dp/B0DTESTAB1\n", locale: Locale(identifier: "ja")) == "単3電池 20本"
+        )
+    }
+
+    /// 渡された文字も商品名の部分も無い時 (短い URL・`/dp/{ASIN}` だけの URL) は、決まった名前を使う。
+    @Test(arguments: ["https://amzn.asia/d/8TwVTO3", "https://www.amazon.co.jp/dp/B0DTESTAB1", "https://www.amazon.co.jp/dp/B0DTESTAB1?ref_=x\n"])
+    func 名前の最初の値はどちらも無ければ決まった名前(text: String) {
+        #expect(initialAmazonFavoriteName(text: text, locale: Locale(identifier: "ja")) == "Amazon の商品")
+        #expect(initialAmazonFavoriteName(text: text, locale: Locale(identifier: "en")) == "Amazon item")
+    }
+
+    // MARK: - カートに入れる画面の URL を組み立てる
+
+    /// ASIN と個数から、運営者のアソシエイトの ID (`AssociateTag`) を付けたカートに入れる画面の URL を組み立てる。
+    @Test(arguments: [
+        (1, "https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B0DTESTAB1&Quantity.1=1&AssociateTag=affiliategene-22"),
+        (12, "https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B0DTESTAB1&Quantity.1=12&AssociateTag=affiliategene-22"),
+    ])
+    func ASINと個数からカートに入れる画面のURLを組み立てる(quantity: Int, expectedURLText: String) {
+        #expect(amazonCartAddURL(asin: "B0DTESTAB1", quantity: quantity)?.absoluteString == expectedURLText)
+    }
+
+    /// 1 より小さい個数では組み立てない。
+    @Test(arguments: [0, -1])
+    func 個数が1より小さければ組み立てない(quantity: Int) {
+        #expect(amazonCartAddURL(asin: "B0DTESTAB1", quantity: quantity) == nil)
     }
 
     /// 登録の時に渡された URL (商品ページの URL と、短い URL の転送先) に他人のアソシエイトの ID が付いていても、保存するファイルと開く URL に入らない。
@@ -126,19 +194,19 @@ struct AmazonProductPageTests {
             return
         }
         let fileURL = FileManager.default.temporaryDirectory.appending(path: "favorites-\(UUID().uuidString).json")
-        try finishFavoriteAddition(choice: .add, favorites: [amazonFavorite(asin: asin, name: "単3電池", id: UUID())], fileURL: fileURL)
+        try finishFavoriteAddition(choice: .add, favorites: [amazonFavorite(asin: asin, name: "単3電池", quantity: 1, id: UUID())], fileURL: fileURL)
 
         let savedText = try String(contentsOf: fileURL, encoding: .utf8)
         #expect(savedText.contains("B0DTESTAB4"))
         #expect(!savedText.contains("someone"))
-        #expect(!savedText.contains("tag"))
-        #expect(try loadFavorites(fileURL: fileURL).map { openingURL(favorite: $0)?.absoluteString } == ["https://www.amazon.co.jp/dp/B0DTESTAB4?tag=affiliategene-22"])
+        #expect(!savedText.lowercased().contains("tag"))
+        #expect(try loadFavorites(fileURL: fileURL).map { openingURL(favorite: $0)?.absoluteString } == ["https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B0DTESTAB4&Quantity.1=1&AssociateTag=affiliategene-22"])
     }
 
     /// ASIN の形でない値 (空・9 文字・11 文字・小文字・パスや引数を含む) では組み立てない。
     @Test(arguments: ["", "B0DTESTAB", "B0DTESTAB12", "b0dtestab1", "B0DTE/../X", "B0DTEST?a="])
     func ASINの形でない値では組み立てない(asin: String) {
-        #expect(amazonProductPageURL(asin: asin) == nil)
+        #expect(amazonCartAddURL(asin: asin, quantity: 1) == nil)
     }
 
     // MARK: - 渡された文字列から ASIN を読む
@@ -278,11 +346,11 @@ struct AmazonProductPageTests {
         #expect(quantitiesByVariantID == [70881412: 1])
     }
 
-    /// 確認の画面の Amazon の商品は、「お気に入りに追加」で入力した名前・ASIN・受け取った時の識別子のまま保存され、「やめる」では保存されない。
+    /// 確認の画面の Amazon の商品は、「お気に入りに追加」で入力した名前・ASIN・選んだ個数・受け取った時の識別子のまま保存され、「やめる」では保存されない。
     @Test func 確認したAmazonの商品は追加で保存されやめるで保存されない() throws {
         let favorites = confirmedFavorites(
             loadedProduct: nil,
-            loadedAmazonProduct: ("B0DTESTAB1", UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!),
+            loadedAmazonProduct: ("B0DTESTAB1", 2, UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!),
             name: "単3電池",
             quantitiesByVariantID: [:],
             favoriteIDsByVariantID: [:]
@@ -294,7 +362,7 @@ struct AmazonProductPageTests {
         #expect(
             try loadFavorites(fileURL: fileURL) == [
                 Favorite(
-                    id: UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!, name: "単3電池", imageURL: nil, quantity: 1,
+                    id: UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!, name: "単3電池", imageURL: nil, quantity: 2,
                     product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil
                 ),
             ]
@@ -324,27 +392,14 @@ struct AmazonProductPageTests {
         #expect(confirmedFavorites(loadedProduct: nil, loadedAmazonProduct: nil, name: "", quantitiesByVariantID: [:], favoriteIDsByVariantID: [:]) == [])
     }
 
-    /// 一覧の行と編集の画面の個数は、Shopify の店の商品でだけ出し、Amazon の商品では出さない。
-    @Test func 個数はShopifyの商品だけに出す() {
-        #expect(!showsFavoriteQuantity(favorite: amazonFavorite(asin: "B0DTESTAB1", name: "単3電池", id: UUID())))
-        #expect(
-            showsFavoriteQuantity(
-                favorite: Favorite(
-                    id: UUID(), name: "豆", imageURL: nil, quantity: 1,
-                    product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")), reminder: nil
-                )
-            )
-        )
-    }
-
     // MARK: - お気に入りにする
 
-    /// ASIN・名前・識別子だけを持ち、商品バリアントの名前・画像の URL・リマインドを持たず、個数は 1 のお気に入りを作る。
-    @Test func Amazonのお気に入りはASINと名前だけを持つ() {
+    /// ASIN・名前・個数・識別子だけを持ち、商品バリアントの名前・画像の URL・リマインドを持たないお気に入りを作る。
+    @Test func Amazonのお気に入りはASINと名前と個数だけを持つ() {
         let favoriteID = UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA1")!
         #expect(
-            amazonFavorite(asin: "B0DTESTAB1", name: "単3電池", id: favoriteID)
-                == Favorite(id: favoriteID, name: "単3電池", variantName: nil, imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil)
+            amazonFavorite(asin: "B0DTESTAB1", name: "単3電池", quantity: 3, id: favoriteID)
+                == Favorite(id: favoriteID, name: "単3電池", variantName: nil, imageURL: nil, quantity: 3, product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil)
         )
     }
 }

@@ -1,4 +1,4 @@
-O Matakau guarda como favoritos os produtos que você compra sempre em lojas Shopify e na Amazon, para você recomprá-los pelo app ou por um widget na Tela de Início. Toda vez que você toca em "Ao carrinho", é pedida uma confirmação antes de abrir qualquer coisa. Ao confirmar, a página de pagamento da loja abre com o produto já no carrinho; os produtos da Amazon abrem a página do produto. Você sempre confirma o pagamento por conta própria na loja.
+O Matakau guarda como favoritos os produtos que você compra sempre em lojas Shopify e na Amazon, para você recomprá-los pelo app ou por um widget na Tela de Início. Toda vez que você toca em "Ao carrinho", é pedida uma confirmação antes de abrir qualquer coisa. Ao confirmar, a página de pagamento da loja abre com o produto já no carrinho; os produtos da Amazon abrem a página de adicionar ao carrinho da Amazon. Você sempre confirma o pagamento por conta própria na loja.
 
 COMO FUNCIONA
 1. Pesquise e salve favoritos
@@ -8,10 +8,10 @@ Pesquise produtos de lojas Shopify na aba Início do app, escolha a variante e a
 Toque em "Ao carrinho" nos seus favoritos para ver "Abrir a página de pagamento?". Seus favoritos também aparecem em um widget na Tela de Início. Ao tocar em "Ao carrinho" no widget, a mesma confirmação chega como notificação, por isso o widget precisa da permissão de notificações.
 
 3. A página de pagamento abre
-Depois de confirmar, a página de pagamento da loja abre com o produto no carrinho. Confira e confirme o pagamento você mesmo. Para produtos da Amazon, toque em "Abrir na Amazon" e confirme para abrir a página do produto na Amazon. O produto não é adicionado ao carrinho, então escolha a quantidade e adicione na Amazon.
+Depois de confirmar, a página de pagamento da loja abre com o produto no carrinho. Confira e confirme o pagamento você mesmo. Para produtos da Amazon, toque em "Abrir na Amazon" e confirme para abrir a página de adicionar ao carrinho da Amazon com a quantidade escolhida. Você adiciona o produto ao carrinho nessa página.
 
 4. Receba um lembrete na hora de comprar
-Defina quantos dias esperar para cada favorito e você receberá uma notificação quando esses dias passarem. Toque nela para abrir a página de pagamento (ou a página do produto na Amazon). A contagem recomeça quando você abre uma dessas páginas.
+Defina quantos dias esperar para cada favorito e você receberá uma notificação quando esses dias passarem. Toque nela para abrir a página de pagamento (ou a página de adicionar ao carrinho da Amazon). A contagem recomeça quando você abre uma dessas páginas.
 
 FEITO PARA QUEM
 - Não quer assinatura e prefere recomprar quando realmente precisa
@@ -19,7 +19,7 @@ FEITO PARA QUEM
 - Quer evitar procurar na loja e adicionar o produto ao carrinho toda vez
 
 TRANQUILIDADE
-- O app nunca conclui uma compra. Ele só abre a página de pagamento (ou a página do produto na Amazon)
+- O app nunca conclui uma compra. Ele só abre a página de pagamento (ou a página de adicionar ao carrinho da Amazon)
 - Ele nunca pede o login da loja
 - Os favoritos ficam salvos só no seu aparelho, sem precisar de conta
 - As notificações nunca compram nada e nenhuma notificação promocional é enviada

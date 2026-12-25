@@ -5,7 +5,7 @@ import WidgetKit
 /// Firebase Analytics に記録する 1 件のイベント。
 ///
 /// 引数には、個人も商品も特定しない値 (開いた入口の種類・店の種類・ウィジェットの大きさ) だけを入れる。
-/// 商品・店・お気に入りの名前と、購入画面 (Amazon の商品は商品ページ) の URL は入れない (documents/adr/0003、.claude/rules/purchase-url.md)。
+/// 商品・店・お気に入りの名前と、購入画面 (Amazon の商品はカートに入れる画面) の URL は入れない (documents/adr/0003、.claude/rules/purchase-url.md)。
 struct AnalyticsEvent: Equatable {
     /// イベントの名前。
     let name: String
@@ -13,7 +13,7 @@ struct AnalyticsEvent: Equatable {
     let parameters: [String: String]
 }
 
-/// 購入画面 (Amazon の商品は商品ページ) を開いた入口。イベントの引数 `entry_point` の値に使う。
+/// 購入画面 (Amazon の商品はカートに入れる画面) を開いた入口。イベントの引数 `entry_point` の値に使う。
 enum PurchaseScreenEntryPoint: String {
     /// アプリのお気に入りの一覧で「カートイン」を押し、確認の「開く」を押した。
     case favoritesList = "favorites_list"
@@ -23,7 +23,7 @@ enum PurchaseScreenEntryPoint: String {
     case reminderNotification = "reminder_notification"
 }
 
-/// 購入画面 (Amazon の商品は商品ページ) を開いた時のイベントを返す。引数は開いた入口 (`entry_point`) と店の種類 (`store`) だけ。
+/// 購入画面 (Amazon の商品はカートに入れる画面) を開いた時のイベントを返す。引数は開いた入口 (`entry_point`) と店の種類 (`store`) だけ。
 func purchaseScreenOpenEvent(entryPoint: PurchaseScreenEntryPoint, product: Favorite.Product) -> AnalyticsEvent {
     AnalyticsEvent(
         name: "purchase_screen_open",
@@ -98,10 +98,10 @@ func recordWidgetPlacement(recordAnalyticsEvent: @escaping (AnalyticsEvent) -> V
     }
 }
 
-/// 指定した識別子の保存済みのお気に入りを開く時に呼び、開く URL (Shopify の店は購入画面、Amazon は商品ページ) を返す。開く時は `entryPoint` を入口にした開いた記録を `recordAnalyticsEvent` に渡す。
+/// 指定した識別子の保存済みのお気に入りを開く時に呼び、開く URL (Shopify の店は購入画面、Amazon はカートに入れる画面) を返す。開く時は `entryPoint` を入口にした開いた記録を `recordAnalyticsEvent` に渡す。
 ///
 /// 最後にカートインした日時とリマインドの数え直しの保存は `openingURL(favoriteID:now:fileURL:)` と同じ。nil を返す時 (何も開かない時) は記録しない。
-/// Amazon の商品ページを開いた時も同じイベントを店の種類 `amazon` で記録する (用語「購入画面」は Amazon の商品ページを含まないため、判定基準の指標は店の種類が `shopify` のものだけを数える。documents/DIRECTION.md「判定基準」)。
+/// Amazon のカートに入れる画面を開いた時も同じイベントを店の種類 `amazon` で記録する (用語「購入画面」は Amazon のカートに入れる画面を含まないため、判定基準の指標は店の種類が `shopify` のものだけを数える。documents/DIRECTION.md「判定基準」)。
 func openingURL(
     favoriteID: UUID,
     entryPoint: PurchaseScreenEntryPoint,

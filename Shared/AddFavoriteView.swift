@@ -1,7 +1,8 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// お気に入りの追加の画面。商品ページの URL を受け取り、店のドメインを目立つ形で見せる確認の画面で、Shopify の店の商品は種類 (商品バリアント) と個数を選んでもらい、
-/// Amazon の商品は名前を付けてもらい、利用者が「お気に入りに追加」を押した時だけ保存する。
+/// Amazon の商品は名前と個数を確かめてもらい、利用者が「お気に入りに追加」を押した時だけ保存する。
 ///
 /// アプリの中 (貼り付け) と共有メニューの拡張の両方がこの画面を使うため、どちらから渡した URL も同じ確認の画面を通る (documents/adr/0003)。
 struct AddFavoriteView: View {
@@ -20,9 +21,9 @@ struct AddFavoriteView: View {
     @State private var isLoading = false
     /// 確認の画面に出している Shopify の店の商品 (商品ページの URL から取り出した値と、店から取得した商品の JSON)。まだ URL を受け取っていない間と、Amazon の商品の時は nil。
     @State private var loadedProduct: (productPage: ShopifyProductPage, product: ShopifyAjaxProduct)?
-    /// 確認の画面に出している Amazon の商品の ASIN と、お気に入りにする時の識別子 (ASIN を受け取った時に 1 回だけ作り、保存まで変えない)。まだ URL を受け取っていない間と、Shopify の店の商品の時は nil。
-    @State private var loadedAmazonProduct: (asin: String, favoriteID: UUID)?
-    /// 確認の画面の名前の欄の文字列。Shopify の店の商品は、商品の情報を取得した時に商品の名前を入れる。Amazon の商品は空のまま出す (Amazon のページから名前を読み取らない)。
+    /// 確認の画面に出している Amazon の商品の ASIN・選んでいる個数と、お気に入りにする時の識別子 (ASIN を受け取った時に 1 回だけ作り、保存まで変えない)。まだ URL を受け取っていない間と、Shopify の店の商品の時は nil。
+    @State private var loadedAmazonProduct: (asin: String, quantity: Int, favoriteID: UUID)?
+    /// 確認の画面の名前の欄の文字列。Shopify の店の商品は、商品の情報を取得した時に商品の名前を入れる。Amazon の商品は `initialAmazonFavoriteName(text:locale:)` の名前を入れる (Amazon のページから名前を読み取らない)。
     @State private var name = ""
     /// 確認の画面で選んである商品バリアントの、商品バリアントの ID ごとの個数。選んでいない商品バリアントは入らない。
     @State private var quantitiesByVariantID: [UInt64: Int] = [:]
@@ -42,7 +43,7 @@ struct AddFavoriteView: View {
                 if let loadedProduct {
                     confirmationForm(productPage: loadedProduct.productPage, product: loadedProduct.product)
                 } else if let loadedAmazonProduct {
-                    amazonConfirmationForm(asin: loadedAmazonProduct.asin)
+                    amazonConfirmationForm(asin: loadedAmazonProduct.asin, quantity: loadedAmazonProduct.quantity)
                 } else {
                     inputForm
                 }
@@ -185,10 +186,10 @@ struct AddFavoriteView: View {
         }
     }
 
-    /// Amazon の商品の、ドメイン (`amazonHost`) と ASIN を確かめ、名前を付ける画面。
+    /// Amazon の商品の、ドメイン (`amazonHost`) と ASIN を確かめ、名前と個数を決める画面。`quantity` は今の個数。
     ///
-    /// 名前の欄は空で出し、画像は出さない (Amazon のページから名前と画像を読み取らない)。個数の欄は出さない (個数は利用者が Amazon の画面で選ぶ。`amazonFavorite(asin:name:id:)`)。
-    private func amazonConfirmationForm(asin: String) -> some View {
+    /// 画像は出さない (Amazon のページから画像を読み取らない)。
+    private func amazonConfirmationForm(asin: String, quantity: Int) -> some View {
         Form {
             Section {
                 ShopDomainBox(shopDomain: amazonHost)
@@ -196,10 +197,11 @@ struct AddFavoriteView: View {
             Section {
                 TextField("名前 (一覧で見分けられる名前)", text: $name, axis: .vertical)
                     .accessibilityIdentifier("favoriteNameField")
+                QuantityStepperRow(quantity: Binding(get: { quantity }, set: { loadedAmazonProduct?.quantity = $0 }))
                 LabeledContent("ASIN", value: asin)
                     .accessibilityIdentifier("amazonASIN")
             } footer: {
-                Text("Amazon の商品ページが開きます\n商品は Amazon の画面でカートに入れてください")
+                Text("Amazon のカートに入れる画面が開きます\nカートに入れる操作は Amazon の画面で行ってください")
             }
             Section {
                 Button {
@@ -232,11 +234,12 @@ struct AddFavoriteView: View {
     private func loadAddition() async {
         isLoading = true
         errorMessage = nil
+        let submittedText = text
         do {
-            switch try await loadFavoriteAdditionProduct(text: text, urlSession: urlSession) {
+            switch try await loadFavoriteAdditionProduct(text: submittedText, urlSession: urlSession) {
             case let .amazon(asin):
-                name = ""
-                loadedAmazonProduct = (asin, UUID())
+                name = initialAmazonFavoriteName(text: submittedText, locale: appTextLocale)
+                loadedAmazonProduct = (asin, initialFavoriteQuantity, UUID())
             case let .shopify(productPage, product, initialQuantitiesByVariantID):
                 name = product.title
                 savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)
@@ -329,14 +332,29 @@ func decrementedQuantity(quantity: Int) -> Int {
 /// 共有メニューから渡された項目のうち、最初に読めた URL (絶対 URL の文字列) を返す。URL の項目が 1 つも無ければ、最初に読めた文字列を返す。どちらも無い・読めない時は nil を返す。
 ///
 /// URL を文字列より優先するのは、受け取りたいのが商品ページの URL で、URL と文字列 (説明文など) の両方の項目が渡された時に文字列の側を登録の入力にしないため。
+/// 読めた URL が Amazon の商品ページの URL か短い URL (`amazonURLText(text:)`) の時だけは、文字列の項目もあれば、URL・改行・文字列の順につないで返す。文字列を名前の欄の最初の値に使うため (`initialAmazonFavoriteName(text:locale:)`)。文字列だけの項目を先に使い、無ければ 1 つの項目が URL と一緒に持つ文字列を使う。
 func sharedText(itemProviders: [NSItemProvider]) async -> String? {
     for itemProvider in itemProviders where itemProvider.canLoadObject(ofClass: URL.self) {
         if let url = await withCheckedContinuation({ continuation in
             _ = itemProvider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
         }) {
-            return url.absoluteString
+            guard amazonURLText(text: url.absoluteString) != nil,
+                  // URL だけの項目も canLoadObject(ofClass: String.self) は true になる (2026-12-25 に macOS 27 で実測) ので、文字列の型を持つかで選ぶ
+                  let plainText = await sharedPlainText(
+                      itemProviders: itemProviders.filter { !$0.canLoadObject(ofClass: URL.self) }
+                          + itemProviders.filter { $0.canLoadObject(ofClass: URL.self) && $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) }
+                  )
+            else {
+                return url.absoluteString
+            }
+            return "\(url.absoluteString)\n\(plainText)"
         }
     }
+    return await sharedPlainText(itemProviders: itemProviders)
+}
+
+/// 共有メニューから渡された項目のうち、最初に読めた文字列を返す。文字列の項目が無い・読めない時は nil を返す。
+private func sharedPlainText(itemProviders: [NSItemProvider]) async -> String? {
     for itemProvider in itemProviders where itemProvider.canLoadObject(ofClass: String.self) {
         if let text = await withCheckedContinuation({ continuation in
             _ = itemProvider.loadObject(ofClass: String.self) { text, _ in continuation.resume(returning: text) }

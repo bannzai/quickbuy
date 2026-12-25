@@ -3,7 +3,7 @@ import Testing
 @testable import QuickBuy
 
 /// 保存済みのお気に入りから組み立てる開く URL が、決まった形であることを確かめる。
-/// Shopify の店の商品は店のドメイン・商品バリアントの ID・個数だけからなる購入画面の URL、Amazon の商品は ASIN と運営者のアソシエイトの ID だけからなる商品ページの URL。
+/// Shopify の店の商品は店のドメイン・商品バリアントの ID・個数だけからなる購入画面の URL、Amazon の商品は ASIN・個数・運営者のアソシエイトの ID だけからなるカートに入れる画面の URL。
 struct FavoriteOpeningURLTests {
     /// 文言と開く場所のテストに使う Shopify の店の商品。
     private let shopifyProduct = Favorite.Product.shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412"))
@@ -41,11 +41,11 @@ struct FavoriteOpeningURLTests {
         #expect(openingURL(favorite: favorite(quantity: quantity, product: .shopify(ShopifyProduct(shopDomain: shopDomain, variantID: variantID)))) == nil)
     }
 
-    /// Amazon の商品は、www.amazon.co.jp の商品ページの URL になる。運営者のアソシエイトの ID を付け、個数は URL に入れない。
-    @Test func Amazonの商品は商品ページのURLになる() {
+    /// Amazon の商品は、www.amazon.co.jp のカートに入れる画面の URL になる。選んだ個数と運営者のアソシエイトの ID を付ける。
+    @Test func Amazonの商品はカートに入れる画面のURLになる() {
         #expect(
             openingURL(favorite: favorite(quantity: 3, product: .amazon(AmazonProduct(asin: "B00EXAMPLE"))))?.absoluteString
-                == "https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22"
+                == "https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B00EXAMPLE&Quantity.1=3&AssociateTag=affiliategene-22"
         )
     }
 
@@ -55,16 +55,16 @@ struct FavoriteOpeningURLTests {
         #expect(openingURL(favorite: favorite(quantity: 1, product: .amazon(AmazonProduct(asin: asin)))) == nil)
     }
 
-    /// Shopify の店の商品はアプリの中の購入画面で開くため、アプリの外で開く URL を返さない。Amazon の商品だけが、商品ページの URL をアプリの外で開く。
+    /// Shopify の店の商品はアプリの中の購入画面で開くため、アプリの外で開く URL を返さない。Amazon の商品だけが、カートに入れる画面の URL をアプリの外で開く。
     @Test func アプリの外で開くのはAmazonの商品だけ() {
         #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: shopifyProduct)) == nil)
-        #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: amazonProduct))?.absoluteString == "https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22")
+        #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: amazonProduct))?.absoluteString == "https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B00EXAMPLE&Quantity.1=1&AssociateTag=affiliategene-22")
         #expect(externalBrowserURL(favorite: favorite(quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPL")))) == nil)
     }
 
-    /// Amazon の商品は、待っている前の購入画面を出さないようにした後に、商品ページをアプリの外で開く。アプリの中の購入画面は開かない。
+    /// Amazon の商品は、待っている前の購入画面を出さないようにした後に、カートに入れる画面をアプリの外で開く。アプリの中の購入画面は開かない。
     @Test func Amazonの商品は待っている購入画面を取りやめてからアプリの外で開く() {
-        #expect(routedOpenings(favorite: favorite(quantity: 1, product: amazonProduct)) == ["supersede", "external https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22"])
+        #expect(routedOpenings(favorite: favorite(quantity: 1, product: amazonProduct)) == ["supersede", "external https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B00EXAMPLE&Quantity.1=1&AssociateTag=affiliategene-22"])
     }
 
     /// Shopify の店の商品は、アプリの中の購入画面だけを開く。
@@ -159,7 +159,7 @@ struct FavoriteOpeningURLTests {
         }
     }
 
-    /// Amazon の商品の最後にカートインした日は、9 つの言語のどれでも Amazon で開いた日と読め、カートに入れた・購入したと読める語を含まない (開いた時に商品はカートに入っていない)。
+    /// Amazon の商品の最後にカートインした日は、9 つの言語のどれでも Amazon で開いた日と読め、カートに入れた・購入したと読める語を含まない (開いただけでは商品はカートに入らない)。
     @Test(arguments: [
         ("ja", "前回 Amazon で開いた日 11月20日"),
         ("en", "Last opened in Amazon Nov 20"),
@@ -172,18 +172,18 @@ struct FavoriteOpeningURLTests {
         #expect(amazonText.contains("Amazon"), "\(amazonText)")
         #expect(localeIdentifier == "ja" || !amazonText.contains("前回"), "\(amazonText)")
         #expect(amazonText != lastCartInText(product: shopifyProduct, lastCartInAt: lastCartInAt, now: now, calendar: tokyoCalendar, locale: locale, region: nil))
-        for cartOrPurchaseWord in ["カート", "cart", "carrito", "panier", "warenkorb", "carrinho", "장바구니", "购物车", "購物車", "購入", "purchase", "bought", "compra", "achat", "gekauft", "구매", "购买", "購買"] {
+        for cartOrPurchaseWord in ["カート", "cart", "carrito", "panier", "warenkorb", "einkaufswagen", "carrinho", "장바구니", "购物车", "購物車", "購入", "purchase", "bought", "compra", "achat", "gekauft", "구매", "购买", "購買"] {
             #expect(!amazonText.lowercased().contains(cartOrPurchaseWord), "\(localeIdentifier): \(amazonText)")
         }
     }
 
-    /// 確認を出すボタンと確認の見出しの文言は、Shopify の店の商品は購入画面、Amazon の商品は商品ページを開くと読める。
+    /// 確認を出すボタンと確認の見出しの文言は、Shopify の店の商品は購入画面、Amazon の商品はカートに入れる画面を開くと読める。
     @Test func ボタンと確認の文言は店ごとに変わる() {
         let shopifyFavorite = favorite(quantity: 1, product: shopifyProduct)
         let amazonFavorite = favorite(quantity: 1, product: amazonProduct)
         #expect(cartInButtonTitle(favorite: shopifyFavorite, locale: Locale(identifier: "ja")) == "カートイン")
         #expect(cartInButtonTitle(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "Amazon で開く")
         #expect(cartInConfirmationTitle(favorite: shopifyFavorite, locale: Locale(identifier: "ja")) == "購入画面を開きますか？")
-        #expect(cartInConfirmationTitle(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "Amazon の商品ページを開きますか？")
+        #expect(cartInConfirmationTitle(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "Amazon のカートに入れる画面を開きますか？")
     }
 }

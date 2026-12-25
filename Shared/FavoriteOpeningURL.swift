@@ -4,17 +4,17 @@ import Foundation
 ///
 /// 渡してよいのは、登録の画面で利用者が店のドメインを確かめて保存したお気に入りだけ (documents/adr/0003)。
 /// Shopify の店の商品は、その店のカートに商品を個数分足して購入画面 (店の `/cart`) を開く URL を `shopifyCartAddURL(shopDomain:variantID:quantity:)` で組み立て、同関数が組み立てない値 (ホスト名の形でない店のドメイン等) では nil を返す。
-/// Amazon の商品は、商品ページの URL を `amazonProductPageURL(asin:)` で組み立て、ASIN の形でない保存値では nil を返す (開いた時に商品はカートに入っていない。documents/DIRECTION.md「必要な機能」)。
+/// Amazon の商品は、選んだ個数でカートに入れる画面の URL を `amazonCartAddURL(asin:quantity:)` で組み立て、同関数が組み立てない値 (ASIN の形でない保存値等) では nil を返す (開いただけでは商品はカートに入らない。documents/DIRECTION.md「必要な機能」)。
 func openingURL(favorite: Favorite) -> URL? {
     switch favorite.product {
     case let .shopify(shopifyProduct):
         shopifyCartAddURL(shopDomain: shopifyProduct.shopDomain, variantID: shopifyProduct.variantID, quantity: favorite.quantity)
     case let .amazon(amazonProduct):
-        amazonProductPageURL(asin: amazonProduct.asin)
+        amazonCartAddURL(asin: amazonProduct.asin, quantity: favorite.quantity)
     }
 }
 
-/// お気に入りをアプリの外のブラウザで開く URL を返す。Amazon の商品は商品ページの URL、アプリの中の購入画面で開く Shopify の店の商品と、開く URL を組み立てられないお気に入りでは nil。
+/// お気に入りをアプリの外のブラウザで開く URL を返す。Amazon の商品はカートに入れる画面の URL、アプリの中の購入画面で開く Shopify の店の商品と、開く URL を組み立てられないお気に入りでは nil。
 ///
 /// Amazon のページをアプリの中の画面 (WebView) で開かない決まりのため、開く場所をこの関数の結果で分ける (.claude/rules/purchase-url.md)。
 func externalBrowserURL(favorite: Favorite) -> URL? {
@@ -40,7 +40,7 @@ func openingURL(favoriteID: UUID, now: Date, fileURL: URL) throws -> URL? {
 
 /// 一覧の行と編集の画面に出す、最後にカートインした日の文言を `locale` の言語で返す。Shopify の店の商品は「前回のカートイン 11月20日」、Amazon の商品は「前回 Amazon で開いた日 11月20日」の形。
 ///
-/// Amazon の商品ページは開いた時に商品がカートに入っていないため、`cartInButtonTitle(favorite:locale:)` と同じくカートに入れると読める文言を使わない。
+/// Amazon のカートに入れる画面は、開いただけでは商品がカートに入らないため、`cartInButtonTitle(favorite:locale:)` と同じくカートに入れると読める文言を使わない。
 /// 日付の書き方は `favoriteDateText(date:now:calendar:locale:region:)`。開いた時刻で、支払いを終えたかは問わないため、文言に購入に当たる語を使わない (購入は `lastPurchasedText`)。
 func lastCartInText(product: Favorite.Product, lastCartInAt: Date, now: Date, calendar: Calendar, locale: Locale, region: Locale.Region?) -> String {
     let lastCartInDateText = favoriteDateText(date: lastCartInAt, now: now, calendar: calendar, locale: locale, region: region)
@@ -77,7 +77,7 @@ func favoriteDateText(date: Date, now: Date, calendar: Calendar, locale: Locale,
 
 /// 一覧とウィジェットの行の、確認を出すボタンの文言を `locale` の言語で返す。Shopify の店の商品は「カートイン」、Amazon の商品は「Amazon で開く」。
 ///
-/// Amazon の商品ページは開いた時に商品がカートに入っていないため、カートに入れると読める文言を使わない (https://github.com/bannzai/quickbuy/issues/35 で agent が決めた文言)。
+/// Amazon のカートに入れる画面は、開いただけでは商品がカートに入らないため、カートに入れると読める文言を使わない (https://github.com/bannzai/quickbuy/issues/35 で agent が決めた文言)。
 func cartInButtonTitle(favorite: Favorite, locale: Locale) -> String {
     switch favorite.product {
     case .shopify:
@@ -87,14 +87,14 @@ func cartInButtonTitle(favorite: Favorite, locale: Locale) -> String {
     }
 }
 
-/// 一覧の確認と、ウィジェットの確認の通知の見出しを `locale` の言語で返す。Shopify の店の商品は「購入画面を開きますか？」、Amazon の商品は「Amazon の商品ページを開きますか？」。
+/// 一覧の確認と、ウィジェットの確認の通知の見出しを `locale` の言語で返す。Shopify の店の商品は「購入画面を開きますか？」、Amazon の商品は「Amazon のカートに入れる画面を開きますか？」。
 ///
-/// 用語「購入画面」は Amazon の商品ページを含まない (documents/DIRECTION.md「用語」)。
+/// 用語「購入画面」は Amazon のカートに入れる画面を含まない (documents/DIRECTION.md「用語」)。
 func cartInConfirmationTitle(favorite: Favorite, locale: Locale) -> String {
     switch favorite.product {
     case .shopify:
         String(localized: LocalizedStringResource("購入画面を開きますか？", locale: locale))
     case .amazon:
-        String(localized: LocalizedStringResource("Amazon の商品ページを開きますか？", locale: locale))
+        String(localized: LocalizedStringResource("Amazon のカートに入れる画面を開きますか？", locale: locale))
     }
 }

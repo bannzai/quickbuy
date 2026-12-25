@@ -590,8 +590,8 @@ struct ReminderTests {
         #expect(try loadFavorites(fileURL: fileURL) == [amazonFavorite])
     }
 
-    /// Amazon の商品のお気に入りは、商品ページの URL を返し、開いた時刻から数え直す。
-    @Test func Amazonの商品は商品ページを開いた時刻から数え直す() throws {
+    /// Amazon の商品のお気に入りは、カートに入れる画面の URL を返し、開いた時刻から数え直す。
+    @Test func Amazonの商品はカートに入れる画面を開いた時刻から数え直す() throws {
         let fileURL = temporaryFavoritesFileURL()
         var amazonFavorite = favorite(idSuffix: "1", reminder: Reminder(intervalDays: 30, countedFrom: countedFrom))
         amazonFavorite.product = .amazon(AmazonProduct(asin: "B000000000"))
@@ -601,7 +601,7 @@ struct ReminderTests {
         recountedAmazonFavorite.reminder = Reminder(intervalDays: 30, countedFrom: openedAt)
         recountedAmazonFavorite.lastCartInAt = openedAt
 
-        #expect(try openingURL(favoriteID: amazonFavorite.id, now: openedAt, fileURL: fileURL)?.absoluteString == "https://www.amazon.co.jp/dp/B000000000?tag=affiliategene-22")
+        #expect(try openingURL(favoriteID: amazonFavorite.id, now: openedAt, fileURL: fileURL)?.absoluteString == "https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B000000000&Quantity.1=2&AssociateTag=affiliategene-22")
         #expect(try loadFavorites(fileURL: fileURL) == [recountedAmazonFavorite])
     }
 
@@ -639,22 +639,22 @@ struct ReminderTests {
         #expect(reminderNotificationContent(favorite: favoriteWithoutVariantName, locale: Locale(identifier: "ja")).body == "コーヒー豆 1\nタップすると購入画面が開きます")
     }
 
-    /// 編集の画面の、日数を数え直す時の文は、Shopify の店の商品は購入画面、Amazon の商品は商品ページを開いた日から数え直すと書く。
+    /// 編集の画面の、日数を数え直す時の文は、Shopify の店の商品は購入画面、Amazon の商品はカートに入れる画面を開いた日から数え直すと書く。
     @Test func 数え直す時の文は店ごとに開くものを書く() {
         var amazonFavorite = favorite(idSuffix: "1", reminder: nil)
         amazonFavorite.product = .amazon(AmazonProduct(asin: "B000000000"))
 
         #expect(reminderRecountText(favorite: favorite(idSuffix: "2", reminder: nil), locale: Locale(identifier: "ja")) == "購入画面を開いた日から数え直します")
-        #expect(reminderRecountText(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "Amazon の商品ページを開いた日から数え直します")
+        #expect(reminderRecountText(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "Amazon のカートに入れる画面を開いた日から数え直します")
     }
 
-    /// Amazon の商品の通知の本文は、名前の行と、タップで Amazon の商品ページが開く案内の行。
-    @Test func Amazonの商品の通知の本文は商品ページが開く案内() {
+    /// Amazon の商品の通知の本文は、名前の行と、タップで Amazon のカートに入れる画面が開く案内の行。
+    @Test func Amazonの商品の通知の本文はカートに入れる画面が開く案内() {
         var amazonFavorite = favorite(idSuffix: "1", reminder: Reminder(intervalDays: 30, countedFrom: countedFrom))
         amazonFavorite.variantName = nil
         amazonFavorite.product = .amazon(AmazonProduct(asin: "B000000000"))
 
-        #expect(reminderNotificationContent(favorite: amazonFavorite, locale: Locale(identifier: "ja")).body == "コーヒー豆 1\nタップすると Amazon の商品ページが開きます")
+        #expect(reminderNotificationContent(favorite: amazonFavorite, locale: Locale(identifier: "ja")).body == "コーヒー豆 1\nタップすると Amazon のカートに入れる画面が開きます")
     }
 
     /// 付加情報が空・文字列が識別子の形でない・値が文字列でない時は nil を返す。

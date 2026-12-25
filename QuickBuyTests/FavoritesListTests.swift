@@ -170,10 +170,10 @@ struct FavoritesListTests {
         )
     }
 
-    /// Amazon の商品の確認は、個数を出さずに商品ページを開くことと、カートに入らないことを書く。確認は Amazon の商品も指す。
-    @Test func Amazonの商品の確認は商品ページを開くことを書く() {
-        let amazonFavorite = favorite(name: "単3電池", variantName: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil)
-        #expect(cartInConfirmationText(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "単3電池 の商品ページを開きます (カートには入りません)")
+    /// Amazon の商品の確認は、何を何個カートに入れる Amazon の画面を開くかを書く。確認は Amazon の商品も指す。
+    @Test func Amazonの商品の確認は何を何個カートに入れる画面を開くかを書く() {
+        let amazonFavorite = favorite(name: "単3電池", variantName: nil, quantity: 2, product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil)
+        #expect(cartInConfirmationText(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "単3電池 を 2 個カートに入れる Amazon の画面を開きます")
         #expect(cartInConfirmationFavorite(confirmation: (favoriteID: amazonFavorite.id, shownAt: pressedAt), favorites: [amazonFavorite], now: pressedAt) == amazonFavorite)
     }
 

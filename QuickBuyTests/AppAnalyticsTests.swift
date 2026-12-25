@@ -44,8 +44,8 @@ struct AppAnalyticsTests {
         #expect(recordedEvents == [AnalyticsEvent(name: "purchase_screen_open", parameters: ["entry_point": "favorites_list", "store": "shopify"])])
     }
 
-    /// 一覧の確認の「開く」で Amazon の商品ページを開いた時は、入口が一覧・店が Amazon のイベントを 1 件だけ記録し、商品ページの URL を返す。
-    @Test func 一覧からAmazonの商品ページを開くと店の種類amazonで記録する() throws {
+    /// 一覧の確認の「開く」で Amazon のカートに入れる画面を開いた時は、入口が一覧・店が Amazon のイベントを 1 件だけ記録し、その URL を返す。
+    @Test func 一覧からAmazonのカートに入れる画面を開くと店の種類amazonで記録する() throws {
         let fileURL = temporaryFavoritesFileURL()
         let savedFavorite = favorite(product: .amazon(AmazonProduct(asin: "B00EXAMPLE")))
         try saveFavorites(favorites: [savedFavorite], fileURL: fileURL)
@@ -58,7 +58,7 @@ struct AppAnalyticsTests {
                 now: Date(timeIntervalSince1970: 1_800_000_000),
                 fileURL: fileURL,
                 recordAnalyticsEvent: { recordedEvents.append($0) }
-            )?.absoluteString == "https://www.amazon.co.jp/dp/B00EXAMPLE?tag=affiliategene-22"
+            )?.absoluteString == "https://www.amazon.co.jp/gp/aws/cart/add.html?ASIN.1=B00EXAMPLE&Quantity.1=2&AssociateTag=affiliategene-22"
         )
         #expect(recordedEvents == [AnalyticsEvent(name: "purchase_screen_open", parameters: ["entry_point": "favorites_list", "store": "amazon"])])
     }

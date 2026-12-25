@@ -121,6 +121,22 @@ struct FavoriteStoreTests {
         )
     }
 
+    /// 個数を選べなかった版で保存した Amazon の商品のお気に入りは個数 1 で読め、個数を変えて保存すると、読み直しても同じ個数になる。
+    @Test func 保存済みのAmazonの商品は個数1で読め変えた個数が残る() throws {
+        let fileURL = temporaryFavoritesFileURL()
+        try Data(
+            """
+            [{"id": "00000000-0000-0000-0000-000000000002", "name": "電池", "quantity": 1, "product": {"amazon": {"_0": {"asin": "B00EXAMPLE"}}}}]
+            """.utf8
+        ).write(to: fileURL)
+        var favorites = try loadFavorites(fileURL: fileURL)
+        #expect(favorites.map(\.quantity) == [1])
+
+        favorites[0].quantity = 5
+        try saveFavorites(favorites: favorites, fileURL: fileURL)
+        #expect(try loadFavorites(fileURL: fileURL) == favorites)
+    }
+
     /// 書き出したファイルも、上の「保存済みのJSONの形を読める」と同じ形になる (キーの名前と入れ子、日時の秒数)。
     /// 商品バリアントの名前・画像・リマインド・最後にカートインした日時・最後に購入した日時が無いお気に入りは、そのキーを書かない。
     @Test func 保存するJSONの形() throws {

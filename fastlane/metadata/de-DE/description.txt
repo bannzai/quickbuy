@@ -1,4 +1,4 @@
-Matakau speichert die Produkte, die du in Shopify-Shops und bei Amazon immer wieder kaufst, als Favoriten, damit du sie in der App oder über ein Widget auf dem Home-Bildschirm nachkaufen kannst. Jedes Mal, wenn du auf „In den Korb“ tippst, wirst du um eine Bestätigung gebeten, bevor sich etwas öffnet. Nach der Bestätigung öffnet sich die Kasse des Shops mit dem Produkt bereits im Warenkorb, bei Amazon-Produkten die Produktseite. Die Zahlung bestätigst du immer selbst im Shop.
+Matakau speichert die Produkte, die du in Shopify-Shops und bei Amazon immer wieder kaufst, als Favoriten, damit du sie in der App oder über ein Widget auf dem Home-Bildschirm nachkaufen kannst. Jedes Mal, wenn du auf „In den Korb“ tippst, wirst du um eine Bestätigung gebeten, bevor sich etwas öffnet. Nach der Bestätigung öffnet sich die Kasse des Shops mit dem Produkt bereits im Warenkorb, bei Amazon-Produkten die Seite zum Hinzufügen in den Einkaufswagen bei Amazon. Die Zahlung bestätigst du immer selbst im Shop.
 
 SO FUNKTIONIERT ES
 1. Suchen und als Favorit speichern
@@ -8,10 +8,10 @@ Suche im Tab „Startseite“ der App nach Produkten aus Shopify-Shops, wähle V
 Tippe in deinen Favoriten auf „In den Korb“, dann erscheint „Kasse öffnen?“. Deine Favoriten erscheinen auch in einem Widget auf dem Home-Bildschirm. Tippst du im Widget auf „In den Korb“, kommt dieselbe Bestätigung als Mitteilung. Für das Widget müssen Mitteilungen erlaubt sein.
 
 3. Die Kasse öffnet sich
-Nach der Bestätigung öffnet sich die Kasse des Shops mit dem Produkt im Warenkorb. Prüfe alles und bestätige die Zahlung selbst. Bei Amazon-Produkten tippst du auf „Bei Amazon öffnen“ und bestätigst, um die Produktseite bei Amazon zu öffnen. Das Produkt liegt dann noch nicht im Warenkorb: Wähle die Menge und lege es bei Amazon in den Warenkorb.
+Nach der Bestätigung öffnet sich die Kasse des Shops mit dem Produkt im Warenkorb. Prüfe alles und bestätige die Zahlung selbst. Bei Amazon-Produkten tippst du auf „Bei Amazon öffnen“ und bestätigst, um bei Amazon die Seite zum Hinzufügen in den Einkaufswagen mit der gewählten Menge zu öffnen. In den Einkaufswagen legst du das Produkt auf dieser Seite.
 
 4. Erinnerung, wenn es Zeit zum Nachkaufen ist
-Lege für jeden Favoriten fest, nach wie vielen Tagen du erinnert werden möchtest, und du bekommst eine Mitteilung, wenn diese Tage vergangen sind. Tippe darauf, um die Kasse (oder die Produktseite bei Amazon) zu öffnen. Die Zählung beginnt neu, wenn du eine dieser Seiten öffnest.
+Lege für jeden Favoriten fest, nach wie vielen Tagen du erinnert werden möchtest, und du bekommst eine Mitteilung, wenn diese Tage vergangen sind. Tippe darauf, um die Kasse (oder bei Amazon die Seite zum Hinzufügen in den Einkaufswagen) zu öffnen. Die Zählung beginnt neu, wenn du eine dieser Seiten öffnest.
 
 FÜR ALLE, DIE
 - Kein Abo möchten und lieber nachkaufen, wenn sie etwas wirklich brauchen
@@ -19,7 +19,7 @@ FÜR ALLE, DIE
 - Sich das Suchen im Shop und das Hinzufügen zum Warenkorb jedes Mal sparen möchten
 
 SICHERHEIT
-- Die App schließt nie einen Kauf ab. Sie öffnet nur die Kasse (oder die Produktseite bei Amazon)
+- Die App schließt nie einen Kauf ab. Sie öffnet nur die Kasse (oder bei Amazon die Seite zum Hinzufügen in den Einkaufswagen)
 - Sie fragt nie nach deinen Shop-Anmeldedaten
 - Favoriten werden nur auf deinem Gerät gespeichert, ein Konto ist nicht nötig
 - Mitteilungen kaufen nie etwas, und es werden keine Werbemitteilungen gesendet

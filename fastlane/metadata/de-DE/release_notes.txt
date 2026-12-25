@@ -1,2 +1,2 @@
 - Du kannst jetzt Produkte von Amazon Japan (www.amazon.co.jp) zu deinen Favoriten hinzufügen. Füge die URL der Produktseite ein oder wähle Matakau im Teilen-Menü
-- Amazon-Favoriten öffnen nach der Bestätigung die Produktseite bei Amazon (der Artikel wird nicht in den Einkaufswagen gelegt)
+- Amazon-Favoriten öffnen nach der Bestätigung bei Amazon die Seite zum Hinzufügen in den Einkaufswagen mit der gewählten Menge (in den Einkaufswagen legst du den Artikel bei Amazon)

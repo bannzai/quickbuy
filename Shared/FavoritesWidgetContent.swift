@@ -76,13 +76,18 @@ func widgetNotificationRequiredText(favorites: [Favorite], locale: Locale) -> St
 /// ウィジェットの行の、名前の下に出す 1 行を `locale` の言語で返す。
 ///
 /// Shopify の店の商品は、商品バリアントの名前 (持つお気に入りだけ) と個数を「・」で区切って並べる (documents/design/mock-2026-11-18/project/WidgetPush.dc.html の行の見本「200g / 豆のまま ・ 2 個」)。
-/// Amazon の商品は個数を持たないため (`amazonFavorite(asin:name:id:)`)、店を見分ける `Amazon` を出す。
+/// Amazon の商品は商品バリアントの名前を持たないため、代わりに店を見分ける `Amazon` を個数の前に出す。
 func favoriteWidgetRowCaption(favorite: Favorite, locale: Locale) -> String {
+    [favoriteWidgetRowCaptionPrefix(favorite: favorite), String(localized: LocalizedStringResource("\(favorite.quantity) 個", locale: locale))]
+        .compactMap { $0 }
+        .joined(separator: String(localized: LocalizedStringResource(" ・ ", locale: locale)))
+}
+
+/// `favoriteWidgetRowCaption(favorite:locale:)` が個数の前に出す文字列を返す。Shopify の店の商品は商品バリアントの名前 (持たなければ nil)、Amazon の商品は `Amazon`。
+private func favoriteWidgetRowCaptionPrefix(favorite: Favorite) -> String? {
     switch favorite.product {
     case .shopify:
-        [favorite.variantName, String(localized: LocalizedStringResource("\(favorite.quantity) 個", locale: locale))]
-            .compactMap { $0 }
-            .joined(separator: String(localized: LocalizedStringResource(" ・ ", locale: locale)))
+        favorite.variantName
     case .amazon:
         "Amazon"
     }

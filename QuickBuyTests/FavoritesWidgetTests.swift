@@ -119,12 +119,12 @@ struct FavoritesWidgetTests {
         #expect(favoriteWidgetRowCaption(favorite: favorite(name: "洗濯用せっけん", quantity: 1), locale: Locale(identifier: "ja")) == "1 個")
     }
 
-    /// Amazon の商品の行は個数を出さず、店を見分ける「Amazon」を出す (Amazon の商品は個数を持たない)。
-    @Test func Amazonの商品の行は個数を出さない() {
+    /// Amazon の商品の行は、店を見分ける「Amazon」と個数を出す。
+    @Test func Amazonの商品の行はAmazonと個数を出す() {
         #expect(
             favoriteWidgetRowCaption(
-                favorite: Favorite(id: UUID(), name: "単3電池", imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPLE")), reminder: nil), locale: Locale(identifier: "ja")
-            ) == "Amazon"
+                favorite: Favorite(id: UUID(), name: "単3電池", imageURL: nil, quantity: 2, product: .amazon(AmazonProduct(asin: "B00EXAMPLE")), reminder: nil), locale: Locale(identifier: "ja")
+            ) == "Amazon ・ 2 個"
         )
     }
 

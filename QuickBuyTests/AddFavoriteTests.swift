@@ -437,7 +437,7 @@ struct AddFavoriteTests {
         #expect(try loadFavorites(fileURL: fileURL) == [confirmedFavorites[0], otherShopFavorite, confirmedFavorites[1]])
     }
 
-    /// Amazon の商品は、同じ ASIN が保存済みでも、識別子が違えば今までどおり行を足す (書き換える個数を持たない)。
+    /// Amazon の商品は、同じ ASIN が保存済みでも、識別子が違えば行を足す (保存済みの行の名前と個数を書き換えない)。
     @Test func 同じASINのAmazonの商品の追加は行を足す() throws {
         let fileURL = temporaryFavoritesFileURL()
         let amazonFavorites = ["00000000-0000-0000-0000-00000000001D", "00000000-0000-0000-0000-00000000001E"].map {
@@ -543,6 +543,27 @@ struct AddFavoriteTests {
                 NSItemProvider(object: URL(string: "https://mori-coffee.example/products/coffee-beans")! as NSURL),
             ]) == "https://mori-coffee.example/products/coffee-beans"
         )
+    }
+
+    /// URL の項目が Amazon の商品ページの URL か短い URL の時は、文字列の項目を URL の次の行につないで返す (名前の欄の最初の値に使うため)。順番は渡された順によらない。
+    @Test(arguments: ["https://www.amazon.co.jp/dp/B0DTESTAB1", "https://amzn.asia/d/8TwVTO3"])
+    func 共有されたAmazonのURLには文字列をつなぐ(urlText: String) async {
+        #expect(
+            await sharedText(itemProviders: [
+                NSItemProvider(object: "単3電池 20本" as NSString),
+                NSItemProvider(object: URL(string: urlText)! as NSURL),
+            ]) == "\(urlText)\n単3電池 20本"
+        )
+        #expect(await sharedText(itemProviders: [NSItemProvider(object: URL(string: urlText)! as NSURL)]) == urlText)
+    }
+
+    /// 1 つの項目が Amazon の URL と文字列の両方を持つ時も、文字列を URL の次の行につないで返す。文字列だけの項目が別にあれば、そちらを使う。
+    @Test func 一つの項目がAmazonのURLと文字列を持つ時も文字列をつなぐ() async {
+        let urlText = "https://www.amazon.co.jp/dp/B0DTESTAB1"
+        let itemProvider = NSItemProvider(object: URL(string: urlText)! as NSURL)
+        itemProvider.registerObject("単3電池 20本" as NSString, visibility: .all)
+        #expect(await sharedText(itemProviders: [itemProvider]) == "\(urlText)\n単3電池 20本")
+        #expect(await sharedText(itemProviders: [itemProvider, NSItemProvider(object: "単4電池 8本" as NSString)]) == "\(urlText)\n単4電池 8本")
     }
 
     /// URL の項目が無ければ、最初の文字列の項目を返す (URL として読めない文字列)。

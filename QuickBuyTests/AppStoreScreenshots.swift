@@ -648,7 +648,7 @@ private struct AppStoreScreenshotFavoritesScreen: View {
                 }
             }
             .padding(.horizontal, 16)
-            Text(localized(key: "「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は商品ページが開きます\n支払いの確定は店の画面で行います", locale: locale))
+            Text(localized(key: "「カートイン」の後に「開く」を押すと店の購入画面が開きます\nAmazon の商品は Amazon のカートに入れる画面が開きます\n支払いの確定は店の画面で行います", locale: locale))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
