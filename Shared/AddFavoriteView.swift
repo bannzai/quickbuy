@@ -233,10 +233,11 @@ struct AddFavoriteView: View {
     private func loadAddition() async {
         isLoading = true
         errorMessage = nil
+        let submittedText = text
         do {
-            switch try await loadFavoriteAdditionProduct(text: text, urlSession: urlSession) {
+            switch try await loadFavoriteAdditionProduct(text: submittedText, urlSession: urlSession) {
             case let .amazon(asin):
-                name = initialAmazonFavoriteName(text: text, locale: appTextLocale)
+                name = initialAmazonFavoriteName(text: submittedText, locale: appTextLocale)
                 // 個数を 1 から始めるのは、Shopify の店の商品の追加で選んだばかりの種類の個数と揃えるため。
                 loadedAmazonProduct = (asin, 1, UUID())
             case let .shopify(productPage, product, initialQuantitiesByVariantID):
