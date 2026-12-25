@@ -1,1 +1,1 @@
-racheter,recommander,widget,shopify,favoris,rappel,courses,panier,habituel,boutique
+shopify,widget,rappel,magasin,boutique,courses,commande,achat en ligne

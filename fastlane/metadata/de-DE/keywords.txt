@@ -1,1 +1,1 @@
-nachkaufen,nachbestellen,widget,shopify,favoriten,erinnerung,einkauf,warenkorb,alltag,shop
+shopify,widget,erinnerung,einkaufen,einkauf,online,shop,bestellen,kaufen
