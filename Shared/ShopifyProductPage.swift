@@ -140,7 +140,7 @@ struct ShopifyAjaxProduct: Decodable, Equatable {
 /// 商品バリアントを選んだ時と、Amazon の商品の追加の確認の画面を開いた時に最初に入れる個数。
 ///
 /// 1 回に買う個数の下限 (`Favorite.quantity` は 1 以上)。確認の画面で利用者が変えられる。
-let initialVariantQuantity = 1
+let initialFavoriteQuantity = 1
 
 /// 確認の画面を開いた時に選んである商品バリアントと個数を、商品バリアントの ID ごとの個数で返す。選んでいない商品バリアントは入らない。
 ///
@@ -150,20 +150,20 @@ let initialVariantQuantity = 1
 /// `?variant=` の ID が商品バリアントの並びに無い時 (別の商品バリアントにすり替えない) と、商品バリアントが 1 つも無い時は nil を返す。
 func initialVariantQuantities(productPage: ShopifyProductPage, product: ShopifyAjaxProduct) -> [UInt64: Int]? {
     if let variantID = productPage.variantID {
-        return product.variants.first { String($0.id) == variantID }.map { [$0.id: initialVariantQuantity] }
+        return product.variants.first { String($0.id) == variantID }.map { [$0.id: initialFavoriteQuantity] }
     }
     guard let firstVariant = product.variants.first else {
         return nil
     }
-    return product.variants.count == 1 ? [firstVariant.id: initialVariantQuantity] : [:]
+    return product.variants.count == 1 ? [firstVariant.id: initialFavoriteQuantity] : [:]
 }
 
 /// 商品バリアントの行を押した後の、選んである商品バリアントと個数を返す。
 ///
-/// 選んでいなかった商品バリアントは個数 `initialVariantQuantity` で選び、選んであった商品バリアントは選ぶのをやめる (決めた個数は残さない)。ほかの商品バリアントは変えない。
+/// 選んでいなかった商品バリアントは個数 `initialFavoriteQuantity` で選び、選んであった商品バリアントは選ぶのをやめる (決めた個数は残さない)。ほかの商品バリアントは変えない。
 func toggledVariantQuantities(quantitiesByVariantID: [UInt64: Int], variantID: UInt64) -> [UInt64: Int] {
     var toggledQuantitiesByVariantID = quantitiesByVariantID
-    toggledQuantitiesByVariantID[variantID] = quantitiesByVariantID[variantID] == nil ? initialVariantQuantity : nil
+    toggledQuantitiesByVariantID[variantID] = quantitiesByVariantID[variantID] == nil ? initialFavoriteQuantity : nil
     return toggledQuantitiesByVariantID
 }
 

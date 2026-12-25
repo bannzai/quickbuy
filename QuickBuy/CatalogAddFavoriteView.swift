@@ -36,7 +36,7 @@ struct CatalogAddFavoriteView: View {
     /// 名前の欄の文字列。検索の結果の商品の名前から始まる。
     @State private var name = ""
     /// 今選んでいる値の組の種類をお気に入りにする時の個数。種類が替わるたびに `shopifyCatalogAdditionQuantity` の値から始まる。
-    @State private var quantity = initialVariantQuantity
+    @State private var quantity = initialFavoriteQuantity
     /// この画面を開いた時に保存済みだったお気に入り。選んでいる種類が保存済みかを見分けるために読む (読めなかった時は空で、保存の時に失敗を知らせる)。
     @State private var savedFavorites: [Favorite] = []
     /// 足すお気に入りの識別子。画面を開いた時に 1 回だけ作り、保存まで変えない (保存が 2 回動いても二重に保存しない)。

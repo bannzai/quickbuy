@@ -516,7 +516,7 @@ func shopifyCatalogSavedFavorite(savedFavorites: [Favorite], shopDomain: String,
 /// 検索の結果から開いた追加の画面で、店の入口が商品バリアント `loadedVariant` を返した後の個数を返す。
 ///
 /// 前に出していた商品バリアント (ID が `shownVariantID`。読み込む前は nil) と同じ時は、利用者が決めた個数 `quantity` のまま (価格の期限の読み直しで個数を戻さない)。
-/// 違う時は、同じ店・同じ種類の保存済みのお気に入り (`shopifyCatalogSavedFavorite`) の個数から始め、保存済みでなければ `initialVariantQuantity` から始める。
+/// 違う時は、同じ店・同じ種類の保存済みのお気に入り (`shopifyCatalogSavedFavorite`) の個数から始め、保存済みでなければ `initialFavoriteQuantity` から始める。
 func shopifyCatalogAdditionQuantity(
     shownVariantID: String?,
     quantity: Int,
@@ -526,7 +526,7 @@ func shopifyCatalogAdditionQuantity(
 ) -> Int {
     shownVariantID == loadedVariant.id
         ? quantity
-        : shopifyCatalogSavedFavorite(savedFavorites: savedFavorites, shopDomain: shopDomain, variant: loadedVariant)?.quantity ?? initialVariantQuantity
+        : shopifyCatalogSavedFavorite(savedFavorites: savedFavorites, shopDomain: shopDomain, variant: loadedVariant)?.quantity ?? initialFavoriteQuantity
 }
 
 /// 検索の結果から開いた追加の画面の、保存するボタンを押せるかを返す。

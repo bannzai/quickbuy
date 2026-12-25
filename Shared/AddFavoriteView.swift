@@ -238,7 +238,7 @@ struct AddFavoriteView: View {
             switch try await loadFavoriteAdditionProduct(text: submittedText, urlSession: urlSession) {
             case let .amazon(asin):
                 name = initialAmazonFavoriteName(text: submittedText, locale: appTextLocale)
-                loadedAmazonProduct = (asin, initialVariantQuantity, UUID())
+                loadedAmazonProduct = (asin, initialFavoriteQuantity, UUID())
             case let .shopify(productPage, product, initialQuantitiesByVariantID):
                 name = product.title
                 savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)

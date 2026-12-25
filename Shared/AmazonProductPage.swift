@@ -159,7 +159,7 @@ func amazonShortURL(text: String) -> URL? {
 /// - 2026-12-25: agent が、ログインしていないブラウザで開くと、Amazon のサインインの画面に移った (戻り先は `/associates/addtocart?…`)
 ///
 /// この URL 経由の購入が紹介料の対象になるかは確かめていない (documents/DIRECTION.md「決めたこと」の 2026-12-25 の行)。
-/// 上の 3 つのほかの引数は付けない。返した URL は開くためだけに使い、画面の表示・共有・コピーに出さない
+/// `ASIN.1`・`Quantity.1`・`AssociateTag` のほかの引数は付けない。返した URL は開くためだけに使い、画面の表示・共有・コピーに出さない
 /// (Amazon のプログラム・ポリシー https://affiliate.amazon.co.jp/help/operating/policies が、アソシエイトの ID 付きのリンクのブックマークを利用者に勧めることを禁じているため。2026-12-24 に取得)。
 func amazonCartAddURL(asin: String, quantity: Int) -> URL? {
     guard isASIN(text: asin), quantity >= 1 else {
