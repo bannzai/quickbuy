@@ -69,9 +69,11 @@ struct OnboardingTests {
         #expect(japaneseTexts.contains { $0.contains("店の画面") })
     }
 
-    /// 向いている商品のページは、対象が Shopify の店の商品であることを伝える。
-    @Test func 向いている商品のページは対象がShopifyの店の商品であることを伝える() throws {
-        #expect(text(resource: try #require(OnboardingPage.suitedProducts.note), locale: japaneseLocale).contains("Shopify"))
+    /// 向いている商品のページは、対象が Shopify の店と日本の Amazon の商品であることを伝える。
+    @Test func 向いている商品のページは対象がShopifyの店とAmazonの商品であることを伝える() throws {
+        let note = text(resource: try #require(OnboardingPage.suitedProducts.note), locale: japaneseLocale)
+        #expect(note.contains("Shopify"))
+        #expect(note.contains("Amazon"))
     }
 
     /// 全ページの見出し・項目・補足は、日本語のほかの 8 言語で訳が引ける (原文の日本語のまま出ない)。

@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 import WidgetKit
 
-/// ホーム画面に置く、お気に入りを保存した並びで 1 件 1 行に出すウィジェット。行の「カートイン」を押すと「購入画面を開きますか？」の確認の通知が届き、通知をタップした時に店の購入画面が開く。
+/// ホーム画面に置く、お気に入りを保存した並びで 1 件 1 行に出すウィジェット。行の「カートイン」を押すと「購入画面を開きますか？」の確認の通知が届き、通知をタップした時に店の購入画面が開く。Amazon の商品では、ボタンが「Amazon で開く」、通知の見出しが「Amazon の商品ページを開きますか？」、開くのが商品ページになる。
 struct FavoritesWidget: Widget {
     /// ウィジェットの構成 (種類の識別子・表示名・対応するサイズ)。
     var body: some WidgetConfiguration {
@@ -113,7 +113,7 @@ struct FavoritesWidgetView: View {
                     }
                     Spacer(minLength: 0)
                     if !entry.isNotificationAuthorized {
-                        FavoritesWidgetNotificationRequiredText()
+                        FavoritesWidgetNotificationRequiredText(favorites: widgetFavorites(favorites: favorites, widgetFamily: widgetFamily))
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -172,7 +172,7 @@ struct FavoriteWidgetSmallRow: View {
                 FavoriteWidgetCartInButton(favorite: favorite, isNotificationAuthorized: isNotificationAuthorized)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                FavoritesWidgetNotificationRequiredText()
+                FavoritesWidgetNotificationRequiredText(favorites: [favorite])
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -201,7 +201,7 @@ struct FavoriteWidgetRowDetail: View {
     }
 }
 
-/// ウィジェットの行の「カートイン」のボタン。押すとアプリを開かずに確認の通知を出す (`CartInIntent`)。
+/// ウィジェットの行の「カートイン」(Amazon の商品は「Amazon で開く」) のボタン。押すとアプリを開かずに確認の通知を出す (`CartInIntent`)。
 ///
 /// 通知が許可されていない時と、開く URL を組み立てられないお気に入りでは出さない。
 struct FavoriteWidgetCartInButton: View {
@@ -210,11 +210,11 @@ struct FavoriteWidgetCartInButton: View {
     /// 通知が許可されているか。
     let isNotificationAuthorized: Bool
 
-    /// 強調の色の地に白い文字の「カートイン」。
+    /// 強調の色の地に白い文字の「カートイン」(Amazon の商品は「Amazon で開く」)。
     var body: some View {
         if isCartInButtonShown(favorite: favorite, isNotificationAuthorized: isNotificationAuthorized) {
             Button(intent: CartInIntent(favoriteID: favorite.id)) {
-                Text(cartInButtonTitle(locale: appTextLocale))
+                Text(cartInButtonTitle(favorite: favorite, locale: appTextLocale))
                     .font(.footnote.weight(.heavy))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
@@ -226,11 +226,14 @@ struct FavoriteWidgetCartInButton: View {
     }
 }
 
-/// 通知が許可されていない時に出す、「カートイン」には通知の許可が要ることの 1 行。
+/// 通知が許可されていない時に出す、ボタン (「カートイン」・「Amazon で開く」) には通知の許可が要ることの 1 行。
 struct FavoritesWidgetNotificationRequiredText: View {
+    /// ウィジェットに並べているお気に入り。文言に出すボタンの名前を決める (`widgetNotificationRequiredText(favorites:locale:)`)。
+    let favorites: [Favorite]
+
     /// 補足の色の小さい文字の 1 行。
     var body: some View {
-        Text(widgetNotificationRequiredText(locale: appTextLocale))
+        Text(widgetNotificationRequiredText(favorites: favorites, locale: appTextLocale))
             .font(.caption2)
             .foregroundStyle(.secondary)
             .lineLimit(2)

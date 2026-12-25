@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import Testing
 @testable import QuickBuy
 
@@ -134,9 +134,9 @@ struct FavoritesListTests {
         )
     }
 
-    /// 開く URL を組み立てられないお気に入り (商品バリアントの ID が数字だけでないもの・店のドメインがホスト名の形でないもの) は、識別子が合っていても確認が指さない。
+    /// 開く URL を組み立てられないお気に入り (ASIN の形でない Amazon の商品・店のドメインがホスト名の形でないもの) は、識別子が合っていても確認が指さない。
     @Test(arguments: [
-        Favorite.Product.shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412:9")),
+        Favorite.Product.amazon(AmazonProduct(asin: "B00EXAMPL")),
         Favorite.Product.shopify(ShopifyProduct(shopDomain: "mori-coffee.example/evil", variantID: "70881412")),
     ])
     func 購入画面を開けないお気に入りには確認を出さない(product: Favorite.Product) {
@@ -168,6 +168,13 @@ struct FavoritesListTests {
                 ), locale: Locale(identifier: "ja")
             ) == "洗濯用せっけん を 12 個カートに入れて開きます"
         )
+    }
+
+    /// Amazon の商品の確認は、個数を出さずに商品ページを開くことと、カートに入らないことを書く。確認は Amazon の商品も指す。
+    @Test func Amazonの商品の確認は商品ページを開くことを書く() {
+        let amazonFavorite = favorite(name: "単3電池", variantName: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil)
+        #expect(cartInConfirmationText(favorite: amazonFavorite, locale: Locale(identifier: "ja")) == "単3電池 の商品ページを開きます (カートには入りません)")
+        #expect(cartInConfirmationFavorite(confirmation: (favoriteID: amazonFavorite.id, shownAt: pressedAt), favorites: [amazonFavorite], now: pressedAt) == amazonFavorite)
     }
 
     /// 確認の「開く」で、確認が指すお気に入りの店のドメイン・商品バリアントの ID・保存済みの個数 (確認を出した後に変えた個数を含む) から組み立てた URL が返り、
@@ -224,9 +231,14 @@ struct FavoritesListTests {
 
     // MARK: - 店のドメインの表示
 
-    /// 保存した店のドメインを表示する。
+    /// Shopify の商品は保存した店のドメイン、Amazon の商品は追加の確認の画面と同じ `www.amazon.co.jp` を表示する。
     @Test func 店のドメインを表示の文字列にする() {
         #expect(shopDomainText(favorite: favorite(name: "コーヒー豆")) == "mori-coffee.example")
+        #expect(
+            shopDomainText(
+                favorite: Favorite(id: UUID(), name: "電池", imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPLE")), reminder: nil)
+            ) == "www.amazon.co.jp"
+        )
     }
 
     // MARK: - 開発者メニュー
@@ -299,5 +311,89 @@ struct FavoritesListTests {
         try insertSampleFavorites(fileURL: fileURL)
         try deleteSampleFavorites(fileURL: fileURL)
         #expect(try loadFavorites(fileURL: fileURL) == [])
+    }
+
+    // MARK: - 説明文の背景
+
+    /// お気に入りがある一覧で、下の説明文の背景の画素が、その下の画面の背景の画素と同じ値になる (ライトモードとダークモード)。
+    @MainActor
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func 説明文の背景は下の画面の背景と同じ色になる(style: UIUserInterfaceStyle) async throws {
+        let fileURL = temporaryFavoritesFileURL()
+        try saveFavorites(favorites: [favorite(name: "洗剤")], fileURL: fileURL)
+        let window = try UIWindow(windowScene: #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))
+        window.overrideUserInterfaceStyle = style
+        // オンボーディングを出している間として渡し、通知の許可の説明の画面が一覧の上に出ないようにする。
+        window.rootViewController = UIHostingController(rootView: FavoritesListView(
+            favoritesFileURL: fileURL,
+            remindersRestoredAt: nil,
+            isOnboardingPresented: true,
+            isPurchaseScreenPresented: false,
+            purchaseScreenDismissedAt: nil
+        ) { _ in })
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        let footerFrame = try #require(await descriptionFooterFrame(window: window))
+        let image = try #require(UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }.cgImage)
+        let scale = CGFloat(image.width) / window.bounds.width
+        // x は、説明文の文字も行のカードも左の端から 16 pt 以上内側にあるため、どちらにも当たらない 2 pt にする。
+        // 画面の背景は、説明文の下に並ぶ物が無いため、説明文との境目から離れた 40 pt 下で読む。
+        let screenBackground = try #require(pixel(image: image, x: 2 * scale, y: (footerFrame.maxY + 40) * scale))
+        // 何も描かれていない画像では全部の画素が同じ値になって下の比較が通るため、行のカードの色が画面の背景と違うことを先に確かめる。
+        // 12 pt 上は、カードの下の余白 (5 pt) より上で、行の中身の下の余白 (17 pt) より下にあり、カードの色だけの所に当たる。
+        #expect(pixel(image: image, x: window.bounds.midX * scale, y: (footerFrame.minY - 12) * scale) != screenBackground)
+        // 上下の端は、枠の座標が画素の境目に揃わない時に隣の色が混ざり得るため、2 pt 内側で読む。
+        for y in [footerFrame.minY + 2, footerFrame.midY, footerFrame.maxY - 2] {
+            #expect(pixel(image: image, x: 2 * scale, y: y * scale) == screenBackground)
+        }
+    }
+
+    /// `window` の中の一覧に、お気に入り 1 件の行と説明文 (`Section` の `footer`) の 2 つが並ぶのを待ち、下にある説明文の枠を `window` の座標で返す。5 秒待っても並ばない時は nil。
+    ///
+    /// `footer` は、iOS 26.5 と 27.0 の simulator では補助のビューではなくセルとして並ぶ (2026-12-25 に実測) ため、両方から探す。
+    @MainActor
+    private func descriptionFooterFrame(window: UIWindow) async throws -> CGRect? {
+        // 50 ms ごとに見て並び次第進む。5 秒 (100 回) は、遅い CI の runner でも並び終えるように余裕を見た上限。
+        for _ in 0 ..< 100 {
+            window.layoutIfNeeded()
+            if let list = collectionView(view: window) {
+                let frames = (list.visibleCells + list.visibleSupplementaryViews(ofKind: UICollectionView.elementKindSectionFooter))
+                    .map { $0.convert($0.bounds, to: window) }
+                if frames.count == 2 {
+                    return frames.max { $0.minY < $1.minY }
+                }
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return nil
+    }
+
+    /// `view` とその下の階層から、SwiftUI の `List` が中で使う `UICollectionView` を探して返す。無ければ nil。
+    @MainActor
+    private func collectionView(view: UIView) -> UICollectionView? {
+        view as? UICollectionView ?? view.subviews.lazy.compactMap { collectionView(view: $0) }.first
+    }
+
+    /// `image` の左上から (`x`, `y`) 画素の位置の色を、赤・緑・青・不透明度の順の 0 から 255 の値で返す。画像の外の時は nil。
+    private func pixel(image: CGImage, x: CGFloat, y: CGFloat) -> [UInt8]? {
+        guard let croppedImage = image.cropping(to: CGRect(x: x.rounded(.down), y: y.rounded(.down), width: 1, height: 1)) else {
+            return nil
+        }
+        guard let context = CGContext(
+            data: nil,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
+        context.draw(croppedImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return context.data.map { [UInt8](UnsafeRawBufferPointer(start: $0, count: 4)) }
     }
 }

@@ -79,7 +79,7 @@ enum OnboardingPage: CaseIterable {
         case .about, .howToUse:
             nil
         case .suitedProducts:
-            "Shopify で作られた店の商品が対象です\n毎回選び直す物や 1 回だけ買う物には向きません"
+            "Shopify で作られた店と日本の Amazon の商品が対象です\n毎回選び直す物や 1 回だけ買う物には向きません"
         }
     }
 

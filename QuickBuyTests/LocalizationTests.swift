@@ -25,6 +25,11 @@ struct LocalizationTests {
         )
     }
 
+    /// 名前を指定した Amazon の商品のお気に入りを返す。
+    private func amazonFavorite(name: String) -> Favorite {
+        Favorite(id: UUID(), name: name, imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B00EXAMPLE")), reminder: nil)
+    }
+
     // MARK: - 通知
 
     /// ウィジェットの「カートイン」の確認の通知は、見出しと本文が英語になる。店と商品の名前は訳さない。
@@ -34,6 +39,10 @@ struct LocalizationTests {
         )
         #expect(shopifyContent.title == "Open checkout?")
         #expect(shopifyContent.body == "コーヒー豆 200g ×2\nTap to open checkout on mori-coffee.example")
+
+        let amazonContent = try #require(cartInConfirmationNotificationContent(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale))
+        #expect(amazonContent.title == "Open the Amazon product page?")
+        #expect(amazonContent.body == "単3電池\nTap to open the product page on www.amazon.co.jp")
     }
 
     /// リマインドの通知は、見出しと本文が英語になる。
@@ -41,25 +50,33 @@ struct LocalizationTests {
         let shopifyContent = reminderNotificationContent(favorite: shopifyFavorite(name: "コーヒー豆", variantName: "200g", quantity: 1), locale: englishLocale)
         #expect(shopifyContent.title == "Time to buy again")
         #expect(shopifyContent.body == "コーヒー豆 200g\nTap to open checkout")
+        #expect(reminderNotificationContent(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale).body == "単3電池\nTap to open the Amazon product page")
     }
 
     // MARK: - ウィジェット
 
     /// ウィジェットの行のボタンは英語になる。
     @Test func ボタンと確認の見出しは英語() {
-        #expect(cartInButtonTitle(locale: englishLocale) == "Add to Cart")
-        #expect(cartInConfirmationTitle(locale: englishLocale) == "Open checkout?")
+        #expect(cartInButtonTitle(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "Add to Cart")
+        #expect(cartInButtonTitle(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Open in Amazon")
+        #expect(cartInConfirmationTitle(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "Open checkout?")
+        #expect(cartInConfirmationTitle(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Open the Amazon product page?")
     }
 
-    /// 通知の許可が要ることの文は、ボタンの英語の名前を入れた英語の文になる。
+    /// 通知の許可が要ることの文は、ボタンの英語の名前を入れた英語の文になる。両方の店を並べた時は 2 つの名前を「 / 」で区切る。
     @Test func 通知の許可が要ることの文は英語() {
-        #expect(widgetNotificationRequiredText(locale: englishLocale) == "Add to Cart needs notification permission")
+        #expect(widgetNotificationRequiredText(favorites: [shopifyFavorite(name: "豆", variantName: nil, quantity: 1)], locale: englishLocale) == "Add to Cart needs notification permission")
+        #expect(
+            widgetNotificationRequiredText(favorites: [shopifyFavorite(name: "豆", variantName: nil, quantity: 1), amazonFavorite(name: "電池")], locale: englishLocale)
+                == "Add to Cart / Open in Amazon needs notification permission"
+        )
     }
 
     /// ウィジェットの行の説明は、個数を「×N」で出し、商品バリアントの名前との区切りを「 · 」にする。
     @Test func 行の説明は英語の個数() {
         #expect(favoriteWidgetRowCaption(favorite: shopifyFavorite(name: "豆", variantName: "200g", quantity: 2), locale: englishLocale) == "200g · ×2")
         #expect(favoriteWidgetRowCaption(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "×1")
+        #expect(favoriteWidgetRowCaption(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "Amazon")
     }
 
     /// リマインドの状態は英語で、残りの日数が 1 日の時は単数、2 日以上の時は複数の形になる。
@@ -76,7 +93,9 @@ struct LocalizationTests {
     /// 一覧の確認の 2 行目と、編集の画面の数え直しの文は英語になる。
     @Test func 確認の文と数え直しの文は英語() {
         #expect(cartInConfirmationText(favorite: shopifyFavorite(name: "コーヒー豆", variantName: "200g", quantity: 2), locale: englishLocale) == "Opens with コーヒー豆 200g ×2 in the cart")
-        #expect(reminderRecountText(locale: englishLocale) == "The count restarts on the day you open checkout")
+        #expect(cartInConfirmationText(favorite: amazonFavorite(name: "単3電池"), locale: englishLocale) == "Opens the product page for 単3電池 (not added to cart)")
+        #expect(reminderRecountText(favorite: shopifyFavorite(name: "豆", variantName: nil, quantity: 1), locale: englishLocale) == "The count restarts on the day you open checkout")
+        #expect(reminderRecountText(favorite: amazonFavorite(name: "電池"), locale: englishLocale) == "The count restarts on the day you open the Amazon product page")
     }
 
     /// 追加の画面の保存するボタンは、選んだ種類が 1 つの時は単数、2 つ以上の時は複数の形になる。
@@ -92,7 +111,8 @@ struct LocalizationTests {
 
     /// 登録できない理由の文言は、どの理由でも英語になる。
     @Test(arguments: [
-        (FavoriteAdditionLoadError.notProductPageURL, "This URL can't be added\nEnter a product page URL from a Shopify store"),
+        (FavoriteAdditionLoadError.notProductPageURL, "This URL can't be added\nEnter a product page URL from a Shopify store or Amazon"),
+        (.notAmazonProductPageURL, "This Amazon URL can't be added\nOn an Amazon product page in the app or website, tap Share and choose Matakau"),
         (.temporarilyUnavailable, "Couldn't get product info\nPlease wait a moment and try again"),
         (.notRegistrable, "This product can't be added\nThe store doesn't share product info or the product wasn't found"),
     ])
@@ -206,7 +226,7 @@ struct LocalizationTests {
         let favorite = shopifyFavorite(name: "Kaffee", variantName: "200g", quantity: 2)
         #expect(try #require(cartInConfirmationNotificationContent(favorite: favorite, locale: Locale(identifier: localeIdentifier))).body == notificationBody)
         #expect(cartInConfirmationText(favorite: favorite, locale: Locale(identifier: localeIdentifier)) == confirmationText)
-        #expect(widgetNotificationRequiredText(locale: Locale(identifier: localeIdentifier)) == notificationRequiredText)
+        #expect(widgetNotificationRequiredText(favorites: [favorite], locale: Locale(identifier: localeIdentifier)) == notificationRequiredText)
     }
 
     /// 足した 7 つの言語で、ウィジェットの行の説明・アプリの一覧の個数・リマインドの次の日付の文が、区切りの記号と差し込む値の順を取り違えずに出る。
@@ -255,6 +275,22 @@ struct LocalizationTests {
         )
     }
 
+    /// 設定画面の、Amazon アソシエイトであることの表示が、9 つの言語でその言語の文で引ける。日本語は運営規約 第 5 条の文の「［乙の名称を挿入］」を提供者の名前にしたもの (https://affiliate.amazon.co.jp/help/operating/agreement )。
+    @Test(arguments: [
+        ("ja", "Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。"),
+        ("en", "As an Amazon Associate, bannzai earns from qualifying purchases."),
+        ("es", "En calidad de Afiliado de Amazon, bannzai obtiene ingresos por las compras adscritas que cumplen los requisitos aplicables."),
+        ("fr", "En tant que Partenaire Amazon, bannzai réalise un bénéfice sur les achats remplissant les conditions requises."),
+        ("de", "Als Amazon-Partner verdient bannzai an qualifizierten Verkäufen."),
+        ("pt-BR", "Como associado da Amazon, bannzai recebe por compras qualificadas."),
+        ("ko", "bannzai는 Amazon 어소시에이트로서 적격 구매를 통해 수익을 얻습니다."),
+        ("zh-Hans", "作为 Amazon 联盟成员，bannzai 会从符合条件的购买中获得收入。"),
+        ("zh-Hant", "作為 Amazon 聯盟成員，bannzai 會從符合資格的購買中獲得收入。"),
+    ])
+    func アソシエイトの表示はその言語(localeIdentifier: String, associateText: String) {
+        #expect(String(localized: LocalizedStringResource("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。", locale: Locale(identifier: localeIdentifier))) == associateText)
+    }
+
     /// 画面に直接書いた、数を含む文言のカタログの訳 (編集の画面の「N 日ごと」と次の知らせの日付) が英語で引ける。
     @Test func 画面の数を含む文言は英語() {
         #expect(String(localized: LocalizedStringResource("\(1) 日ごと", locale: englishLocale)) == "1 day")
@@ -266,11 +302,11 @@ struct LocalizationTests {
         )
     }
 
-    /// 追加の画面の URL の説明が英語で引ける。
+    /// 追加の画面の URL の説明が英語で引ける。`www.amazon.co.jp` を含むが、画面は `Text(String)` で渡すためリンクにならない (2026-11-19 に simtunnel で英語と日本語の両方を確かめた)。
     @Test func 追加の画面のURLの説明は英語() {
         #expect(
-            String(localized: LocalizedStringResource("Shopify の店の商品ページの URL を貼り付けてください", locale: englishLocale))
-                == "Paste a product page URL from a Shopify store"
+            String(localized: LocalizedStringResource("Shopify の店か Amazon (www.amazon.co.jp) の商品ページの URL を貼り付けてください", locale: englishLocale))
+                == "Paste a product page URL from a Shopify store or Amazon (www.amazon.co.jp)"
         )
     }
 
