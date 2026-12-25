@@ -44,11 +44,11 @@ struct SettingsTests {
 
     // MARK: - アソシエイトであることの表示
 
-    /// 規約が求める表示の文が、設定画面と紹介ページの両方にある。
-    @Test(arguments: ["QuickBuy/SettingsView.swift", "docs/index.html"])
-    func アソシエイトの表示が設定画面と紹介ページにある(relativePath: String) throws {
+    /// 規約が求める表示の文が紹介ページの HTML のコメントの外にある。設定画面の文は `LocalizationTests` が、設定画面に出ることは `ScreenSnapshotTests` の `settings` が画面を描いて確かめる。
+    @Test func アソシエイトの表示が紹介ページにある() throws {
         #expect(
-            try String(contentsOf: repositoryFileURL(relativePath: relativePath), encoding: .utf8)
+            try String(contentsOf: repositoryFileURL(relativePath: "docs/index.html"), encoding: .utf8)
+                .replacing(#/<!--[\s\S]*?-->/#, with: "")
                 .contains("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。")
         )
     }

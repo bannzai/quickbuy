@@ -17,6 +17,11 @@ let termsURL = publicPagesURL.appending(path: "Terms-ja")
 /// プライバシーポリシーのページ (`docs/PrivacyPolicy-ja.md`) の URL。
 let privacyPolicyURL = publicPagesURL.appending(path: "PrivacyPolicy-ja")
 
+/// 設定画面に出す、Amazon アソシエイトであることの表示の文。
+///
+/// 日本語の文は、Amazon アソシエイト・プログラム運営規約 第 5 条が表示を求める文 (https://affiliate.amazon.co.jp/help/operating/agreement 。2026-12-24 に取得) で、句点も原文のまま。名称は利用規約の提供者の名前。
+let amazonAssociateDisclosure = LocalizedStringResource("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。")
+
 /// アプリの Info.plist の中身から、設定画面に出すバージョンの文字列 (例: `1.0.0 (1)`) を返す。
 ///
 /// バージョン (`CFBundleShortVersionString`) かビルド番号 (`CFBundleVersion`) を読めない時は nil。
@@ -58,8 +63,7 @@ struct SettingsView: View {
                     Text("利用の状況とアプリが落ちた時の記録を Google の Firebase に送ります\n商品や店の名前と開いた画面の URL は送りません")
                 }
                 Section {
-                    // 日本語の文は、Amazon アソシエイト・プログラム運営規約 第 5 条が表示を求める文 (https://affiliate.amazon.co.jp/help/operating/agreement 。2026-12-24 に取得) で、句点も原文のまま。名称は利用規約の提供者の名前
-                    Text("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。")
+                    Text(amazonAssociateDisclosure)
                 }
                 if let versionText {
                     Section {

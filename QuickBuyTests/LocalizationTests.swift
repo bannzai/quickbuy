@@ -288,7 +288,9 @@ struct LocalizationTests {
         ("zh-Hant", "作為 Amazon 聯盟成員，bannzai 會從符合資格的購買中獲得收入。"),
     ])
     func アソシエイトの表示はその言語(localeIdentifier: String, associateText: String) {
-        #expect(String(localized: LocalizedStringResource("Amazonのアソシエイトとして、bannzaiは適格販売により収入を得ています。", locale: Locale(identifier: localeIdentifier))) == associateText)
+        var disclosure = amazonAssociateDisclosure
+        disclosure.locale = Locale(identifier: localeIdentifier)
+        #expect(String(localized: disclosure) == associateText)
     }
 
     /// 画面に直接書いた、数を含む文言のカタログの訳 (編集の画面の「N 日ごと」と次の知らせの日付) が英語で引ける。
