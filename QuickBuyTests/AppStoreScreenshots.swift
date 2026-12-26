@@ -807,7 +807,7 @@ private struct AppStoreScreenshotSearchScreen: View {
                         if let variant = product.variants.first, let shopDomain = shopifyCatalogShopDomain(variant: variant), let price = variant.price {
                             Text(verbatim: shopDomain).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                             Text(product.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
-                            Text(verbatim: shopifyCatalogPriceText(money: price)).font(.system(size: 14))
+                            Text(verbatim: shopifyCatalogPriceText(money: price, locale: Locale(identifier: "ja"), region: .japan)).font(.system(size: 14))
                         }
                         Text(localized(key: "お気に入り追加", locale: locale))
                             .font(.system(size: 13, weight: .bold))
@@ -884,7 +884,7 @@ private struct AppStoreScreenshotAddFavoriteScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(favorite.variantName!).font(.system(size: 14))
                         if let price = searchedProduct.variants.first?.price {
-                            Text(verbatim: shopifyCatalogPriceText(money: price)).font(.system(size: 12)).foregroundStyle(.secondary)
+                            Text(verbatim: shopifyCatalogPriceText(money: price, locale: Locale(identifier: "ja"), region: .japan)).font(.system(size: 12)).foregroundStyle(.secondary)
                         }
                     }
                     .frame(height: 46)

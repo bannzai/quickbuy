@@ -140,7 +140,7 @@ struct CatalogAddFavoriteView: View {
                         if storefrontProductFetchedAt != nil, !isStorefrontPriceExpired {
                             HStack(spacing: 6) {
                                 if let price = variant.price {
-                                    Text(shopifyCatalogPriceText(money: price))
+                                    Text(shopifyCatalogPriceText(money: price, locale: appTextLocale, region: Locale.current.region))
                                 }
                                 if variant.availability?.available == false {
                                     Text("在庫なし")
@@ -209,7 +209,14 @@ struct CatalogAddFavoriteView: View {
         do {
             try await applyStorefrontProduct(
                 loadID: loadID,
-                product: loadShopifyStorefrontProduct(shopDomain: shopDomain, productID: productID, selected: selected, urlSession: urlSession)
+                product: loadShopifyStorefrontProduct(
+                    shopDomain: shopDomain,
+                    productID: productID,
+                    selected: selected,
+                    locale: appTextLocale,
+                    region: Locale.current.region,
+                    urlSession: urlSession
+                )
             )
         } catch {
             if latestLoadID == loadID {

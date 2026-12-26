@@ -175,7 +175,7 @@ struct CatalogProductDetailView: View {
                )
             {
                 if let price = priceVariant.price {
-                    Text(shopifyCatalogPriceText(money: price))
+                    Text(shopifyCatalogPriceText(money: price, locale: appTextLocale, region: Locale.current.region))
                         .font(.title2.weight(.heavy))
                 }
                 if let priceVariantName = shopifyCatalogDetailPriceVariantName(priceVariant: priceVariant, storefrontProduct: storefrontProduct?.product) {
@@ -265,7 +265,14 @@ struct CatalogProductDetailView: View {
         do {
             try await applyLoadResult(
                 loadID: loadID,
-                result: .success(loadShopifyStorefrontProduct(shopDomain: shopDomain, productID: searchedVariantID, selected: nil, urlSession: urlSession))
+                result: .success(loadShopifyStorefrontProduct(
+                    shopDomain: shopDomain,
+                    productID: searchedVariantID,
+                    selected: nil,
+                    locale: appTextLocale,
+                    region: Locale.current.region,
+                    urlSession: urlSession
+                ))
             )
         } catch {
             // `loadShopifyStorefrontProduct` が投げるのは `ShopifyCatalogError` だけ。それ以外が来た時は失敗の扱いにする。

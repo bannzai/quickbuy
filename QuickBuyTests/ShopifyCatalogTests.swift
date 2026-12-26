@@ -40,10 +40,13 @@ import Testing
         URL(string: "https://catalog.test/\(name)")!
     }
 
-    /// Catalog へ送る本文は、検索語・日本の context・自分のプロフィールの URL だけを持つ。
-    @Test func 検索の本文にプロフィールのURLと日本の文脈と検索語だけが入る() throws {
+    /// 国・言語・書き方を見ないテストで渡す、アプリの表示の言語。
+    static let japaneseLocale = Locale(identifier: "ja")
+
+    /// Catalog へ送る本文は、検索語・渡した context・自分のプロフィールの URL だけを持つ。
+    @Test func 検索の本文にプロフィールのURLと買い手の文脈と検索語だけが入る() throws {
         let json = try #require(try JSONSerialization.jsonObject(
-            with: shopifyCatalogToolCallBody(toolName: "search_catalog", catalogArguments: ["query": "コーヒー豆"])
+            with: shopifyCatalogToolCallBody(toolName: "search_catalog", catalogArguments: ["query": "コーヒー豆"], context: ["address_country": "US", "language": "en", "currency": "USD"])
         ) as? [String: Any])
         let params = try #require(json["params"] as? [String: Any])
         let arguments = try #require(params["arguments"] as? [String: Any])
@@ -51,7 +54,7 @@ import Testing
         #expect(json["method"] as? String == "tools/call")
         #expect(params["name"] as? String == "search_catalog")
         #expect(catalog["query"] as? String == "コーヒー豆")
-        #expect(catalog["context"] as? [String: String] == ["address_country": "JP", "language": "ja", "currency": "JPY"])
+        #expect(catalog["context"] as? [String: String] == ["address_country": "US", "language": "en", "currency": "USD"])
         #expect((arguments["meta"] as? [String: [String: String]])?["ucp-agent"]?["profile"] == "https://cdn.jsdelivr.net/gh/bannzai/quickbuy@main/ucp/agent-profile.json")
         // 送るのは検索語・context・プロフィールの URL だけ (プライバシーポリシーの記載と合わせる)。
         #expect(Set(catalog.keys) == ["query", "context"])
@@ -62,7 +65,7 @@ import Testing
     @Test func 検索はお気に入りにできる商品だけを返す() async throws {
         let endpointURL = Self.endpointURL(name: "search-ok")
         StubURLProtocol.stubResponses.withLock { $0[endpointURL.absoluteString] = .http(statusCode: 200, body: Self.searchResponseJSON) }
-        let products = try await searchShopifyCatalog(query: "コーヒー豆", endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession())
+        let products = try await searchShopifyCatalog(query: "コーヒー豆", locale: Self.japaneseLocale, region: .japan, endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession())
         #expect(products.map(\.title) == ["コーヒー豆 200gセット"])
         #expect(products.first?.variants.first.flatMap(shopifyCatalogShopDomain(variant:)) == "chimney-coffee.com")
         #expect(products.first?.variants.first?.price == ShopifyCatalogMoney(amount: 2700, currency: "JPY"))
@@ -89,19 +92,19 @@ import Testing
             )
         }
         await #expect(throws: ShopifyCatalogError.failed) {
-            try await searchShopifyCatalog(query: "a", endpointURL: jsonRPCErrorURL, urlSession: StubURLProtocol.urlSession())
+            try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: jsonRPCErrorURL, urlSession: StubURLProtocol.urlSession())
         }
         await #expect(throws: ShopifyCatalogError.rateLimited(retryAfterSeconds: nil)) {
-            try await searchShopifyCatalog(query: "a", endpointURL: rateLimitedURL, urlSession: StubURLProtocol.urlSession())
+            try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: rateLimitedURL, urlSession: StubURLProtocol.urlSession())
         }
         await #expect(throws: ShopifyCatalogError.failed) {
-            try await searchShopifyCatalog(query: "a", endpointURL: failedURL, urlSession: StubURLProtocol.urlSession())
+            try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: failedURL, urlSession: StubURLProtocol.urlSession())
         }
         await #expect(throws: ShopifyCatalogError.failed) {
-            try await searchShopifyCatalog(query: "a", endpointURL: toolErrorURL, urlSession: StubURLProtocol.urlSession())
+            try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: toolErrorURL, urlSession: StubURLProtocol.urlSession())
         }
         await #expect(throws: ShopifyCatalogError.connectionFailed) {
-            try await searchShopifyCatalog(query: "a", endpointURL: unreachableURL, urlSession: StubURLProtocol.urlSession())
+            try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: unreachableURL, urlSession: StubURLProtocol.urlSession())
         }
     }
 
@@ -113,6 +116,8 @@ import Testing
             shopDomain: shopDomain,
             productID: "gid://shopify/Product/8503532617906",
             selected: [ShopifyCatalogSelectedOption(name: "豆・粉", label: "粉")],
+            locale: Self.japaneseLocale,
+            region: .japan,
             urlSession: StubURLProtocol.urlSession()
         )
         #expect(product.variants.map(\.id) == ["gid://shopify/ProductVariant/45476749770930"])
@@ -129,14 +134,14 @@ import Testing
             )
         }
         await #expect(throws: ShopifyCatalogError.failed) {
-            try await loadShopifyStorefrontProduct(shopDomain: shopDomain, productID: "p", selected: nil, urlSession: StubURLProtocol.urlSession())
+            try await loadShopifyStorefrontProduct(shopDomain: shopDomain, productID: "p", selected: nil, locale: Self.japaneseLocale, region: .japan, urlSession: StubURLProtocol.urlSession())
         }
     }
 
     /// ホスト名の形でない店のドメインでは通信せずに失敗にする (似ているが通る側はホスト名の形の店のドメイン)。
     @Test func 店のドメインがホスト名の形でない時は店の入口を呼ばない() async {
         await #expect(throws: ShopifyCatalogError.failed) {
-            try await loadShopifyStorefrontProduct(shopDomain: "evil.example.com/path", productID: "x", selected: nil, urlSession: StubURLProtocol.urlSession())
+            try await loadShopifyStorefrontProduct(shopDomain: "evil.example.com/path", productID: "x", selected: nil, locale: Self.japaneseLocale, region: .japan, urlSession: StubURLProtocol.urlSession())
         }
         #expect(StubURLProtocol.requestedURLTexts.withLock { $0.filter { $0.contains("evil.example.com") } } == [])
         #expect(shopifyStorefrontCatalogEndpointURL(shopDomain: "chimney-coffee.com")?.absoluteString == "https://chimney-coffee.com/api/ucp/mcp")
@@ -196,11 +201,32 @@ import Testing
         #expect(!isShopifyCatalogPriceFresh(fetchedAt: fetchedAt, now: fetchedAt.addingTimeInterval(10 * 60)))
     }
 
-    /// 円は補助の単位が無く、米ドルは 100 分の 1 で書く。
-    @Test func 価格は通貨の最小の単位から書く() {
-        // 円は補助の単位が無く、米ドルは 100 分の 1 (documents/research/2026-11-18/search-api-and-amazon-purchase-url.md の「minor currency units」)。
-        #expect(shopifyCatalogPriceText(money: ShopifyCatalogMoney(amount: 2700, currency: "JPY")) == "¥2,700")
-        #expect(shopifyCatalogPriceText(money: ShopifyCatalogMoney(amount: 2700, currency: "USD")) == "$27.00")
+    /// 価格は、画面の言語と端末の地域の書き方になる。地域が無い時は言語の書き方になる。
+    @Test(arguments: [
+        ("ja", "JP", 2700, "JPY", "¥2,700"),
+        ("ja", nil, 2700, "JPY", "¥2,700"),
+        ("en", "US", 169_900, "USD", "$1,699.00"),
+        ("ja", "US", 1699, "USD", "$16.99"),
+        ("de", "DE", 169_900, "EUR", "1.699,00 €"),
+        ("en", "DE", 169_900, "EUR", "1.699,00 €"),
+        ("pt-BR", nil, 385_000, "BRL", "R$ 3.850,00"),
+    ] as [(String, String?, Int, String, String)])
+    func 価格は画面の言語と端末の地域の書き方で書く(localeIdentifier: String, regionCode: String?, amount: Int, currency: String, expectedText: String) {
+        // 数字と通貨の記号の間の空白は、改行しない空白 (U+00A0) で返る。
+        #expect(shopifyCatalogPriceText(
+            money: ShopifyCatalogMoney(amount: amount, currency: currency),
+            locale: Locale(identifier: localeIdentifier),
+            region: regionCode.map { Locale.Region($0) }
+        ).replacingOccurrences(of: "\u{00A0}", with: " ") == expectedText)
+    }
+
+    /// 金額は ISO 4217 の最小の単位で読む。画面に小数を出さない通貨 (HUF・IDR) も 100 分の 1 で数えた値で、KRW は 1、KWD は 1000 分の 1。
+    @Test(arguments: [
+        ("HUF", 749_000, "7490"), ("IDR", 20_400_000, "204000"), ("KRW", 15000, "15000"), ("USD", 2700, "2700"), ("KWD", 2800, "2800"),
+    ])
+    func 価格は通貨の最小の単位から書く(currency: String, amount: Int, expectedDigits: String) {
+        #expect(shopifyCatalogPriceText(money: ShopifyCatalogMoney(amount: amount, currency: currency), locale: Locale(identifier: "en"), region: .unitedStates)
+            .filter(\.isNumber) == expectedDigits)
     }
 
     /// 選び直した種類の選び方の値だけが替わり、無い選び方は末尾に足される。
@@ -267,7 +293,7 @@ import Testing
     @Test func 検索の結果から保存したお気に入りは店のドメインと商品バリアントのIDと個数で購入画面を開く() async throws {
         let endpointURL = Self.endpointURL(name: "search-save")
         StubURLProtocol.stubResponses.withLock { $0[endpointURL.absoluteString] = .http(statusCode: 200, body: Self.searchResponseJSON) }
-        let searchedVariant = try #require(try await searchShopifyCatalog(query: "コーヒー豆", endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession()).first?.variants.first)
+        let searchedVariant = try #require(try await searchShopifyCatalog(query: "コーヒー豆", locale: Self.japaneseLocale, region: .japan, endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession()).first?.variants.first)
         let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("catalog-favorites-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: fileURL) }
         try finishFavoriteAddition(
@@ -293,7 +319,7 @@ import Testing
     @Test func 検索の結果から保存したお気に入りの購入画面を開くと記録を取る() async throws {
         let endpointURL = Self.endpointURL(name: "search-save-record")
         StubURLProtocol.stubResponses.withLock { $0[endpointURL.absoluteString] = .http(statusCode: 200, body: Self.searchResponseJSON) }
-        let searchedVariant = try #require(try await searchShopifyCatalog(query: "コーヒー豆", endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession()).first?.variants.first)
+        let searchedVariant = try #require(try await searchShopifyCatalog(query: "コーヒー豆", locale: Self.japaneseLocale, region: .japan, endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession()).first?.variants.first)
         let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent("catalog-favorites-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: fileURL) }
         let favoriteID = UUID()
@@ -348,15 +374,54 @@ import Testing
         ) == nil)
     }
 
-    /// 検索は、検索語・日本へ配送・日本の店の絞り込み・件数 20 を送る。
-    @Test func 検索は日本の店の絞り込みと件数を送る() async throws {
-        let endpointURL = Self.endpointURL(name: "search-request")
+    /// 検索は、端末の地域の国の値を、買い手の国・言語・通貨と、送り先・店の国の絞り込みに入れて送る。件数は 20。
+    /// 地域が日本の時と、国が決まらない時 (nil・複数の国の地域 `419`・通貨の無い南極 `AQ` とクリッパートン島 `CP`) は、表示の言語によらず日本・日本語・円になる。
+    @Test(arguments: [
+        ("ja", "JP", "JP", "ja", "JPY"),
+        ("en", "JP", "JP", "ja", "JPY"),
+        ("en", nil, "JP", "ja", "JPY"),
+        ("es", "419", "JP", "ja", "JPY"),
+        ("en", "AQ", "JP", "ja", "JPY"),
+        ("fr", "CP", "JP", "ja", "JPY"),
+        ("en", "US", "US", "en", "USD"),
+        ("zh-Hans", "US", "US", "zh-Hans", "USD"),
+        ("de", "DE", "DE", "de", "EUR"),
+        ("pt-BR", "BR", "BR", "pt-BR", "BRL"),
+        ("es", "IC", "ES", "es", "EUR"),
+        ("es", "EA", "ES", "es", "EUR"),
+        ("en", "DG", "IO", "en", "USD"),
+    ] as [(String, String?, String, String, String)])
+    func 検索は端末の地域の国の値を送る(localeIdentifier: String, regionCode: String?, country: String, language: String, currency: String) async throws {
+        let endpointURL = Self.endpointURL(name: "search-request-\(localeIdentifier)-\(regionCode ?? "nil")")
         StubURLProtocol.stubResponses.withLock { $0[endpointURL.absoluteString] = .http(statusCode: 200, body: Self.searchResponseJSON) }
-        _ = try await searchShopifyCatalog(query: "紅茶", endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession())
+        _ = try await searchShopifyCatalog(
+            query: "紅茶",
+            locale: Locale(identifier: localeIdentifier),
+            region: regionCode.map { Locale.Region($0) },
+            endpointURL: endpointURL,
+            urlSession: StubURLProtocol.urlSession()
+        )
         let catalog = try #require(try Self.requestedCatalogArguments(urlText: endpointURL.absoluteString).first)
         #expect(catalog["query"] as? String == "紅茶")
-        #expect(catalog["filters"] as? NSDictionary == ["ships_to": ["country": "JP"], "ships_from": [["country": "JP"]]] as NSDictionary)
+        #expect(catalog["context"] as? [String: String] == ["address_country": country, "language": language, "currency": currency])
+        #expect(catalog["filters"] as? NSDictionary == ["ships_to": ["country": country], "ships_from": [["country": country]]] as NSDictionary)
         #expect(catalog["pagination"] as? [String: Int] == ["limit": 20])
+    }
+
+    /// 店の入口へも、検索と同じ買い手の国・言語・通貨を送る (検索の結果と追加の画面で価格の通貨が食い違わないため)。
+    @Test func 店の入口へも端末の地域の国の値を送る() async throws {
+        let shopDomain = "storefront-context.example.com"
+        let urlText = "https://\(shopDomain)/api/ucp/mcp"
+        StubURLProtocol.stubResponses.withLock { $0[urlText] = .http(statusCode: 200, body: Self.storefrontProductJSON) }
+        _ = try await loadShopifyStorefrontProduct(
+            shopDomain: shopDomain,
+            productID: "gid://shopify/ProductVariant/1",
+            selected: nil,
+            locale: Locale(identifier: "de"),
+            region: .germany,
+            urlSession: StubURLProtocol.urlSession()
+        )
+        #expect(try Self.requestedCatalogArguments(urlText: urlText).first?["context"] as? [String: String] == ["address_country": "DE", "language": "de", "currency": "EUR"])
     }
 
     /// 店の入口へは、選んだ値の組がある時だけ `selected` を送り、無い時は送らない。
@@ -368,9 +433,11 @@ import Testing
             shopDomain: shopDomain,
             productID: "gid://shopify/Product/8503532617906",
             selected: [ShopifyCatalogSelectedOption(name: "豆・粉", label: "粉")],
+            locale: Self.japaneseLocale,
+            region: .japan,
             urlSession: StubURLProtocol.urlSession()
         )
-        _ = try await loadShopifyStorefrontProduct(shopDomain: shopDomain, productID: "gid://shopify/ProductVariant/1", selected: nil, urlSession: StubURLProtocol.urlSession())
+        _ = try await loadShopifyStorefrontProduct(shopDomain: shopDomain, productID: "gid://shopify/ProductVariant/1", selected: nil, locale: Self.japaneseLocale, region: .japan, urlSession: StubURLProtocol.urlSession())
         let catalogs = try Self.requestedCatalogArguments(urlText: urlText)
         #expect(catalogs.count == 2)
         #expect(catalogs.first?["id"] as? String == "gid://shopify/Product/8503532617906")
@@ -386,7 +453,7 @@ import Testing
             $0[endpointURL.absoluteString] = .httpWithHeaders(statusCode: 429, headerFields: ["Retry-After": "120"], body: Data())
         }
         await #expect(throws: ShopifyCatalogError.rateLimited(retryAfterSeconds: 120)) {
-            try await searchShopifyCatalog(query: "a", endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession())
+            try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: endpointURL, urlSession: StubURLProtocol.urlSession())
         }
     }
 
@@ -418,8 +485,8 @@ import Testing
                 body: Data(#"{"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"products":[{"id":"p","title":"t","variants":[]}]}}}"#.utf8)
             )
         }
-        #expect(try await searchShopifyCatalog(query: "a", endpointURL: emptyURL, urlSession: StubURLProtocol.urlSession()) == [])
-        #expect(try await searchShopifyCatalog(query: "a", endpointURL: noVariantURL, urlSession: StubURLProtocol.urlSession()) == [])
+        #expect(try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: emptyURL, urlSession: StubURLProtocol.urlSession()) == [])
+        #expect(try await searchShopifyCatalog(query: "a", locale: Self.japaneseLocale, region: .japan, endpointURL: noVariantURL, urlSession: StubURLProtocol.urlSession()) == [])
     }
 
     /// 検索に使う語は前後の空白と改行を除いたもので、空白・改行だけの時は検索しない。
