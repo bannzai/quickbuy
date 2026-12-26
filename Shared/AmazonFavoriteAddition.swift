@@ -143,28 +143,67 @@ func loadFavoriteAdditionProduct(text: String, urlSession: URLSession) async thr
     )
 }
 
+/// 商品ページの URL からの追加の確認の画面 (`AddFavoriteView`) に出している商品と、利用者が決めた名前・個数。初めの値は、URL を受け取る前の、どの店の商品も持たない状態。
+struct FavoriteAdditionConfirmation {
+    /// Shopify の店の商品 (商品ページの URL から取り出した値と、店から取得した商品の JSON)。URL を受け取る前と、Amazon の商品の時は nil。
+    var loadedProduct: (productPage: ShopifyProductPage, product: ShopifyAjaxProduct)?
+    /// Amazon の商品の ASIN・選んでいる個数と、お気に入りにする時の識別子 (ASIN を受け取った時に 1 回だけ作り、保存まで変えない)。URL を受け取る前と、Shopify の店の商品の時は nil。
+    var loadedAmazonProduct: (asin: String, quantity: Int, favoriteID: UUID)?
+    /// 名前の欄の文字列。URL を受け取る前は、名前の欄を出さないため空文字。
+    var name = ""
+    /// 選んである商品バリアントの、商品バリアントの ID ごとの個数。選んでいない商品バリアントは入らない。Amazon の商品の時は空。
+    var quantitiesByVariantID: [UInt64: Int] = [:]
+    /// 商品バリアントをお気に入りにする時の識別子。商品の情報を取得した時に 1 回だけ作り、保存まで変えない。Amazon の商品の時は空。
+    var favoriteIDsByVariantID: [UInt64: UUID] = [:]
+    /// 商品の情報を取得した時に保存済みだったお気に入り。選んだ種類の個数を保存済みの個数から始めるために読む。読めなかった時と、Amazon の商品の時は空。
+    var savedFavorites: [Favorite] = []
+}
+
+/// 渡された文字列から商品を取得し (`loadFavoriteAdditionProduct(text:urlSession:)`)、確認の画面を開いた時の状態にして返す。保存はしない。
+///
+/// Amazon の商品の名前は `initialAmazonFavoriteName(text:locale:)` (Amazon のページから名前を読み取らない)、個数は `initialFavoriteQuantity`。
+/// Shopify の店の商品の名前は店の商品の名前、個数は最初に選んである商品バリアントだけが持ち、`favoritesFileURL` に同じ店・同じ種類のお気に入りが保存済みならその個数にする。
+/// 失敗した時は、`loadFavoriteAdditionProduct(text:urlSession:)` が投げる `FavoriteAdditionLoadError` をそのまま投げる。
+func loadFavoriteAdditionConfirmation(text: String, urlSession: URLSession, favoritesFileURL: URL, locale: Locale) async throws -> FavoriteAdditionConfirmation {
+    switch try await loadFavoriteAdditionProduct(text: text, urlSession: urlSession) {
+    case let .amazon(asin):
+        return FavoriteAdditionConfirmation(
+            loadedAmazonProduct: (asin, initialFavoriteQuantity, UUID()),
+            name: initialAmazonFavoriteName(text: text, locale: locale)
+        )
+    case let .shopify(productPage, product, initialQuantitiesByVariantID):
+        let savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)
+        return FavoriteAdditionConfirmation(
+            loadedProduct: (productPage, product),
+            name: product.title,
+            quantitiesByVariantID: variantQuantitiesStartingFromSaved(
+                quantitiesByVariantID: initialQuantitiesByVariantID,
+                selectedVariantIDs: Array(initialQuantitiesByVariantID.keys),
+                shopDomain: productPage.shopDomain,
+                savedFavorites: savedFavorites
+            ),
+            favoriteIDsByVariantID: makeFavoriteIDsByVariantID(product: product, makeID: { UUID() }),
+            savedFavorites: savedFavorites
+        )
+    }
+}
+
 /// 確認の画面で利用者が確かめた商品を、保存するお気に入りにして返す。保存はしない。
 ///
-/// `loadedProduct` があれば選んだ商品バリアントごとのお気に入り (`selectedVariantFavorites`)、無くて `loadedAmazonProduct` があれば Amazon の商品のお気に入り 1 件 (`amazonFavorite(asin:name:quantity:id:)`)。
+/// Shopify の店の商品なら選んだ商品バリアントごとのお気に入り (`selectedVariantFavorites`)、Amazon の商品ならそのお気に入り 1 件 (`amazonFavorite(asin:name:quantity:id:)`)。
 /// どちらも無い時 (確認の画面に進む前) は空の配列。
-func confirmedFavorites(
-    loadedProduct: (productPage: ShopifyProductPage, product: ShopifyAjaxProduct)?,
-    loadedAmazonProduct: (asin: String, quantity: Int, favoriteID: UUID)?,
-    name: String,
-    quantitiesByVariantID: [UInt64: Int],
-    favoriteIDsByVariantID: [UInt64: UUID]
-) -> [Favorite] {
-    if let loadedProduct {
+func confirmedFavorites(confirmation: FavoriteAdditionConfirmation) -> [Favorite] {
+    if let loadedProduct = confirmation.loadedProduct {
         return selectedVariantFavorites(
             productPage: loadedProduct.productPage,
             product: loadedProduct.product,
-            name: name,
-            quantitiesByVariantID: quantitiesByVariantID,
-            favoriteIDsByVariantID: favoriteIDsByVariantID
+            name: confirmation.name,
+            quantitiesByVariantID: confirmation.quantitiesByVariantID,
+            favoriteIDsByVariantID: confirmation.favoriteIDsByVariantID
         )
     }
-    if let loadedAmazonProduct {
-        return [amazonFavorite(asin: loadedAmazonProduct.asin, name: name, quantity: loadedAmazonProduct.quantity, id: loadedAmazonProduct.favoriteID)]
+    if let loadedAmazonProduct = confirmation.loadedAmazonProduct {
+        return [amazonFavorite(asin: loadedAmazonProduct.asin, name: confirmation.name, quantity: loadedAmazonProduct.quantity, id: loadedAmazonProduct.favoriteID)]
     }
     return []
 }

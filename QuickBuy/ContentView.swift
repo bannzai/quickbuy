@@ -97,16 +97,15 @@ struct ContentView: View {
     private func openFavorite(favorite: Favorite, favoritesFileURL: URL) {
         routeFavoriteOpening(
             favorite: favorite,
-            supersedePendingPurchaseScreen: { _ = purchaseScreenRequests.beginRequest() },
+            purchaseScreenRequests: &purchaseScreenRequests,
             openInExternalBrowser: { openURL($0) },
-            openPurchaseScreen: { openPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL) }
+            openPurchaseScreen: { openPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL, purchaseScreenRequestID: $0) }
         )
     }
 
     /// お気に入り `favorite` のアプリの中の購入画面を、一番上に出ている画面の上に出す (`presentPurchaseScreen`)。閉じた時に、お気に入りの一覧へ最後に購入した日時を読み直させる。
-    /// 出すのを待っている間に、この関数がまた呼ばれるか、`openFavorite` で Amazon のカートに入れる画面を開いたら、前の呼び出しの購入画面は出さない。
-    private func openPurchaseScreen(favorite: Favorite, favoritesFileURL: URL) {
-        let purchaseScreenRequestID = purchaseScreenRequests.beginRequest()
+    /// 出すのを待っている間に `purchaseScreenRequestID` が最新の求めでなくなったら (`openFavorite` で別のお気に入りを開いたら)、購入画面は出さない。
+    private func openPurchaseScreen(favorite: Favorite, favoritesFileURL: URL, purchaseScreenRequestID: UUID) {
         Task {
             // 出せなかった時 (false) に購入画面が既に出ていることがあるため、false にするのは購入画面を閉じた時だけにする。
             if await presentPurchaseScreen(favorite: favorite, favoritesFileURL: favoritesFileURL, isLatestRequest: {
@@ -123,19 +122,19 @@ struct ContentView: View {
 
 /// お気に入り `favorite` を開く先を選んで、渡された処理を呼ぶ。
 ///
-/// アプリの外で開くお気に入り (`externalBrowserURL(favorite:)` が URL を返す Amazon の商品) では、`supersedePendingPurchaseScreen` (出すのを待っている前の購入画面を出さないようにする処理) の後に `openInExternalBrowser` を呼ぶ。
-/// 前の購入画面が後から出て、後に求めた Amazon のカートに入れる画面への移動と重ならないようにするため。それ以外のお気に入りでは `openPurchaseScreen` だけを呼ぶ。
+/// アプリの外で開くお気に入り (`externalBrowserURL(favorite:)` が URL を返す Amazon の商品) では `openInExternalBrowser` だけを、それ以外では `openPurchaseScreen` だけを、新しい求めの識別子を渡して呼ぶ。
+/// どちらでも先に `purchaseScreenRequests` の新しい求めを始め、出すのを待っている前の購入画面を最新の求めでなくする。前の購入画面が後から出て、後に求めた画面と重ならないようにするため。
 func routeFavoriteOpening(
     favorite: Favorite,
-    supersedePendingPurchaseScreen: () -> Void,
+    purchaseScreenRequests: inout PurchaseScreenRequests,
     openInExternalBrowser: (URL) -> Void,
-    openPurchaseScreen: () -> Void
+    openPurchaseScreen: (UUID) -> Void
 ) {
+    let purchaseScreenRequestID = purchaseScreenRequests.beginRequest()
     guard let favoriteExternalBrowserURL = externalBrowserURL(favorite: favorite) else {
-        openPurchaseScreen()
+        openPurchaseScreen(purchaseScreenRequestID)
         return
     }
-    supersedePendingPurchaseScreen()
     openInExternalBrowser(favoriteExternalBrowserURL)
 }
 
