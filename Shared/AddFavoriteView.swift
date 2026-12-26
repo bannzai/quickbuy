@@ -19,18 +19,8 @@ struct AddFavoriteView: View {
     @State private var text = ""
     /// 商品の情報を取得している間は true。
     @State private var isLoading = false
-    /// 確認の画面に出している Shopify の店の商品 (商品ページの URL から取り出した値と、店から取得した商品の JSON)。まだ URL を受け取っていない間と、Amazon の商品の時は nil。
-    @State private var loadedProduct: (productPage: ShopifyProductPage, product: ShopifyAjaxProduct)?
-    /// 確認の画面に出している Amazon の商品の ASIN・選んでいる個数と、お気に入りにする時の識別子 (ASIN を受け取った時に 1 回だけ作り、保存まで変えない)。まだ URL を受け取っていない間と、Shopify の店の商品の時は nil。
-    @State private var loadedAmazonProduct: (asin: String, quantity: Int, favoriteID: UUID)?
-    /// 確認の画面の名前の欄の文字列。Shopify の店の商品は、商品の情報を取得した時に商品の名前を入れる。Amazon の商品は `initialAmazonFavoriteName(text:locale:)` の名前を入れる (Amazon のページから名前を読み取らない)。
-    @State private var name = ""
-    /// 確認の画面で選んである商品バリアントの、商品バリアントの ID ごとの個数。選んでいない商品バリアントは入らない。
-    @State private var quantitiesByVariantID: [UInt64: Int] = [:]
-    /// 確認の画面の商品の商品バリアントをお気に入りにする時の識別子。商品の情報を取得した時に 1 回だけ作り、保存まで変えない。
-    @State private var favoriteIDsByVariantID: [UInt64: UUID] = [:]
-    /// 商品の情報を取得した時に保存済みだったお気に入り。選んだ種類の個数を保存済みの個数から始めるために読む (読めなかった時は空)。
-    @State private var savedFavorites: [Favorite] = []
+    /// 確認の画面に出している商品と、利用者が決めた名前・個数。URL を受け取る前は、どの店の商品も持たない初めの値。
+    @State private var confirmation = FavoriteAdditionConfirmation()
     /// 入力欄の下に出す、登録できなかった理由の文言。出していない時は nil。
     @State private var errorMessage: String?
     /// 保存に失敗したことを知らせる表示を出している間は true。
@@ -40,9 +30,9 @@ struct AddFavoriteView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let loadedProduct {
+                if let loadedProduct = confirmation.loadedProduct {
                     confirmationForm(productPage: loadedProduct.productPage, product: loadedProduct.product)
-                } else if let loadedAmazonProduct {
+                } else if let loadedAmazonProduct = confirmation.loadedAmazonProduct {
                     amazonConfirmationForm(asin: loadedAmazonProduct.asin, quantity: loadedAmazonProduct.quantity)
                 } else {
                     inputForm
@@ -125,10 +115,10 @@ struct AddFavoriteView: View {
             Section {
                 HStack(spacing: 12) {
                     FavoriteThumbnail(imageURL: product.featuredImage.flatMap { shopifyProductImageURL(text: $0, shopDomain: productPage.shopDomain) })
-                    TextField("名前", text: $name, axis: .vertical)
+                    TextField("名前", text: $confirmation.name, axis: .vertical)
                         .accessibilityIdentifier("favoriteNameField")
                 }
-                if product.variants.count == 1, let variant = product.variants.first, let quantity = quantitiesByVariantID[variant.id] {
+                if product.variants.count == 1, let variant = product.variants.first, let quantity = confirmation.quantitiesByVariantID[variant.id] {
                     QuantityStepperRow(quantity: quantityBinding(variantID: variant.id, quantity: quantity))
                 }
             }
@@ -136,17 +126,17 @@ struct AddFavoriteView: View {
                 Section {
                     ForEach(product.variants, id: \.id) { variant in
                         Button {
-                            quantitiesByVariantID = variantQuantitiesStartingFromSaved(
-                                quantitiesByVariantID: toggledVariantQuantities(quantitiesByVariantID: quantitiesByVariantID, variantID: variant.id),
+                            confirmation.quantitiesByVariantID = variantQuantitiesStartingFromSaved(
+                                quantitiesByVariantID: toggledVariantQuantities(quantitiesByVariantID: confirmation.quantitiesByVariantID, variantID: variant.id),
                                 selectedVariantIDs: [variant.id],
                                 shopDomain: productPage.shopDomain,
-                                savedFavorites: savedFavorites
+                                savedFavorites: confirmation.savedFavorites
                             )
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: quantitiesByVariantID[variant.id] == nil ? "square" : "checkmark.square.fill")
+                                Image(systemName: confirmation.quantitiesByVariantID[variant.id] == nil ? "square" : "checkmark.square.fill")
                                     .font(.title3)
-                                    .foregroundStyle(quantitiesByVariantID[variant.id] == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                                    .foregroundStyle(confirmation.quantitiesByVariantID[variant.id] == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
                                 Text(variant.title)
                                     .foregroundStyle(.primary)
                                 Spacer()
@@ -154,9 +144,9 @@ struct AddFavoriteView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(quantitiesByVariantID[variant.id] == nil ? [] : .isSelected)
+                        .accessibilityAddTraits(confirmation.quantitiesByVariantID[variant.id] == nil ? [] : .isSelected)
                         .accessibilityIdentifier("variantRow-\(variant.id)")
-                        if let quantity = quantitiesByVariantID[variant.id] {
+                        if let quantity = confirmation.quantitiesByVariantID[variant.id] {
                             QuantityStepperRow(quantity: quantityBinding(variantID: variant.id, quantity: quantity))
                         }
                     }
@@ -170,7 +160,7 @@ struct AddFavoriteView: View {
                 Button {
                     finish(choice: .add)
                 } label: {
-                    Text(favoriteAdditionButtonTitle(hasVariantChoices: hasShopifyAjaxVariantChoices(product: product), selectedVariantCount: quantitiesByVariantID.count, locale: appTextLocale))
+                    Text(favoriteAdditionButtonTitle(hasVariantChoices: hasShopifyAjaxVariantChoices(product: product), selectedVariantCount: confirmation.quantitiesByVariantID.count, locale: appTextLocale))
                         .bold()
                         .frame(maxWidth: .infinity)
                 }
@@ -178,7 +168,7 @@ struct AddFavoriteView: View {
                 .controlSize(.large)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
-                .disabled(!isFavoriteAdditionSavable(name: name, selectedVariantCount: quantitiesByVariantID.count))
+                .disabled(!isFavoriteAdditionSavable(name: confirmation.name, selectedVariantCount: confirmation.quantitiesByVariantID.count))
                 .accessibilityIdentifier("addFavoritesButton")
             } footer: {
                 Text("追加しただけでは購入されません")
@@ -195,9 +185,9 @@ struct AddFavoriteView: View {
                 ShopDomainBox(shopDomain: amazonHost)
             }
             Section {
-                TextField("名前 (一覧で見分けられる名前)", text: $name, axis: .vertical)
+                TextField("名前 (一覧で見分けられる名前)", text: $confirmation.name, axis: .vertical)
                     .accessibilityIdentifier("favoriteNameField")
-                QuantityStepperRow(quantity: Binding(get: { quantity }, set: { loadedAmazonProduct?.quantity = $0 }))
+                QuantityStepperRow(quantity: Binding(get: { quantity }, set: { confirmation.loadedAmazonProduct?.quantity = $0 }))
                 LabeledContent("ASIN", value: asin)
                     .accessibilityIdentifier("amazonASIN")
             } footer: {
@@ -215,7 +205,7 @@ struct AddFavoriteView: View {
                 .controlSize(.large)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
-                .disabled(!isFavoriteNameSavable(name: name))
+                .disabled(!isFavoriteNameSavable(name: confirmation.name))
                 .accessibilityIdentifier("addFavoritesButton")
             } footer: {
                 Text("追加しただけでは購入されません")
@@ -225,35 +215,19 @@ struct AddFavoriteView: View {
 
     /// 選んである商品バリアントの個数を、個数の行が読み書きするための値にして返す。`quantity` はその商品バリアントの今の個数。
     private func quantityBinding(variantID: UInt64, quantity: Int) -> Binding<Int> {
-        Binding(get: { quantity }, set: { quantitiesByVariantID[variantID] = $0 })
+        Binding(get: { quantity }, set: { confirmation.quantitiesByVariantID[variantID] = $0 })
     }
 
     /// 入力欄の文字列から商品の情報を取得し、確認の画面に進む。取得できなかった時は理由を入力欄の下に出す。
     ///
-    /// 取得を待つ間も入力欄は書き換えられるため、入力欄の文字列は始めた時に 1 度だけ読む。
+    /// 取得を待つ間も入力欄は書き換えられるため、確認の画面に出すのは始めた時の入力欄の文字列の商品と名前。
     private func loadAddition() async {
         isLoading = true
         errorMessage = nil
-        let submittedText = text
         do {
-            switch try await loadFavoriteAdditionProduct(text: submittedText, urlSession: urlSession) {
-            case let .amazon(asin):
-                name = initialAmazonFavoriteName(text: submittedText, locale: appTextLocale)
-                loadedAmazonProduct = (asin, initialFavoriteQuantity, UUID())
-            case let .shopify(productPage, product, initialQuantitiesByVariantID):
-                name = product.title
-                savedFavorites = favoriteAdditionSavedFavorites(fileURL: favoritesFileURL)
-                quantitiesByVariantID = variantQuantitiesStartingFromSaved(
-                    quantitiesByVariantID: initialQuantitiesByVariantID,
-                    selectedVariantIDs: Array(initialQuantitiesByVariantID.keys),
-                    shopDomain: productPage.shopDomain,
-                    savedFavorites: savedFavorites
-                )
-                favoriteIDsByVariantID = makeFavoriteIDsByVariantID(product: product, makeID: { UUID() })
-                loadedProduct = (productPage, product)
-            }
+            confirmation = try await loadFavoriteAdditionConfirmation(text: text, urlSession: urlSession, favoritesFileURL: favoritesFileURL, locale: appTextLocale)
         } catch {
-            // `loadFavoriteAdditionProduct` が投げるのは `FavoriteAdditionLoadError` だけ。それ以外が来た時は、登録できない扱いにして確認の画面へ進めない。
+            // `loadFavoriteAdditionConfirmation` が投げるのは `FavoriteAdditionLoadError` だけ。それ以外が来た時は、登録できない扱いにして確認の画面へ進めない。
             errorMessage = favoriteAdditionLoadErrorMessage(error: error as? FavoriteAdditionLoadError ?? .notRegistrable, locale: appTextLocale)
         }
         isLoading = false
@@ -264,13 +238,7 @@ struct AddFavoriteView: View {
         do {
             try finishFavoriteAddition(
                 choice: choice,
-                favorites: confirmedFavorites(
-                    loadedProduct: loadedProduct,
-                    loadedAmazonProduct: loadedAmazonProduct,
-                    name: name,
-                    quantitiesByVariantID: quantitiesByVariantID,
-                    favoriteIDsByVariantID: favoriteIDsByVariantID
-                ),
+                favorites: confirmedFavorites(confirmation: confirmation),
                 fileURL: favoritesFileURL
             )
             onFinish()
