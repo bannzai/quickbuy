@@ -229,6 +229,21 @@ import Testing
             .filter(\.isNumber) == expectedDigits)
     }
 
+    /// ISO 4217 で最小の単位が 1 の通貨は金額をそのまま、1000 分の 1 の通貨は 1000 で割って読む。小数の書き方は通貨で違うため、整数の部分だけを見る。
+    @Test(arguments: [
+        ("BIF", "1000000"), ("CLP", "1000000"), ("DJF", "1000000"), ("GNF", "1000000"),
+        ("ISK", "1000000"), ("JPY", "1000000"), ("KMF", "1000000"), ("KRW", "1000000"),
+        ("PYG", "1000000"), ("RWF", "1000000"), ("UGX", "1000000"), ("VND", "1000000"),
+        ("VUV", "1000000"), ("XAF", "1000000"), ("XOF", "1000000"), ("XPF", "1000000"),
+        ("BHD", "1000"), ("IQD", "1000"), ("JOD", "1000"), ("KWD", "1000"),
+        ("LYD", "1000"), ("OMR", "1000"), ("TND", "1000"),
+        ("EUR", "10000"),
+    ])
+    func 小数の桁が2でない通貨の価格はISO4217の桁で読む(currency: String, expectedIntegerDigits: String) {
+        #expect(shopifyCatalogPriceText(money: ShopifyCatalogMoney(amount: 1_000_000, currency: currency), locale: Locale(identifier: "en"), region: .unitedStates)
+            .prefix { $0 != "." }.filter(\.isNumber) == expectedIntegerDigits)
+    }
+
     /// 選び直した種類の選び方の値だけが替わり、無い選び方は末尾に足される。
     @Test func 選び直した値だけを替える() {
         let bitter = ShopifyCatalogSelectedOption(name: "味", label: "BITTER")
