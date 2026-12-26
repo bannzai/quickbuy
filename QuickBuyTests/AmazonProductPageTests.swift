@@ -346,14 +346,83 @@ struct AmazonProductPageTests {
         #expect(quantitiesByVariantID == [70881412: 1])
     }
 
+    /// Amazon の商品ページの URL からは、渡した文章の名前・ASIN・個数 1 の Amazon の商品だけを持つ確認の画面になり、そのまま追加すると同じ識別子で 1 件だけ保存される。
+    @Test func AmazonのURLから開いた確認の画面のまま追加するとAmazonの商品が保存される() async throws {
+        let fileURL = FileManager.default.temporaryDirectory.appending(path: "favorites-\(UUID().uuidString).json")
+        let confirmation = try await loadFavoriteAdditionConfirmation(
+            text: "単3電池 https://www.amazon.co.jp/dp/B0DTESTAB1",
+            urlSession: StubURLProtocol.urlSession(),
+            favoritesFileURL: fileURL,
+            locale: Locale(identifier: "ja")
+        )
+        #expect(confirmation.loadedProduct == nil)
+        let loadedAmazonProduct = try #require(confirmation.loadedAmazonProduct)
+        #expect(loadedAmazonProduct.asin == "B0DTESTAB1")
+        #expect(loadedAmazonProduct.quantity == 1)
+        #expect(confirmation.name == "単3電池")
+
+        // 保存の操作が 2 回動いても、画面を開いた時の識別子のまま 1 件だけになる。
+        try finishFavoriteAddition(choice: .add, favorites: confirmedFavorites(confirmation: confirmation), fileURL: fileURL)
+        try finishFavoriteAddition(choice: .add, favorites: confirmedFavorites(confirmation: confirmation), fileURL: fileURL)
+        #expect(
+            try loadFavorites(fileURL: fileURL) == [
+                Favorite(id: loadedAmazonProduct.favoriteID, name: "単3電池", imageURL: nil, quantity: 1, product: .amazon(AmazonProduct(asin: "B0DTESTAB1")), reminder: nil),
+            ]
+        )
+    }
+
+    /// Shopify の店の商品ページの URL からは、店の商品の名前・最初に選んである種類の個数 (保存済みならその個数)・商品バリアントごとに違う識別子を持つ確認の画面になる。
+    @Test(arguments: [nil, 5])
+    func ShopifyのURLから開いた確認の画面は商品名と個数と種類ごとの識別子を持つ(savedQuantity: Int?) async throws {
+        let shopDomain = "shop-\(UUID().uuidString.lowercased()).example"
+        StubURLProtocol.stubResponses.withLock {
+            $0["https://\(shopDomain)/products/coffee-beans.js"] = .http(
+                statusCode: 200,
+                body: Data(#"{"title":"コーヒー豆","variants":[{"id":70881412,"title":"200g","available":true},{"id":70881413,"title":"500g","available":true}]}"#.utf8)
+            )
+        }
+        let savedFavorites = savedQuantity.map {
+            [Favorite(id: UUID(), name: "いつもの豆", imageURL: nil, quantity: $0, product: .shopify(ShopifyProduct(shopDomain: shopDomain, variantID: "70881413")), reminder: nil)]
+        } ?? []
+        let fileURL = FileManager.default.temporaryDirectory.appending(path: "favorites-\(UUID().uuidString).json")
+        try saveFavorites(favorites: savedFavorites, fileURL: fileURL)
+
+        let confirmation = try await loadFavoriteAdditionConfirmation(
+            text: "https://\(shopDomain)/products/coffee-beans?variant=70881413",
+            urlSession: StubURLProtocol.urlSession(),
+            favoritesFileURL: fileURL,
+            locale: Locale(identifier: "ja")
+        )
+        #expect(confirmation.loadedAmazonProduct == nil)
+        let loadedProduct = try #require(confirmation.loadedProduct)
+        #expect(loadedProduct.productPage.shopDomain == shopDomain)
+        #expect(loadedProduct.product.variants.map(\.id) == [70881412, 70881413])
+        #expect(confirmation.name == "コーヒー豆")
+        #expect(confirmation.quantitiesByVariantID == [70881413: savedQuantity ?? 1])
+        #expect(Set(confirmation.favoriteIDsByVariantID.keys) == [70881412, 70881413])
+        #expect(Set(confirmation.favoriteIDsByVariantID.values).count == 2)
+        #expect(confirmation.savedFavorites == savedFavorites)
+    }
+
+    /// 登録できない URL では、確認の画面に進まず、商品の取得が投げた理由をそのまま投げる。
+    @Test func 登録できないURLでは確認の画面に進まない() async {
+        await #expect(throws: FavoriteAdditionLoadError.notAmazonProductPageURL) {
+            _ = try await loadFavoriteAdditionConfirmation(
+                text: "https://www.amazon.co.jp/gp/cart",
+                urlSession: StubURLProtocol.urlSession(),
+                favoritesFileURL: FileManager.default.temporaryDirectory.appending(path: "favorites-\(UUID().uuidString).json"),
+                locale: Locale(identifier: "ja")
+            )
+        }
+    }
+
     /// 確認の画面の Amazon の商品は、「お気に入りに追加」で入力した名前・ASIN・選んだ個数・受け取った時の識別子のまま保存され、「やめる」では保存されない。
     @Test func 確認したAmazonの商品は追加で保存されやめるで保存されない() throws {
         let favorites = confirmedFavorites(
-            loadedProduct: nil,
-            loadedAmazonProduct: ("B0DTESTAB1", 2, UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!),
-            name: "単3電池",
-            quantitiesByVariantID: [:],
-            favoriteIDsByVariantID: [:]
+            confirmation: FavoriteAdditionConfirmation(
+                loadedAmazonProduct: ("B0DTESTAB1", 2, UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA2")!),
+                name: "単3電池"
+            )
         )
         let fileURL = FileManager.default.temporaryDirectory.appending(path: "favorites-\(UUID().uuidString).json")
         try finishFavoriteAddition(choice: .cancel, favorites: favorites, fileURL: fileURL)
@@ -374,14 +443,15 @@ struct AmazonProductPageTests {
         let favoriteID = UUID(uuidString: "5A3B1EAA-AAAA-4AAA-8AAA-AAAAAAAAAAA3")!
         #expect(
             confirmedFavorites(
-                loadedProduct: (
-                    ShopifyProductPage(shopDomain: "mori-coffee.example", localePathComponent: nil, percentEncodedProductHandle: "coffee-beans", variantID: nil),
-                    ShopifyAjaxProduct(title: "コーヒー豆", featuredImage: nil, variants: [ShopifyAjaxProduct.Variant(id: 70881412, title: "Default Title", available: true)])
-                ),
-                loadedAmazonProduct: nil,
-                name: "いつもの豆",
-                quantitiesByVariantID: [70881412: 2],
-                favoriteIDsByVariantID: [70881412: favoriteID]
+                confirmation: FavoriteAdditionConfirmation(
+                    loadedProduct: (
+                        ShopifyProductPage(shopDomain: "mori-coffee.example", localePathComponent: nil, percentEncodedProductHandle: "coffee-beans", variantID: nil),
+                        ShopifyAjaxProduct(title: "コーヒー豆", featuredImage: nil, variants: [ShopifyAjaxProduct.Variant(id: 70881412, title: "Default Title", available: true)])
+                    ),
+                    name: "いつもの豆",
+                    quantitiesByVariantID: [70881412: 2],
+                    favoriteIDsByVariantID: [70881412: favoriteID]
+                )
             ) == [
                 Favorite(
                     id: favoriteID, name: "いつもの豆", imageURL: nil, quantity: 2,
@@ -389,7 +459,7 @@ struct AmazonProductPageTests {
                 ),
             ]
         )
-        #expect(confirmedFavorites(loadedProduct: nil, loadedAmazonProduct: nil, name: "", quantitiesByVariantID: [:], favoriteIDsByVariantID: [:]) == [])
+        #expect(confirmedFavorites(confirmation: FavoriteAdditionConfirmation()) == [])
     }
 
     // MARK: - お気に入りにする
