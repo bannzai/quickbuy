@@ -9,5 +9,12 @@ func textLocale(preferredLocalizations: [String], fallback: Locale) -> Locale {
     preferredLocalizations.first.map(Locale.init(identifier:)) ?? fallback
 }
 
+/// 文言の言語 `locale` に、端末の地域 `region` の書き方を合わせた locale を返す。日付と価格の書き方に使う。
+///
+/// `region` が nil の時は、言語に付いた地域 (pt-BR の BR 等) の書き方にする。
+func regionalLocale(locale: Locale, region: Locale.Region?) -> Locale {
+    Locale(languageCode: locale.language.languageCode, script: locale.language.script, languageRegion: region ?? locale.language.region)
+}
+
 /// 文言を返す関数 (`cartInButtonTitle(favorite:locale:)` 等) に渡す、画面・ウィジェット・通知の文言の言語。
 let appTextLocale = textLocale(preferredLocalizations: Bundle.main.preferredLocalizations, fallback: .current)

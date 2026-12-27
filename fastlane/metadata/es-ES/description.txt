@@ -27,6 +27,6 @@ TRANQUILIDAD
 TIENDAS COMPATIBLES
 - Tiendas Shopify que hacen pública la información de sus productos
 - Productos de Amazon Japón (www.amazon.co.jp)
-La búsqueda encuentra productos de tiendas Shopify de Japón que hacen envíos dentro de Japón. Los productos que solo se venden por suscripción abren la página de inicio de la tienda en lugar de la página de pago.
+La búsqueda encuentra productos de tiendas Shopify del país configurado como región del dispositivo que hacen envíos dentro de ese país. Los productos que solo se venden por suscripción abren la página de inicio de la tienda en lugar de la página de pago.
 
 Matakau es gratis. Si tienes preguntas, escríbenos por correo desde Configuración en la app.

@@ -29,10 +29,29 @@ let shopifyCatalogPriceCacheSeconds: TimeInterval = 10 * 60
 /// 出典: Shopify の Catalog の「Caching limits」の「Product metadata, such as titles, descriptions, and options: cache up to 24 hours.」「Images: images served from Shopify CDN URLs can be cached up to 24 hours.」(引用元の URL と全文は documents/research/2026-11-18/search-api-and-amazon-purchase-url.md)。
 let shopifyCatalogContentCacheSeconds: TimeInterval = 24 * 60 * 60
 
-/// Catalog の呼び出しに添える、買い手の国・言語・通貨。
+/// Catalog の呼び出しに添える買い手の国 (`address_country`)・言語 (`language`)・通貨 (`currency`) を、アプリの表示の言語 `locale` と端末の地域 `region` から返す。
 ///
-/// アプリの対象は日本の利用者で、購入画面の店も日本へ送る店を選ぶため、日本・日本語・円にしている (documents/PROJECT.md「対象にする人」)。
-private let shopifyCatalogContext: [String: String] = ["address_country": "JP", "language": "ja", "currency": "JPY"]
+/// 国は ISO 3166-1 の 2 文字のコード、言語は BCP 47 の形 (例: `zh-Hans`)、通貨はその国の ISO 4217 のコード。
+/// 地域が日本の時、取れない時 (nil)、国と通貨が決まらない時 (`419` のような複数の国の地域や、通貨の無い南極・クリッパートン島) は、表示の言語によらず日本・日本語・円を返す。
+/// 地域が決まらない時を日本にするのは、国に合わせる前の動きを変えないため (https://github.com/bannzai/quickbuy/issues/167 )。
+func shopifyCatalogContext(locale: Locale, region: Locale.Region?) -> [String: String] {
+    // カナリア諸島 (IC)・セウタとメリリャ (EA)・ディエゴ・ガルシア島 (DG) は iOS の地域にあるが、Catalog は「not a recognized ISO-3166-1 alpha-2 country code」で断る (2026-12-27 の実測) ため、属する国・地域のコードにする。
+    let countryCode = region.map { region in
+        switch region.identifier {
+        case "IC", "EA": "ES"
+        case "DG": "IO"
+        default: region.identifier
+        }
+    }
+    guard let countryCode, countryCode != "JP", countryCode.count == 2,
+          let currencyCode = Locale(languageCode: nil, languageRegion: Locale.Region(countryCode)).currency?.identifier,
+          // XXX は ISO 4217 の「通貨なし」。
+          currencyCode != "XXX"
+    else {
+        return ["address_country": "JP", "language": "ja", "currency": "JPY"]
+    }
+    return ["address_country": countryCode, "language": locale.identifier(.bcp47), "currency": currencyCode]
+}
 
 /// Catalog が返す金額 (通貨の最小の単位の整数と通貨)。
 ///
@@ -178,9 +197,9 @@ func retryAfterSeconds(headerValue: String?) -> Int? {
 
 /// Catalog の入口へ送る JSON-RPC の `tools/call` の本文を返す。
 ///
-/// 送るのは、`toolName` と、`catalogArguments` に `context` (日本・日本語・円) を足した `catalog`、`meta.ucp-agent.profile` (`shopifyAgentProfileURLText`) だけ。
+/// 送るのは、`toolName` と、`catalogArguments` に `context` (`shopifyCatalogContext(locale:region:)` の値) を足した `catalog`、`meta.ucp-agent.profile` (`shopifyAgentProfileURLText`) だけ。
 /// 形の出典: documents/research/2026-11-18/search-api-and-amazon-purchase-url.md の実測の要求と、2026-11-19 の実測 (引数を `catalog` で包まないと「Missing required arguments: catalog」が返り、包むと結果が返った)。
-func shopifyCatalogToolCallBody(toolName: String, catalogArguments: [String: Any]) throws -> Data {
+func shopifyCatalogToolCallBody(toolName: String, catalogArguments: [String: Any], context: [String: String]) throws -> Data {
     try JSONSerialization.data(withJSONObject: [
         "jsonrpc": "2.0",
         "id": 1,
@@ -188,7 +207,7 @@ func shopifyCatalogToolCallBody(toolName: String, catalogArguments: [String: Any
         "params": [
             "name": toolName,
             "arguments": [
-                "catalog": catalogArguments.merging(["context": shopifyCatalogContext] as [String: Any]) { argument, _ in argument },
+                "catalog": catalogArguments.merging(["context": context] as [String: Any]) { argument, _ in argument },
                 "meta": ["ucp-agent": ["profile": shopifyAgentProfileURLText]],
             ],
         ],
@@ -202,13 +221,14 @@ private func callShopifyCatalogTool<StructuredContent: Decodable>(
     endpointURL: URL,
     toolName: String,
     catalogArguments: [String: Any],
+    context: [String: String],
     urlSession: URLSession
 ) async throws -> StructuredContent {
     var request = URLRequest(url: endpointURL)
     request.httpMethod = "POST"
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("application/json", forHTTPHeaderField: "Accept")
-    request.httpBody = try shopifyCatalogToolCallBody(toolName: toolName, catalogArguments: catalogArguments)
+    request.httpBody = try shopifyCatalogToolCallBody(toolName: toolName, catalogArguments: catalogArguments, context: context)
     guard let (data, response) = try? await urlSession.data(for: request) else {
         throw ShopifyCatalogError.connectionFailed
     }
@@ -226,19 +246,28 @@ private func callShopifyCatalogTool<StructuredContent: Decodable>(
     return structuredContent
 }
 
-/// 検索語で、日本へ送る日本の店の商品を Global Catalog の `search_catalog` で探し、見つかった商品を返す (最大 `shopifyCatalogSearchLimit` 件)。
+/// 検索語で、買い手の国へ送るその国の店の商品を Global Catalog の `search_catalog` で探し、見つかった商品を返す (最大 `shopifyCatalogSearchLimit` 件)。
 ///
+/// 買い手の国・言語・通貨は、アプリの表示の言語 `locale` と端末の地域 `region` から決める (`shopifyCatalogContext(locale:region:)`)。
 /// `endpointURL` は Global Catalog の入口 (`shopifyGlobalCatalogEndpointURL`。テストでは差し替える)。送るのは検索語・絞り込み・件数・`context`・プロフィールの URL だけ。
 /// 商品バリアントの店 (`seller.url`) がホスト名の形でない商品と、商品バリアントの ID が数字で終わらない商品は、お気に入りにできないので返さない。
-func searchShopifyCatalog(query: String, endpointURL: URL, urlSession: URLSession) async throws -> [ShopifyCatalogProduct] {
-    try await (callShopifyCatalogTool(
+func searchShopifyCatalog(
+    query: String,
+    locale: Locale,
+    region: Locale.Region?,
+    endpointURL: URL,
+    urlSession: URLSession
+) async throws -> [ShopifyCatalogProduct] {
+    let context = shopifyCatalogContext(locale: locale, region: region)
+    return try await (callShopifyCatalogTool(
         endpointURL: endpointURL,
         toolName: "search_catalog",
         catalogArguments: [
             "query": query,
-            "filters": ["ships_to": ["country": "JP"], "ships_from": [["country": "JP"]]],
+            "filters": ["ships_to": ["country": context["address_country"]], "ships_from": [["country": context["address_country"]]]],
             "pagination": ["limit": shopifyCatalogSearchLimit],
         ],
+        context: context,
         urlSession: urlSession
     ) as ShopifyCatalogSearchContent).products.filter { product in
         product.variants.first.map { shopifyCatalogShopDomain(variant: $0) != nil && shopifyVariantNumericID(variantGID: $0.id) != nil } == true
@@ -255,12 +284,15 @@ func shopifyStorefrontCatalogEndpointURL(shopDomain: String) -> URL? {
 /// 店の入口の `get_product` で、商品の種類の選び方と、選んだ値の組の商品バリアントを返す。
 ///
 /// `productID` は商品か商品バリアントの ID (Global Catalog の検索の結果の商品バリアントの ID をそのまま渡せる)。`selected` は選んだ値の組で、nil の時は店が選ぶ組を返す。
+/// 買い手の国・言語・通貨は、検索と同じく `locale` と `region` から決める (`shopifyCatalogContext(locale:region:)`)。
 /// 返る商品の `variants` は、選ばれた組の 1 件だけ (2026-11-18 の実測。documents/research/2026-11-18/search-api-and-amazon-purchase-url.md「1 つの店の中の検索の実測」)。
 /// 店のドメインがホスト名の形でない時と、商品バリアントが 1 件も返らない時は `ShopifyCatalogError.failed` を投げる。
 func loadShopifyStorefrontProduct(
     shopDomain: String,
     productID: String,
     selected: [ShopifyCatalogSelectedOption]?,
+    locale: Locale,
+    region: Locale.Region?,
     urlSession: URLSession
 ) async throws -> ShopifyCatalogProduct {
     guard let endpointURL = shopifyStorefrontCatalogEndpointURL(shopDomain: shopDomain) else {
@@ -271,6 +303,7 @@ func loadShopifyStorefrontProduct(
         toolName: "get_product",
         catalogArguments: (["id": productID] as [String: Any])
             .merging(selected.map { ["selected": $0.map { ["name": $0.name, "label": $0.label] }] as [String: Any] } ?? [:]) { id, _ in id },
+        context: shopifyCatalogContext(locale: locale, region: region),
         urlSession: urlSession
     )
     guard !productContent.product.variants.isEmpty else {
@@ -434,18 +467,23 @@ func shopifyCatalogDetailPriceVariant(
     return isShopifyCatalogPriceFresh(fetchedAt: storefrontFetchedAt, now: now) ? storefrontProduct.variants.first : nil
 }
 
-/// 価格を画面に出す文字列にして返す (例: `¥2,700`)。通貨の最小の単位の整数を、その通貨の小数の桁で割って書く。
-func shopifyCatalogPriceText(money: ShopifyCatalogMoney) -> String {
+/// 価格を、`locale` の言語と `region` の地域の書き方で、画面に出す文字列にして返す (例: 日本では `¥2,700`、ドイツでは `27,00 €`)。通貨の最小の単位の整数を、その通貨の小数の桁で割って書く。
+func shopifyCatalogPriceText(money: ShopifyCatalogMoney, locale: Locale, region: Locale.Region?) -> String {
     (Decimal(money.amount) / pow(10, currencyFractionDigits(currencyCode: money.currency)))
-        .formatted(.currency(code: money.currency).locale(Locale(identifier: "ja_JP")))
+        .formatted(.currency(code: money.currency).locale(regionalLocale(locale: locale, region: region)))
 }
 
-/// 通貨の小数の桁数 (JPY は 0、USD は 2) を返す。
+/// Catalog の金額を数える、通貨の最小の単位の小数の桁数 (JPY は 0、USD は 2、KWD は 3) を返す。
+///
+/// 桁数の出典: ISO 4217 の一覧の 2026-09-17 版の `CcyMnrUnts` (https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml )。
+/// `NumberFormatter` の桁数を使わないのは、画面に出す時の桁数で、ハンガリーの HUF やインドネシアの IDR などを 0 とし、Catalog の金額の単位と違うため
+/// (2026-12-27 の実測で、同じ商品の金額が GBP は 845、HUF は 380000、IDR は 20400000、RSD は 130000 で、どれも 100 分の 1 で数えた値だった。0 で読むと 100 倍の価格になる)。
 private func currencyFractionDigits(currencyCode: String) -> Int {
-    let numberFormatter = NumberFormatter()
-    numberFormatter.numberStyle = .currency
-    numberFormatter.currencyCode = currencyCode
-    return numberFormatter.maximumFractionDigits
+    switch currencyCode {
+    case "BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF": 0
+    case "BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND": 3
+    default: 2
+    }
 }
 
 /// 画面に出している価格を、まだ出してよいかを返す。取得した時刻 `fetchedAt` から `shopifyCatalogPriceCacheSeconds` 秒より前なら true。

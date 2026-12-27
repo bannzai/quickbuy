@@ -27,6 +27,6 @@ PEACE OF MIND
 SUPPORTED STORES
 - Shopify stores that make their product information public
 - Amazon Japan (www.amazon.co.jp) items
-Search finds products from Shopify stores in Japan that ship within Japan. Subscription-only products open the store's home page instead of checkout.
+Search finds products from Shopify stores in the country set as your device's region that ship within that country. Subscription-only products open the store's home page instead of checkout.
 
 Matakau is free. For questions, contact us by email from Settings in the app.

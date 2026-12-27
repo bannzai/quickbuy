@@ -66,9 +66,8 @@ func lastPurchasedText(lastPurchasedAt: Date, now: Date, calendar: Calendar, loc
 ///
 /// `date` が `now` と違う年の時は年も出す。年と日付の区切りは `calendar` (とその time zone) で数える。
 func favoriteDateText(date: Date, now: Date, calendar: Calendar, locale: Locale, region: Locale.Region?) -> String {
-    // 地域を渡さない時は、言語に付いた地域 (pt-BR の BR 等) の書き方にする。
     let dateFormatStyle = Date.FormatStyle(
-        locale: Locale(languageCode: locale.language.languageCode, script: locale.language.script, languageRegion: region ?? locale.language.region),
+        locale: regionalLocale(locale: locale, region: region),
         calendar: calendar,
         timeZone: calendar.timeZone
     ).month().day()

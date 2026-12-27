@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// 日用品・食品のうち、同じ物を定期的に買い直す物として agent が選んだ語 (issue #34。documents/DIRECTION.md「決めたこと」)。
 /// 端末の言語の語で出し、その語で検索する (英語の各語でも Catalog が 20 件を返すことを 2026-11-19 に確かめた。issue #54)。
-/// 「緑茶」から後の 10 語は issue #102 で足した。2026-11-29 に、アプリと同じ要求で日本語と英語の各語を検索し、英語の「Cat food」は 16 件、ほかは 20 件が返った。
+/// 「緑茶」から後の 10 語は issue #102 で足した。2026-11-29 に、日本の店を探す要求で日本語と英語の各語を検索し、英語の「Cat food」は 16 件、ほかは 20 件が返った。
 func homeSuggestedSearchQueries(locale: Locale) -> [String] {
     [
         String(localized: LocalizedStringResource("コーヒー豆", locale: locale)),
@@ -235,7 +235,7 @@ struct HomeView: View {
                         .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
                     if let price = variant.price {
-                        Text(shopifyCatalogPriceText(money: price))
+                        Text(shopifyCatalogPriceText(money: price, locale: appTextLocale, region: Locale.current.region))
                             .font(.subheadline)
                     }
                 }
@@ -281,7 +281,13 @@ struct HomeView: View {
             do {
                 try await applySearchResult(
                     searchID: searchID,
-                    products: searchShopifyCatalog(query: trimmedQuery, endpointURL: shopifyGlobalCatalogEndpointURL, urlSession: .shared)
+                    products: searchShopifyCatalog(
+                        query: trimmedQuery,
+                        locale: appTextLocale,
+                        region: Locale.current.region,
+                        endpointURL: shopifyGlobalCatalogEndpointURL,
+                        urlSession: .shared
+                    )
                 )
             } catch {
                 guard latestSearchID == searchID else {
