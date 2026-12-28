@@ -130,7 +130,7 @@ struct AppStoreScreenshotTests {
             #expect(appStoreScreenshotSearchProducts(locale: language.locale).map { $0.variants.first.flatMap { shopifyCatalogShopDomain(variant: $0) } } == [
                 "mori-coffee.example", "mori-coffee.example", "hoshi-roast.example", "hoshi-roast.example",
             ])
-            #expect(appStoreScreenshotSearchProducts(locale: language.locale).map { $0.variants.first?.price.map { shopifyCatalogPriceText(money: $0) } } == [
+            #expect(appStoreScreenshotSearchProducts(locale: language.locale).map { $0.variants.first?.price.map { shopifyCatalogPriceText(money: $0, locale: Locale(identifier: "ja"), region: .japan) } } == [
                 "¥1,480", "¥1,280", "¥1,350", "¥1,200",
             ])
         }

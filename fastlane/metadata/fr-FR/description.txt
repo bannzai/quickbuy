@@ -27,6 +27,6 @@ EN TOUTE SÉRÉNITÉ
 BOUTIQUES COMPATIBLES
 - Boutiques Shopify qui rendent publiques les informations de leurs produits
 - Produits d'Amazon Japon (www.amazon.co.jp)
-La recherche trouve des produits de boutiques Shopify au Japon qui livrent au Japon. Les produits vendus uniquement par abonnement ouvrent la page d'accueil de la boutique au lieu de la page de paiement.
+La recherche trouve des produits de boutiques Shopify du pays défini comme région de l'appareil qui livrent dans ce pays. Les produits vendus uniquement par abonnement ouvrent la page d'accueil de la boutique au lieu de la page de paiement.
 
 Matakau est gratuit. Pour toute question, contactez-nous par e-mail depuis Réglages dans l'app.

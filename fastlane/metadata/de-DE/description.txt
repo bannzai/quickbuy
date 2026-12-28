@@ -27,6 +27,6 @@ SICHERHEIT
 UNTERSTÜTZTE SHOPS
 - Shopify-Shops, die ihre Produktinformationen öffentlich machen
 - Produkte von Amazon Japan (www.amazon.co.jp)
-Die Suche findet Produkte aus Shopify-Shops in Japan, die innerhalb Japans liefern. Produkte, die nur im Abo verkauft werden, öffnen statt der Kasse die Startseite des Shops.
+Die Suche findet Produkte aus Shopify-Shops in dem Land, das als Region deines Geräts eingestellt ist, die innerhalb dieses Landes liefern. Produkte, die nur im Abo verkauft werden, öffnen statt der Kasse die Startseite des Shops.
 
 Matakau ist kostenlos. Bei Fragen schreib uns per E-Mail über die Einstellungen in der App.
