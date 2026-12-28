@@ -89,8 +89,8 @@ struct FavoritesWidgetView: View {
             if favorites.isEmpty {
                 FavoritesWidgetMessage(
                     systemImageName: "cart",
-                    title: String(localized: LocalizedStringResource("お気に入りはまだありません", locale: appTextLocale)),
-                    description: String(localized: LocalizedStringResource("アプリで商品を登録すると\nここに並びます", locale: appTextLocale))
+                    title: favoritesWidgetEmptyTitle(locale: appTextLocale),
+                    description: favoritesWidgetEmptyDescription(locale: appTextLocale)
                 )
             } else if widgetFamily == .systemSmall {
                 VStack(alignment: .leading, spacing: 6) {
@@ -101,7 +101,7 @@ struct FavoritesWidgetView: View {
             } else {
                 VStack(alignment: .leading, spacing: isFavoritesWidgetLargeLayout(widgetFamily: widgetFamily) ? 10 : 8) {
                     if isFavoritesWidgetLargeLayout(widgetFamily: widgetFamily) {
-                        Text(String(localized: LocalizedStringResource("Matakau のお気に入り", locale: appTextLocale)))
+                        Text(favoritesWidgetHeadingText(locale: appTextLocale))
                             .font(.footnote.weight(.heavy))
                             .foregroundStyle(quickBuyAccentColor)
                     }
@@ -121,11 +121,7 @@ struct FavoritesWidgetView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         } else {
-            FavoritesWidgetMessage(
-                systemImageName: "exclamationmark.triangle",
-                title: String(localized: LocalizedStringResource("お気に入りを読み込めません", locale: appTextLocale)),
-                description: nil
-            )
+            FavoritesWidgetMessage(systemImageName: "exclamationmark.triangle", title: favoritesWidgetUnreadableTitle(locale: appTextLocale), description: nil)
         }
     }
 }
@@ -199,7 +195,7 @@ struct FavoriteWidgetRowDetail: View {
             .foregroundStyle(.secondary)
             .lineLimit(1)
         if let reminder = favorite.reminder, isReminderDue(reminder: reminder, now: now) {
-            Text(String(localized: LocalizedStringResource("そろそろ買う頃", locale: appTextLocale)))
+            Text(reminderStatusText(reminder: reminder, now: now, locale: appTextLocale))
                 .font(.caption.bold())
                 .foregroundStyle(reminderDueColor)
                 .lineLimit(1)
