@@ -75,7 +75,7 @@ struct FavoritesTimelineProvider: TimelineProvider {
 ///
 /// 行の「カートイン」以外の場所をタップした時は、アプリのお気に入りの一覧が開く (ウィジェットのタップの既定の動き)。
 ///
-/// ウィジェットの文は、`Text` に文言を直接渡さず、`appTextLocale` の言語の文字列にしてから渡す。直接渡すと、見出しとボタンが別の言語になることがある (日本語の端末で見出しだけ英語、イタリア語の端末で見出しだけ日本語。https://github.com/bannzai/quickbuy/issues/174 )。
+/// ウィジェットの文は、`Text` に文言を直接渡さず、`appTextLocale` の言語の文字列にしてから渡す。直接渡すと言語を SwiftUI が決め、ボタンと別の言語になることがある (イタリア語だけの端末で、見出しだけ日本語になることを実測した。日本語の端末で見出しだけ英語になった 1 回の原因は特定できていない。https://github.com/bannzai/quickbuy/issues/174 )。
 struct FavoritesWidgetView: View {
     /// 表示する内容。
     let entry: FavoritesTimelineEntry
