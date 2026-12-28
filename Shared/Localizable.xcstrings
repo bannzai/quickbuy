@@ -1248,6 +1248,12 @@
             "value" : "Favoris de Matakau"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matakau のお気に入り"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
