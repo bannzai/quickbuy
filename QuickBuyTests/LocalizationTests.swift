@@ -189,6 +189,18 @@ struct LocalizationTests {
         }
     }
 
+    /// 文字列カタログを入れた 3 つの bundle (アプリ・ウィジェット・共有メニューの拡張) が、9 つの言語のフォルダをすべて持つ。
+    ///
+    /// `Bundle.localizations` は、フォルダが無くても `CFBundleDevelopmentRegion` の言語 (日本語) を含むため、フォルダの中のファイルの有無で確かめる。
+    /// 日本語のフォルダが無いと、日本語の端末で「カートイン」を押した後のウィジェットの見出しが英語になる (issue #174)。
+    @Test(arguments: ["", "PlugIns/QuickBuyWidget.appex", "PlugIns/QuickBuyShare.appex"])
+    func 九つの言語のフォルダがbundleに入っている(bundlePath: String) {
+        for localization in ["ja", "en", "es", "fr", "de", "pt-BR", "ko", "zh-Hans", "zh-Hant"] {
+            let stringsFileURL = Bundle.main.bundleURL.appending(path: "\(bundlePath)/\(localization).lproj/Localizable.strings")
+            #expect(FileManager.default.fileExists(atPath: stringsFileURL.path), "\(stringsFileURL.path)")
+        }
+    }
+
     /// 購入画面の上のバーの「ブラウザで開く」が、英語と足した 7 つの言語でその言語の訳で引ける。訳が無いと、その言語の端末で日本語のまま出る。
     @Test(arguments: [
         ("en", "Open in Browser"), ("es", "Abrir en el navegador"), ("fr", "Ouvrir dans le navigateur"), ("de", "Im Browser öffnen"),
