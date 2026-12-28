@@ -1,2 +1,1 @@
-- Vous pouvez désormais ajouter des produits Amazon Japon (www.amazon.co.jp) à vos favoris. Collez l'URL de la page du produit ou choisissez Matakau dans le menu de partage
-- Les favoris Amazon ouvrent, après confirmation, la page d'ajout au panier d'Amazon avec la quantité choisie (vous ajoutez l'article au panier sur Amazon)
+- La recherche trouve désormais des produits de boutiques du pays défini comme région sur votre appareil, avec les prix dans la devise de ce pays
