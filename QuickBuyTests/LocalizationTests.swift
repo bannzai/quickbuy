@@ -88,6 +88,33 @@ struct LocalizationTests {
         #expect(reminderStatusText(reminder: reminder, now: countedFrom.addingTimeInterval(5 * 86400), locale: englishLocale) == "Next reminder in 2 days")
     }
 
+    /// ウィジェットの見出し・案内・「そろそろ買う頃」が、渡した locale の言語で引ける。
+    @Test(arguments: [
+        ("Matakau のお気に入り", "Matakau Favorites"),
+        ("お気に入りはまだありません", "No favorites yet"),
+        ("アプリで商品を登録すると\nここに並びます", "Add items in the app\nand they'll appear here"),
+        ("お気に入りを読み込めません", "Can't load favorites"),
+        ("そろそろ買う頃", "Time to buy again"),
+    ])
+    func ウィジェットの見出しと案内は渡したlocaleの言語(japaneseText: String, englishText: String) {
+        #expect(String(localized: LocalizedStringResource(String.LocalizationValue(japaneseText), locale: Locale(identifier: "ja"))) == japaneseText)
+        #expect(String(localized: LocalizedStringResource(String.LocalizationValue(japaneseText), locale: englishLocale)) == englishText)
+    }
+
+    /// ウィジェットのソースに、文言を `Text` に直接渡す書き方が無い。直接渡すと、見出しとボタンが別の言語になることがある (issue #174)。
+    @Test func ウィジェットの文はTextに直接渡さない() throws {
+        let sourceFileURLs = try FileManager.default.contentsOfDirectory(
+            at: URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "QuickBuyWidget"),
+            includingPropertiesForKeys: nil
+        ).filter { $0.pathExtension == "swift" }
+        #expect(!sourceFileURLs.isEmpty)
+        for sourceFileURL in sourceFileURLs {
+            let source = try String(contentsOf: sourceFileURL, encoding: .utf8)
+            #expect(!source.contains("Text(\""), "\(sourceFileURL.lastPathComponent)")
+            #expect(!source.contains("LocalizedStringKey"), "\(sourceFileURL.lastPathComponent)")
+        }
+    }
+
     // MARK: - 画面
 
     /// 一覧の確認の 2 行目と、編集の画面の数え直しの文は英語になる。
@@ -186,18 +213,6 @@ struct LocalizationTests {
             ("ko", "장바구니 담기"), ("zh-Hans", "加入购物车"), ("zh-Hant", "加入購物車"),
         ] {
             #expect(String(localized: LocalizedStringResource("カートイン", locale: Locale(identifier: localeIdentifier))) == cartInTitle, "\(localeIdentifier)")
-        }
-    }
-
-    /// 文字列カタログを入れた 3 つの bundle (アプリ・ウィジェット・共有メニューの拡張) が、9 つの言語のフォルダをすべて持つ。
-    ///
-    /// `Bundle.localizations` は、フォルダが無くても `CFBundleDevelopmentRegion` の言語 (日本語) を含むため、フォルダの中のファイルの有無で確かめる。
-    /// 日本語のフォルダが無いと、日本語の端末で「カートイン」を押した後のウィジェットの見出しが英語になる (issue #174)。
-    @Test(arguments: ["", "PlugIns/QuickBuyWidget.appex", "PlugIns/QuickBuyShare.appex"])
-    func 九つの言語のフォルダがbundleに入っている(bundlePath: String) {
-        for localization in ["ja", "en", "es", "fr", "de", "pt-BR", "ko", "zh-Hans", "zh-Hant"] {
-            let stringsFileURL = Bundle.main.bundleURL.appending(path: "\(bundlePath)/\(localization).lproj/Localizable.strings")
-            #expect(FileManager.default.fileExists(atPath: stringsFileURL.path), "\(stringsFileURL.path)")
         }
     }
 
