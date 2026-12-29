@@ -34,6 +34,10 @@ let shopifyCatalogContentCacheSeconds: TimeInterval = 24 * 60 * 60
 /// 国は ISO 3166-1 の 2 文字のコード、言語は BCP 47 の形 (例: `zh-Hans`)、通貨はその国の ISO 4217 のコード。
 /// 地域が日本の時、取れない時 (nil)、国と通貨が決まらない時 (`419` のような複数の国の地域や、通貨の無い南極・クリッパートン島) は、表示の言語によらず日本・日本語・円を返す。
 /// 地域が決まらない時を日本にするのは、国に合わせる前の動きを変えないため (https://github.com/bannzai/quickbuy/issues/167 )。
+///
+/// `language` の値の一覧と、知らない値の扱いは、公式の文書 (https://shopify.dev/docs/agents/catalog/global-catalog ・ https://shopify.dev/docs/agents/catalog/storefront-catalog ) に見つからなかった。
+/// 2026-12-29 の実測では、アプリの 9 言語の値 (`ja`・`en`・`es`・`fr`・`de`・`pt-BR`・`ko`・`zh-Hans`・`zh-Hant`) は、Global Catalog の `search_catalog` でも、アメリカとスペインの 2 つの店の `get_product` でも、すべて HTTP 200 で商品が返った。
+/// 実在しない言語 (`xx`・`zz-ZZ`) は、店の入口が HTTP 500 で断った (アメリカの店で実測)。アプリの言語を足す時は、その値が店の入口でも通ることを確かめる。
 func shopifyCatalogContext(locale: Locale, region: Locale.Region?) -> [String: String] {
     // カナリア諸島 (IC)・セウタとメリリャ (EA)・ディエゴ・ガルシア島 (DG) は iOS の地域にあるが、Catalog は「not a recognized ISO-3166-1 alpha-2 country code」で断る (2026-12-27 の実測) ため、属する国・地域のコードにする。
     let countryCode = region.map { region in
