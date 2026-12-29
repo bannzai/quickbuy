@@ -74,6 +74,8 @@ struct FavoritesTimelineProvider: TimelineProvider {
 /// ウィジェットの見た目。お気に入りを大きさに入る数だけ 1 件 1 行で並べる。お気に入りが無い時は登録を促し、保存先を読めなかった時はその旨を出す。
 ///
 /// 行の「カートイン」以外の場所をタップした時は、アプリのお気に入りの一覧が開く (ウィジェットのタップの既定の動き)。
+///
+/// ウィジェットの文は、`Text` に文言を直接渡さず、`appTextLocale` の言語の文字列にしてから渡す。直接渡すと言語を SwiftUI が決め、ボタンと別の言語になることがある (イタリア語だけの端末で、見出しだけ日本語になることを実測した。日本語の端末で見出しだけ英語になった 1 回の原因は特定できていない。https://github.com/bannzai/quickbuy/issues/174 )。
 struct FavoritesWidgetView: View {
     /// 表示する内容。
     let entry: FavoritesTimelineEntry
@@ -87,8 +89,8 @@ struct FavoritesWidgetView: View {
             if favorites.isEmpty {
                 FavoritesWidgetMessage(
                     systemImageName: "cart",
-                    title: "お気に入りはまだありません",
-                    description: "アプリで商品を登録すると\nここに並びます"
+                    title: favoritesWidgetEmptyTitle(locale: appTextLocale),
+                    description: favoritesWidgetEmptyDescription(locale: appTextLocale)
                 )
             } else if widgetFamily == .systemSmall {
                 VStack(alignment: .leading, spacing: 6) {
@@ -99,7 +101,7 @@ struct FavoritesWidgetView: View {
             } else {
                 VStack(alignment: .leading, spacing: isFavoritesWidgetLargeLayout(widgetFamily: widgetFamily) ? 10 : 8) {
                     if isFavoritesWidgetLargeLayout(widgetFamily: widgetFamily) {
-                        Text("Matakau のお気に入り")
+                        Text(favoritesWidgetHeadingText(locale: appTextLocale))
                             .font(.footnote.weight(.heavy))
                             .foregroundStyle(quickBuyAccentColor)
                     }
@@ -119,7 +121,7 @@ struct FavoritesWidgetView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         } else {
-            FavoritesWidgetMessage(systemImageName: "exclamationmark.triangle", title: "お気に入りを読み込めません", description: nil)
+            FavoritesWidgetMessage(systemImageName: "exclamationmark.triangle", title: favoritesWidgetUnreadableTitle(locale: appTextLocale), description: nil)
         }
     }
 }
@@ -193,7 +195,7 @@ struct FavoriteWidgetRowDetail: View {
             .foregroundStyle(.secondary)
             .lineLimit(1)
         if let reminder = favorite.reminder, isReminderDue(reminder: reminder, now: now) {
-            Text("そろそろ買う頃")
+            Text(reminderStatusText(reminder: reminder, now: now, locale: appTextLocale))
                 .font(.caption.bold())
                 .foregroundStyle(reminderDueColor)
                 .lineLimit(1)
@@ -260,9 +262,9 @@ struct FavoritesWidgetMessage: View {
     /// 上に出すアイコンの SF Symbols の名前。
     let systemImageName: String
     /// 見出し。
-    let title: LocalizedStringKey
+    let title: String
     /// 見出しの下の説明。無ければ nil。
-    let description: LocalizedStringKey?
+    let description: String?
 
     /// アイコン・見出し・説明。
     var body: some View {

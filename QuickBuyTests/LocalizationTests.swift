@@ -88,6 +88,35 @@ struct LocalizationTests {
         #expect(reminderStatusText(reminder: reminder, now: countedFrom.addingTimeInterval(5 * 86400), locale: englishLocale) == "Next reminder in 2 days")
     }
 
+    /// ウィジェットの見出しと案内は、渡した locale の言語になる。
+    @Test func ウィジェットの見出しと案内は渡したlocaleの言語() {
+        let japaneseLocale = Locale(identifier: "ja")
+        #expect(favoritesWidgetHeadingText(locale: japaneseLocale) == "Matakau のお気に入り")
+        #expect(favoritesWidgetHeadingText(locale: englishLocale) == "Matakau Favorites")
+        #expect(favoritesWidgetEmptyTitle(locale: japaneseLocale) == "お気に入りはまだありません")
+        #expect(favoritesWidgetEmptyTitle(locale: englishLocale) == "No favorites yet")
+        #expect(favoritesWidgetEmptyDescription(locale: japaneseLocale) == "アプリで商品を登録すると\nここに並びます")
+        #expect(favoritesWidgetEmptyDescription(locale: englishLocale) == "Add items in the app\nand they'll appear here")
+        #expect(favoritesWidgetUnreadableTitle(locale: japaneseLocale) == "お気に入りを読み込めません")
+        #expect(favoritesWidgetUnreadableTitle(locale: englishLocale) == "Can't load favorites")
+    }
+
+    /// ウィジェットのソースに、文言を `Text` と `FavoritesWidgetMessage` に直接渡す書き方と、`appTextLocale` 以外の言語で文を作る書き方が無い。直接渡すと、見出しとボタンが別の言語になることや、訳が引かれずどの端末でも日本語になることがある (issue #174)。
+    @Test func ウィジェットの文はTextに直接渡さない() throws {
+        let sourceFileURLs = try FileManager.default.contentsOfDirectory(
+            at: URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "QuickBuyWidget"),
+            includingPropertiesForKeys: nil
+        ).filter { $0.pathExtension == "swift" }
+        #expect(!sourceFileURLs.isEmpty)
+        for sourceFileURL in sourceFileURLs {
+            let source = try String(contentsOf: sourceFileURL, encoding: .utf8)
+            #expect(!source.contains(#/Text\(\s*("|LocalizedStringResource)/#), "\(sourceFileURL.lastPathComponent)")
+            #expect(!source.contains(#/locale:(?!\s*appTextLocale|\))/#), "\(sourceFileURL.lastPathComponent)")
+            #expect(!source.contains("LocalizedStringKey"), "\(sourceFileURL.lastPathComponent)")
+            #expect(!source.contains(#/FavoritesWidgetMessage\((?:[^()]|\([^()]*\))*?(title|description):\s*"/#), "\(sourceFileURL.lastPathComponent)")
+        }
+    }
+
     // MARK: - 画面
 
     /// 一覧の確認の 2 行目と、編集の画面の数え直しの文は英語になる。
