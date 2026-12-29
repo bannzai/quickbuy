@@ -50,6 +50,26 @@ func isFavoritesWidgetLargeLayout(widgetFamily: WidgetFamily) -> Bool {
     return widgetFamily == .systemLarge
 }
 
+/// ウィジェットの大きい並べ方の見出しを `locale` の言語で返す。
+func favoritesWidgetHeadingText(locale: Locale) -> String {
+    String(localized: LocalizedStringResource("Matakau のお気に入り", locale: locale))
+}
+
+/// お気に入りが無い時のウィジェットの案内の、1 行目の太字の文を `locale` の言語で返す。
+func favoritesWidgetEmptyTitle(locale: Locale) -> String {
+    String(localized: LocalizedStringResource("お気に入りはまだありません", locale: locale))
+}
+
+/// お気に入りが無い時のウィジェットの案内の、太字の文の下に出す説明を `locale` の言語で返す。
+func favoritesWidgetEmptyDescription(locale: Locale) -> String {
+    String(localized: LocalizedStringResource("アプリで商品を登録すると\nここに並びます", locale: locale))
+}
+
+/// 保存先を読めない時のウィジェットの案内を `locale` の言語で返す。
+func favoritesWidgetUnreadableTitle(locale: Locale) -> String {
+    String(localized: LocalizedStringResource("お気に入りを読み込めません", locale: locale))
+}
+
 /// 保存済みのお気に入りの並びから、ウィジェットに表示するものを返す。並びの先頭から、その大きさの上限までを保存した並びのまま返す。
 func widgetFavorites(favorites: [Favorite], widgetFamily: WidgetFamily) -> [Favorite] {
     Array(favorites.prefix(favoritesWidgetCapacity(widgetFamily: widgetFamily)))
