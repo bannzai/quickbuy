@@ -6,10 +6,11 @@
 #
 # 入力: 環境変数 SNAPSHOT_SIMULATOR_NAME (simulator の名前)・SNAPSHOT_SIMULATOR_OS (iOS の版)。TEST_RUNNER_SNAPSHOT_TESTING_RECORD は
 #   all = 比べずに全件を撮り直す / failed = 比べて、一致しなかった画像だけを撮り直す
-# 終了コード: 0 = 全言語が基準画像と一致した、または all で全件を撮り直した / 1 = 一致しない画像か基準画像の無い画像があり撮り直した、または画面が Catalog へ送る値が違った /
-#   2 = 全件は撮れていない (環境変数が空・simulator が無い・ビルドの失敗・テストが飛ばされた・描画の失敗)
-# 出力: 全件を撮れて、撮り直した画像がある時だけ、環境変数 GITHUB_OUTPUT のファイルに recorded=true を書く。
-#   2 で終わった時の基準画像のディレクトリには古い画像が混ざるため、基準画像として取り込ませない
+# 終了コード: 0 = 全言語が基準画像と一致した、または all で全件を撮り直した / 1 = 一致しない画像か基準画像の無い画像があり、撮り直した /
+#   2 = 全件は撮れていない (環境変数が空・simulator が無い・ビルドの失敗・テストが飛ばされた・描画の失敗) /
+#   3 = 画面が Catalog へ送る値が違った (撮り直しでは直らないため、all でも失敗にする)
+# 出力: 0 か 1 で終わり、撮り直した画像がある時だけ、環境変数 GITHUB_OUTPUT のファイルに recorded=true を書く。
+#   2 で終わった時の基準画像のディレクトリには古い画像が混ざり、3 で終わった時の画像は誤った値を送る版のもののため、基準画像として取り込ませない
 # 途中の言語が失敗しても、残りの言語を実行してから終える (1 回の実行で全言語の画像を見られるようにするため)。
 set -euo pipefail
 
@@ -35,6 +36,7 @@ xcrun simctl bootstatus "$simulator_id" -b || exit 2
 test_log=$(mktemp)
 failed_languages=()
 incomplete_languages=()
+wrong_context_languages=()
 # 言語:地域。地域は日付の書き方に効くため、言語ごとに固定する
 for language_and_region in ja:JP en:US es:ES fr:FR de:DE pt-BR:BR ko:KR zh-Hans:CN zh-Hant:TW; do
   language="${language_and_region%%:*}"
@@ -50,6 +52,13 @@ for language_and_region in ja:JP en:US es:ES fr:FR de:DE pt-BR:BR ko:KR zh-Hans:
   if [ "$captured_count" != "$screen_count" ]; then
     incomplete_languages+=("$language ($captured_count/${screen_count:-不明})")
   fi
+
+  # Catalog へ送る値が合うたびに「CATALOG_CONTEXT_MATCHED=<画面>.<言語> TOTAL=<Catalog を呼ぶ画面の総数>」を出す
+  matched_count=$(grep -oE "CATALOG_CONTEXT_MATCHED=[A-Za-z]+\.$language TOTAL=" "$test_log" | sort -u | wc -l | tr -d ' ' || true)
+  catalog_screen_count=$(grep -oE 'TOTAL=[0-9]+' "$test_log" | head -n 1 | cut -d= -f2 || true)
+  if [ "$matched_count" != "$catalog_screen_count" ]; then
+    wrong_context_languages+=("$language ($matched_count/${catalog_screen_count:-不明})")
+  fi
 done
 
 if [ "${#incomplete_languages[@]}" -gt 0 ]; then
@@ -57,11 +66,16 @@ if [ "${#incomplete_languages[@]}" -gt 0 ]; then
   exit 2
 fi
 
+if [ "${#wrong_context_languages[@]}" -gt 0 ]; then
+  echo "画面が Catalog へ送る値が違った言語 (合った画面の数/Catalog を呼ぶ画面の数): ${wrong_context_languages[*]}" >&2
+  exit 3
+fi
+
 if [ "${#failed_languages[@]}" -gt 0 ]; then
   # GitHub Actions の外では GITHUB_OUTPUT が無く、読む後続の step も無いため捨てる
   echo "recorded=true" >> "${GITHUB_OUTPUT:-/dev/null}"
   if [ "${TEST_RUNNER_SNAPSHOT_TESTING_RECORD:-}" != all ]; then
-    echo "基準画像と一致しないか、画面が Catalog へ送る値が違った言語: ${failed_languages[*]}" >&2
+    echo "基準画像と一致しなかった言語: ${failed_languages[*]}" >&2
     exit 1
   fi
 fi

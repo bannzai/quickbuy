@@ -114,10 +114,13 @@ struct ScreenSnapshotTests {
         "zh-Hant": ["address_country": "TW", "language": "zh-Hant", "currency": "TWD"],
     ]
 
-    /// Catalog を呼ぶ 3 つの画面は、端末の地域の国と通貨、アプリの表示の言語を送る。
+    /// 開いた時に Catalog を呼ぶ画面。
+    private nonisolated static let catalogScreens: [Screen] = [.home, .productDetail, .catalogAddFavorite]
+
+    /// Catalog を呼ぶ画面は、端末の地域の国と通貨、アプリの表示の言語を送る。
     ///
     /// 地域が日本の時は、画面が地域を渡さなくても同じ値になる。渡し忘れと固定値は、日本以外の 8 言語の起動で見つかる。
-    @Test(arguments: [Screen.home, .productDetail, .catalogAddFavorite])
+    @Test(arguments: catalogScreens)
     func 画面からの要求は端末の地域と表示の言語の値を送る(screen: Screen) async throws {
         let language = try #require(snapshotLanguage)
         try #require(Bundle.main.preferredLocalizations.first == language)
@@ -133,11 +136,12 @@ struct ScreenSnapshotTests {
         StubURLProtocol.requestedBodiesByURLText.withLock { $0[endpointURLText] = nil }
         _ = try await renderedImage(rootView: view(screen: screen, favoritesFileURL: favoritesFileURL))
 
-        let catalogs = try ShopifyCatalogTests.requestedCatalogArguments(urlText: endpointURLText)
-        #expect(!catalogs.isEmpty)
-        for catalog in catalogs {
-            #expect(try catalog["context"] as? [String: String] == #require(Self.expectedCatalogContexts[language]))
-        }
+        try #require(
+            try Set(ShopifyCatalogTests.requestedCatalogArguments(urlText: endpointURLText).map { $0["context"] as? [String: String] })
+                == [#require(Self.expectedCatalogContexts[language])]
+        )
+        // 送る値が合ったことを run-ios-snapshot-tests.sh に伝える。xcodebuild の終了コードだけでは、画像の不一致と見分けられないため。
+        FileHandle.standardOutput.write(Data("\nCATALOG_CONTEXT_MATCHED=\(screen.rawValue).\(language) TOTAL=\(Self.catalogScreens.count)\n".utf8))
     }
 
     /// 画面 `screen` を、固定のデータを入れて返す。お気に入りは `favoritesFileURL` に保存する。
