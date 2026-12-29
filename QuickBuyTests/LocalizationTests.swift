@@ -110,7 +110,7 @@ struct LocalizationTests {
         #expect(!sourceFileURLs.isEmpty)
         for sourceFileURL in sourceFileURLs {
             let source = try String(contentsOf: sourceFileURL, encoding: .utf8)
-            #expect(!source.contains("Text(\""), "\(sourceFileURL.lastPathComponent)")
+            #expect(!source.contains(#/Text\(\s*"/#), "\(sourceFileURL.lastPathComponent)")
             #expect(!source.contains("LocalizedStringKey"), "\(sourceFileURL.lastPathComponent)")
         }
     }
