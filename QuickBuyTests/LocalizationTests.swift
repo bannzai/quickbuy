@@ -101,7 +101,7 @@ struct LocalizationTests {
         #expect(favoritesWidgetUnreadableTitle(locale: englishLocale) == "Can't load favorites")
     }
 
-    /// ウィジェットのソースに、文言を `Text` に直接渡す書き方と、`appTextLocale` 以外の言語で文を作る書き方が無い。直接渡すと、見出しとボタンが別の言語になることがある (issue #174)。
+    /// ウィジェットのソースに、文言を `Text` と `FavoritesWidgetMessage` に直接渡す書き方と、`appTextLocale` 以外の言語で文を作る書き方が無い。直接渡すと、見出しとボタンが別の言語になることや、訳が引かれずどの端末でも日本語になることがある (issue #174)。
     @Test func ウィジェットの文はTextに直接渡さない() throws {
         let sourceFileURLs = try FileManager.default.contentsOfDirectory(
             at: URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "QuickBuyWidget"),
@@ -113,6 +113,7 @@ struct LocalizationTests {
             #expect(!source.contains(#/Text\(\s*("|LocalizedStringResource)/#), "\(sourceFileURL.lastPathComponent)")
             #expect(!source.contains(#/locale:(?!\s*appTextLocale|\))/#), "\(sourceFileURL.lastPathComponent)")
             #expect(!source.contains("LocalizedStringKey"), "\(sourceFileURL.lastPathComponent)")
+            #expect(!source.contains(#/FavoritesWidgetMessage\((?:[^()]|\([^()]*\))*?(title|description):\s*"/#), "\(sourceFileURL.lastPathComponent)")
         }
     }
 
