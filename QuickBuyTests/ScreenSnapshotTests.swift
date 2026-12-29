@@ -8,7 +8,7 @@ import UIKit
 /// 撮る言語。snapshot テストとして起動していない時 (ほかの CI の全テストの実行等) は nil。
 private let snapshotLanguage = ProcessInfo.processInfo.environment["QUICKBUY_SNAPSHOT_LANGUAGE"]
 
-/// 画面を描いて基準画像 (`__Snapshots__/`) と比べるテスト。
+/// 画面を描いて、基準画像 (`__Snapshots__/`) と、画面が Catalog へ送る値を確かめるテスト。
 ///
 /// 環境変数 `QUICKBUY_SNAPSHOT_LANGUAGE` の言語で起動した時だけ動く。`scripts/snapshot_testing/run-ios-snapshot-tests.sh` が言語ごとに起動する。
 /// 基準画像は `.github/workflows/snapshot-testing.yml` の simulator で撮ったものだけを使う (機種と OS で描画が変わるため)。
@@ -99,6 +99,45 @@ struct ScreenSnapshotTests {
             named: language,
             testName: screen.rawValue
         )
+    }
+
+    /// 起動した言語 (run-ios-snapshot-tests.sh が言語ごとに決めた地域で起動する) ごとの、Catalog へ送るはずの買い手の国・言語・通貨。
+    private nonisolated static let expectedCatalogContexts = [
+        "ja": ["address_country": "JP", "language": "ja", "currency": "JPY"],
+        "en": ["address_country": "US", "language": "en", "currency": "USD"],
+        "es": ["address_country": "ES", "language": "es", "currency": "EUR"],
+        "fr": ["address_country": "FR", "language": "fr", "currency": "EUR"],
+        "de": ["address_country": "DE", "language": "de", "currency": "EUR"],
+        "pt-BR": ["address_country": "BR", "language": "pt-BR", "currency": "BRL"],
+        "ko": ["address_country": "KR", "language": "ko", "currency": "KRW"],
+        "zh-Hans": ["address_country": "CN", "language": "zh-Hans", "currency": "CNY"],
+        "zh-Hant": ["address_country": "TW", "language": "zh-Hant", "currency": "TWD"],
+    ]
+
+    /// Catalog を呼ぶ 3 つの画面は、端末の地域の国と通貨、アプリの表示の言語を送る。
+    ///
+    /// 地域が日本の時は、画面が地域を渡さなくても同じ値になる。渡し忘れと固定値は、日本以外の 8 言語の起動で見つかる。
+    @Test(arguments: [Screen.home, .productDetail, .catalogAddFavorite])
+    func 画面からの要求は端末の地域と表示の言語の値を送る(screen: Screen) async throws {
+        let language = try #require(snapshotLanguage)
+        try #require(Bundle.main.preferredLocalizations.first == language)
+
+        let favoritesFileURL = FileManager.default.temporaryDirectory.appending(path: "snapshot-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: favoritesFileURL) }
+        // トップページは `URLSession.shared` で検索するため、共有の通信も差し替える。
+        URLProtocol.registerClass(StubURLProtocol.self)
+        defer { URLProtocol.unregisterClass(StubURLProtocol.self) }
+
+        let endpointURLText = try #require(screen == .home ? shopifyGlobalCatalogEndpointURL : shopifyStorefrontCatalogEndpointURL(shopDomain: Self.shopDomain)).absoluteString
+        // ほかのテストが描いた画面の要求を数えないよう、描く前に消す。
+        StubURLProtocol.requestedBodiesByURLText.withLock { $0[endpointURLText] = nil }
+        _ = try await renderedImage(rootView: view(screen: screen, favoritesFileURL: favoritesFileURL))
+
+        let catalogs = try ShopifyCatalogTests.requestedCatalogArguments(urlText: endpointURLText)
+        #expect(!catalogs.isEmpty)
+        for catalog in catalogs {
+            #expect(try catalog["context"] as? [String: String] == #require(Self.expectedCatalogContexts[language]))
+        }
     }
 
     /// 画面 `screen` を、固定のデータを入れて返す。お気に入りは `favoritesFileURL` に保存する。

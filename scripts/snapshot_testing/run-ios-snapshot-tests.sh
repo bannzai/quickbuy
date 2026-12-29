@@ -6,7 +6,7 @@
 #
 # 入力: 環境変数 SNAPSHOT_SIMULATOR_NAME (simulator の名前)・SNAPSHOT_SIMULATOR_OS (iOS の版)。TEST_RUNNER_SNAPSHOT_TESTING_RECORD は
 #   all = 比べずに全件を撮り直す / failed = 比べて、一致しなかった画像だけを撮り直す
-# 終了コード: 0 = 全言語が基準画像と一致した、または all で全件を撮り直した / 1 = 一致しない画像か基準画像の無い画像があり、撮り直した /
+# 終了コード: 0 = 全言語が基準画像と一致した、または all で全件を撮り直した / 1 = 一致しない画像か基準画像の無い画像があり撮り直した、または画面が Catalog へ送る値が違った /
 #   2 = 全件は撮れていない (環境変数が空・simulator が無い・ビルドの失敗・テストが飛ばされた・描画の失敗)
 # 出力: 全件を撮れて、撮り直した画像がある時だけ、環境変数 GITHUB_OUTPUT のファイルに recorded=true を書く。
 #   2 で終わった時の基準画像のディレクトリには古い画像が混ざるため、基準画像として取り込ませない
@@ -61,7 +61,7 @@ if [ "${#failed_languages[@]}" -gt 0 ]; then
   # GitHub Actions の外では GITHUB_OUTPUT が無く、読む後続の step も無いため捨てる
   echo "recorded=true" >> "${GITHUB_OUTPUT:-/dev/null}"
   if [ "${TEST_RUNNER_SNAPSHOT_TESTING_RECORD:-}" != all ]; then
-    echo "基準画像と一致しなかった言語: ${failed_languages[*]}" >&2
+    echo "基準画像と一致しないか、画面が Catalog へ送る値が違った言語: ${failed_languages[*]}" >&2
     exit 1
   fi
 fi
