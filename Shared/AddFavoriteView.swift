@@ -12,6 +12,9 @@ struct AddFavoriteView: View {
     let favoritesFileURL: URL
     /// 商品の情報を取得する通信。
     let urlSession: URLSession
+    /// 利用者が選んだ操作と確認の画面のお気に入りを、保存先のファイルに反映する処理。
+    /// アプリの中では利用の記録も取る `finishFavoriteAddition` を、Firebase を入れていない共有メニューの拡張では記録を取らない `finishFavoriteAddition` を渡す。
+    let finishAddition: (FavoriteAdditionChoice, [Favorite], URL) throws -> Void
     /// この画面を閉じる処理。保存した後と、やめた時に呼ぶ。
     let onFinish: () -> Void
 
@@ -236,11 +239,7 @@ struct AddFavoriteView: View {
     /// 利用者が選んだ操作を保存に反映して画面を閉じる。確認の画面に進む前の「やめる」は、保存するものが無いので閉じるだけ。
     private func finish(choice: FavoriteAdditionChoice) {
         do {
-            try finishFavoriteAddition(
-                choice: choice,
-                favorites: confirmedFavorites(confirmation: confirmation),
-                fileURL: favoritesFileURL
-            )
+            try finishAddition(choice, confirmedFavorites(confirmation: confirmation), favoritesFileURL)
             onFinish()
         } catch {
             isSaveFailed = true

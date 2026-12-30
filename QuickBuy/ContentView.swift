@@ -78,7 +78,7 @@ struct ContentView: View {
             // 選んでいないタブの task は動かないため、前面に来た時にどのタブでも行う処理はタブの外に置く。
             // 通知が許可されているのに予約の無いリマインド (通知を拒否していた間に保存したもの) を予約し、
             // ウィジェットは通知の許可の状態で「カートイン」を出すかを変えるため、設定アプリで許可を変えて戻った時に表示を更新する。
-            // ウィジェットを置いている記録 (widget_placed) も、どのタブにいても前面に来た時に取る。
+            // お気に入りを持っている記録 (favorites_held) とウィジェットを置いている記録 (widget_placed) も、どのタブにいても前面に来た時に取る。
             .task(id: scenePhase) {
                 guard scenePhase == .active else {
                     return
@@ -86,6 +86,7 @@ struct ContentView: View {
                 await restoreMissingReminderNotifications(fileURL: favoritesFileURL, center: UNUserNotificationCenter.current(), now: .now)
                 remindersRestoredAt = .now
                 WidgetCenter.shared.reloadTimelines(ofKind: favoritesWidgetKind)
+                recordFavoritesHeld(fileURL: favoritesFileURL, recordAnalyticsEvent: recordAnalyticsEventToFirebase(event:))
                 recordWidgetPlacement(recordAnalyticsEvent: recordAnalyticsEventToFirebase(event:))
             }
         } else {
@@ -251,9 +252,15 @@ struct FavoritesListView: View {
             }
         }
         .sheet(isPresented: $isAddingFavorite, onDismiss: reloadAndPresentNotificationPermissionExplanationIfNeeded) {
-            AddFavoriteView(initialText: "", favoritesFileURL: favoritesFileURL, urlSession: .shared) {
-                isAddingFavorite = false
-            }
+            AddFavoriteView(
+                initialText: "",
+                favoritesFileURL: favoritesFileURL,
+                urlSession: .shared,
+                finishAddition: {
+                    try finishFavoriteAddition(choice: $0, favorites: $1, fileURL: $2, recordAnalyticsEvent: recordAnalyticsEventToFirebase(event:))
+                },
+                onFinish: { isAddingFavorite = false }
+            )
         }
         // 設定画面の先の開発者メニュー (DEBUG ビルドだけ) でお気に入りを入れた時にも、追加の画面と同じく説明の画面を出す。
         .sheet(isPresented: $isSettingsPresented, onDismiss: reloadAndPresentNotificationPermissionExplanationIfNeeded) {

@@ -39,6 +39,44 @@ func storeName(product: Favorite.Product) -> String {
     }
 }
 
+/// お気に入りを 1 件以上持っている時のイベントを返す。1 件も無い時は nil (記録しない)。
+///
+/// 引数 `stores` は、持っているお気に入りの店の種類 (`storeName(product:)`) を重複なしで名前の順に `,` でつないだ値。
+func favoritesHeldEvent(favorites: [Favorite]) -> AnalyticsEvent? {
+    guard !favorites.isEmpty else {
+        return nil
+    }
+    return AnalyticsEvent(
+        name: "favorites_held",
+        parameters: ["stores": Set(favorites.map { storeName(product: $0.product) }).sorted().joined(separator: ",")]
+    )
+}
+
+/// 保存済みのお気に入りを読み、1 件以上あれば `recordAnalyticsEvent` に記録を渡す。アプリが前面に来た時と、アプリの中の追加の画面で保存した時に呼ぶ。
+///
+/// 前面に来た時にも呼ぶのは、Firebase を入れていない共有メニューの拡張で追加した分を記録するため。
+/// 保存先を読めない時は記録しない (持っているかが分からないため)。
+func recordFavoritesHeld(fileURL: URL, recordAnalyticsEvent: (AnalyticsEvent) -> Void) {
+    if let event = (try? loadFavorites(fileURL: fileURL)).flatMap(favoritesHeldEvent(favorites:)) {
+        recordAnalyticsEvent(event)
+    }
+}
+
+/// アプリの中の追加の画面の操作を保存に反映し、`add` で保存できた時はお気に入りを持っている記録を `recordAnalyticsEvent` に渡す。
+///
+/// 保存の内容と投げるエラーは `finishFavoriteAddition(choice:favorites:fileURL:)` と同じ。`cancel` の時と、保存に失敗してエラーを投げる時は記録しない。
+func finishFavoriteAddition(
+    choice: FavoriteAdditionChoice,
+    favorites: [Favorite],
+    fileURL: URL,
+    recordAnalyticsEvent: (AnalyticsEvent) -> Void
+) throws {
+    try finishFavoriteAddition(choice: choice, favorites: favorites, fileURL: fileURL)
+    if case .add = choice {
+        recordFavoritesHeld(fileURL: fileURL, recordAnalyticsEvent: recordAnalyticsEvent)
+    }
+}
+
 /// お気に入りのウィジェットを置いている時のイベントを返す。置かれていない時は nil (記録しない)。
 ///
 /// `widgetFamilies` は、置かれているお気に入りのウィジェットの大きさ (同じ大きさを複数置いていれば、その数だけ並ぶ)。
