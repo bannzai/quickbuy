@@ -78,17 +78,8 @@ struct ScreenSnapshotTests {
     /// 画面 `screen` を起動した言語で描き、基準画像と比べる。
     @Test(arguments: Screen.allCases)
     func 画面が基準画像と一致する(screen: Screen) async throws {
-        let language = try #require(snapshotLanguage)
-        // 指定した言語で起動していないと、別の言語の画像を基準にしてしまう。
-        try #require(Bundle.main.preferredLocalizations.first == language)
-
-        let favoritesFileURL = FileManager.default.temporaryDirectory.appending(path: "snapshot-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: favoritesFileURL) }
-        // トップページは `URLSession.shared` で検索するため、共有の通信も差し替える。
-        URLProtocol.registerClass(StubURLProtocol.self)
-        defer { URLProtocol.unregisterClass(StubURLProtocol.self) }
-
-        let image = try await renderedImage(rootView: view(screen: screen, favoritesFileURL: favoritesFileURL))
+        let language = try launchedLanguage()
+        let image = try await renderedImage(screen: screen)
         // 画面を撮れたことを run-ios-snapshot-tests.sh に伝える。テストが飛ばされた時と描画に失敗した時を、画像が一致した時と見分けるため。
         FileHandle.standardOutput.write(Data("\nSNAPSHOT_CAPTURED=\(screen.rawValue).\(language) SCREENS=\(Screen.allCases.count)\n".utf8))
         assertSnapshot(
@@ -122,19 +113,11 @@ struct ScreenSnapshotTests {
     /// 地域が日本の時は、画面が地域を渡さなくても同じ値になる。渡し忘れと固定値は、日本以外の 8 言語の起動で見つかる。
     @Test(arguments: catalogScreens)
     func 画面からの要求は端末の地域と表示の言語の値を送る(screen: Screen) async throws {
-        let language = try #require(snapshotLanguage)
-        try #require(Bundle.main.preferredLocalizations.first == language)
-
-        let favoritesFileURL = FileManager.default.temporaryDirectory.appending(path: "snapshot-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: favoritesFileURL) }
-        // トップページは `URLSession.shared` で検索するため、共有の通信も差し替える。
-        URLProtocol.registerClass(StubURLProtocol.self)
-        defer { URLProtocol.unregisterClass(StubURLProtocol.self) }
-
+        let language = try launchedLanguage()
         let endpointURLText = try #require(screen == .home ? shopifyGlobalCatalogEndpointURL : shopifyStorefrontCatalogEndpointURL(shopDomain: Self.shopDomain)).absoluteString
         // ほかのテストが描いた画面の要求を数えないよう、描く前に消す。
         StubURLProtocol.requestedBodiesByURLText.withLock { $0[endpointURLText] = nil }
-        _ = try await renderedImage(rootView: view(screen: screen, favoritesFileURL: favoritesFileURL))
+        _ = try await renderedImage(screen: screen)
 
         try #require(
             try Set(ShopifyCatalogTests.requestedCatalogArguments(urlText: endpointURLText).map { $0["context"] as? [String: String] })
@@ -142,6 +125,25 @@ struct ScreenSnapshotTests {
         )
         // 送る値が合ったことを run-ios-snapshot-tests.sh に伝える。xcodebuild の終了コードだけでは、画像の不一致と見分けられないため。
         FileHandle.standardOutput.write(Data("\nCATALOG_CONTEXT_MATCHED=\(screen.rawValue).\(language) TOTAL=\(Self.catalogScreens.count)\n".utf8))
+    }
+
+    /// テストを起動した言語を返す。`QUICKBUY_SNAPSHOT_LANGUAGE` の言語でアプリが起動していない時は失敗する。
+    private func launchedLanguage() throws -> String {
+        let language = try #require(snapshotLanguage)
+        // 指定した言語で起動していないと、別の言語の画像を基準にしてしまう。
+        try #require(Bundle.main.preferredLocalizations.first == language)
+        return language
+    }
+
+    /// 画面 `screen` を、お気に入りの一時ファイルと差し替えた通信で描いた画像を返す。一時ファイルと通信の差し替えは、描き終えたら片付ける。
+    private func renderedImage(screen: Screen) async throws -> UIImage {
+        let favoritesFileURL = FileManager.default.temporaryDirectory.appending(path: "snapshot-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: favoritesFileURL) }
+        // トップページは `URLSession.shared` で検索するため、共有の通信も差し替える。
+        URLProtocol.registerClass(StubURLProtocol.self)
+        defer { URLProtocol.unregisterClass(StubURLProtocol.self) }
+
+        return try await renderedImage(rootView: view(screen: screen, favoritesFileURL: favoritesFileURL))
     }
 
     /// 画面 `screen` を、固定のデータを入れて返す。お気に入りは `favoritesFileURL` に保存する。
