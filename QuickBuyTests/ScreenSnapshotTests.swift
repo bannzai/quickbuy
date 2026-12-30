@@ -182,12 +182,18 @@ struct ScreenSnapshotTests {
         case .editAmazonFavorite:
             return AnyView(EditFavoriteView(favorite: amazonFavorite(quantity: 3), favoritesFileURL: favoritesFileURL) {})
         case .addFavorite:
-            return AnyView(AddFavoriteView(initialText: "", favoritesFileURL: favoritesFileURL, urlSession: StubURLProtocol.urlSession()) {})
+            return AnyView(AddFavoriteView(
+                initialText: "",
+                favoritesFileURL: favoritesFileURL,
+                urlSession: StubURLProtocol.urlSession(),
+                finishAddition: finishFavoriteAddition(choice:favorites:fileURL:)
+            ) {})
         case .addAmazonFavorite:
             return AnyView(AddFavoriteView(
                 initialText: "https://www.amazon.co.jp/dp/B000000000",
                 favoritesFileURL: favoritesFileURL,
-                urlSession: StubURLProtocol.urlSession()
+                urlSession: StubURLProtocol.urlSession(),
+                finishAddition: finishFavoriteAddition(choice:favorites:fileURL:)
             ) {})
         case .settings:
             return AnyView(SettingsView(favoritesFileURL: favoritesFileURL, versionText: "1.0.0 (1)") {})

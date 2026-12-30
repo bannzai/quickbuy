@@ -381,6 +381,9 @@
                         initialText: sampleProductPageURLText,
                         favoritesFileURL: favoritesFileURL,
                         urlSession: sampleProductURLSession(),
+                        finishAddition: {
+                            try finishFavoriteAddition(choice: $0, favorites: $1, fileURL: $2, recordAnalyticsEvent: recordAnalyticsEventToFirebase(event:))
+                        },
                         onFinish: { isAddingSampleProduct = false }
                     )
                 }

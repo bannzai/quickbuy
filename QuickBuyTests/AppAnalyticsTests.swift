@@ -3,7 +3,7 @@ import Testing
 import WidgetKit
 @testable import QuickBuy
 
-/// 購入画面を開いた記録とウィジェットを置いている記録 (Firebase Analytics に送るイベント) を、記録先を差し替えて確かめる。
+/// 購入画面を開いた記録・お気に入りを持っている記録・ウィジェットを置いている記録 (Firebase Analytics に送るイベント) を、記録先を差し替えて確かめる。
 struct AppAnalyticsTests {
     /// テストごとに別の、まだ存在しない保存先のファイルの URL を返す。
     private func temporaryFavoritesFileURL() -> URL {
@@ -138,6 +138,125 @@ struct AppAnalyticsTests {
             #expect(!recordedValues.contains { $0.contains(forbiddenText) }, "\(forbiddenText) がイベントに入っている")
         }
         #expect(!recordedValues.isEmpty)
+    }
+
+    // MARK: - お気に入りを持っている記録
+
+    /// 保存済みのお気に入りが 1 件以上あれば、件数によらず、店の種類を重複なしで名前の順に並べたイベントを 1 件だけ記録する。
+    @Test(arguments: [
+        (["shopify"], "shopify"),
+        (["amazon"], "amazon"),
+        (["shopify", "amazon", "shopify"], "amazon,shopify"),
+    ])
+    func お気に入りが1件以上あれば店の種類だけを1件記録する(savedStores: [String], recordedStores: String) throws {
+        let fileURL = temporaryFavoritesFileURL()
+        try saveFavorites(
+            favorites: savedStores.map {
+                favorite(product: $0 == "amazon"
+                    ? .amazon(AmazonProduct(asin: "B0EXAMPLE1"))
+                    : .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")))
+            },
+            fileURL: fileURL
+        )
+        var recordedEvents: [AnalyticsEvent] = []
+
+        recordFavoritesHeld(fileURL: fileURL, recordAnalyticsEvent: { recordedEvents.append($0) })
+
+        #expect(recordedEvents == [AnalyticsEvent(name: "favorites_held", parameters: ["stores": recordedStores])])
+    }
+
+    /// お気に入りが 1 件も無い時 (1 度も保存していない時と、全部消した時) は記録しない。
+    @Test func お気に入りが0件の時は記録しない() throws {
+        let fileURL = temporaryFavoritesFileURL()
+        var recordedEvents: [AnalyticsEvent] = []
+
+        recordFavoritesHeld(fileURL: fileURL, recordAnalyticsEvent: { recordedEvents.append($0) })
+        try saveFavorites(favorites: [], fileURL: fileURL)
+        recordFavoritesHeld(fileURL: fileURL, recordAnalyticsEvent: { recordedEvents.append($0) })
+
+        #expect(recordedEvents.isEmpty)
+    }
+
+    /// 保存先を読めない時は、持っているかが分からないため記録しない。
+    @Test func お気に入りを読めない時は記録しない() throws {
+        let fileURL = temporaryFavoritesFileURL()
+        try Data("壊れたファイル".utf8).write(to: fileURL)
+        var recordedEvents: [AnalyticsEvent] = []
+
+        recordFavoritesHeld(fileURL: fileURL, recordAnalyticsEvent: { recordedEvents.append($0) })
+
+        #expect(recordedEvents.isEmpty)
+    }
+
+    /// お気に入りが 0 件の状態からアプリの中の追加の画面で 1 件追加すると、その場で (前面に来た時の記録を待たずに) 1 件記録する。
+    @Test func お気に入りが0件の時に追加するとその場でお気に入りを持っている記録をする() throws {
+        let fileURL = temporaryFavoritesFileURL()
+        let addedFavorite = favorite(product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")))
+        var recordedEvents: [AnalyticsEvent] = []
+
+        try finishFavoriteAddition(
+            choice: .add,
+            favorites: [addedFavorite],
+            fileURL: fileURL,
+            recordAnalyticsEvent: { recordedEvents.append($0) }
+        )
+
+        #expect(try loadFavorites(fileURL: fileURL) == [addedFavorite])
+        #expect(recordedEvents == [AnalyticsEvent(name: "favorites_held", parameters: ["stores": "shopify"])])
+    }
+
+    /// 追加の画面で「やめる」を押した時は、保存済みのお気に入りがあっても記録せず、保存先も変えない。
+    @Test func 追加をやめた時は記録しない() throws {
+        let fileURL = temporaryFavoritesFileURL()
+        let savedFavorite = favorite(product: .amazon(AmazonProduct(asin: "B0EXAMPLE1")))
+        try saveFavorites(favorites: [savedFavorite], fileURL: fileURL)
+        var recordedEvents: [AnalyticsEvent] = []
+
+        try finishFavoriteAddition(
+            choice: .cancel,
+            favorites: [favorite(product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")))],
+            fileURL: fileURL,
+            recordAnalyticsEvent: { recordedEvents.append($0) }
+        )
+
+        #expect(try loadFavorites(fileURL: fileURL) == [savedFavorite])
+        #expect(recordedEvents.isEmpty)
+    }
+
+    /// 追加の保存に失敗した時は、エラーを投げ、保存済みのお気に入りがあっても記録しない。
+    @Test func 追加の保存に失敗した時は記録しない() throws {
+        let fileURL = temporaryFavoritesFileURL()
+        try saveFavorites(favorites: [favorite(product: .amazon(AmazonProduct(asin: "B0EXAMPLE1")))], fileURL: fileURL)
+        var zeroQuantityFavorite = favorite(product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")))
+        zeroQuantityFavorite.quantity = 0
+        var recordedEvents: [AnalyticsEvent] = []
+
+        #expect(throws: FavoriteStoreError.quantityLessThanOne) {
+            try finishFavoriteAddition(
+                choice: .add,
+                favorites: [zeroQuantityFavorite],
+                fileURL: fileURL,
+                recordAnalyticsEvent: { recordedEvents.append($0) }
+            )
+        }
+
+        #expect(recordedEvents.isEmpty)
+    }
+
+    /// お気に入りを持っているイベントの名前と引数に、お気に入りの名前・商品バリアントの名前・店のドメイン・商品の識別子・個数・URL のどれも含まれない。
+    @Test func お気に入りを持っているイベントに名前と識別子と個数とURLが入らない() throws {
+        var shopifyFavorite = favorite(product: .shopify(ShopifyProduct(shopDomain: "mori-coffee.example", variantID: "70881412")))
+        shopifyFavorite.quantity = 37
+        let amazonFavorite = favorite(product: .amazon(AmazonProduct(asin: "B0EXAMPLE1")))
+        let event = try #require(favoritesHeldEvent(favorites: [shopifyFavorite, amazonFavorite]))
+
+        #expect(Set(event.parameters.keys) == ["stores"])
+        for forbiddenText in [
+            "森の珈琲", "200g", "mori-coffee", "70881412", "B0EXAMPLE1", "37", "https://",
+            shopifyFavorite.id.uuidString, amazonFavorite.id.uuidString,
+        ] {
+            #expect(!([event.name] + event.parameters.values).contains { $0.contains(forbiddenText) }, "\(forbiddenText) がイベントに入っている")
+        }
     }
 
     // MARK: - ウィジェットを置いている記録

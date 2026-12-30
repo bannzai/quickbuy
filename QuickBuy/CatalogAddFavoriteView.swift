@@ -265,7 +265,8 @@ struct CatalogAddFavoriteView: View {
                         favoriteID: favoriteID
                     )
                 }].compactMap { $0 },
-                fileURL: favoritesFileURL
+                fileURL: favoritesFileURL,
+                recordAnalyticsEvent: recordAnalyticsEventToFirebase(event:)
             )
             onFinish()
         } catch {
