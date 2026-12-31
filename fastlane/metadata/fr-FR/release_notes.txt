@@ -1,1 +1,1 @@
-- La recherche trouve désormais des produits de boutiques du pays défini comme région sur votre appareil, avec les prix dans la devise de ce pays
+- Correction d'un problème où le titre et d'autres textes du widget de l'écran d'accueil pouvaient s'afficher dans une langue différente de celle des boutons

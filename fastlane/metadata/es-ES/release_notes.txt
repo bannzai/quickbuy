@@ -1,1 +1,1 @@
-- La búsqueda de productos ahora muestra productos de tiendas del país configurado como región en tu dispositivo, con precios en la moneda de ese país
+- Se ha corregido un error por el que el título y otros textos del widget de la pantalla de inicio podían aparecer en un idioma distinto al de los botones
