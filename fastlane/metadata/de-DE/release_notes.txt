@@ -1,1 +1,1 @@
-- Die Produktsuche findet jetzt Produkte von Shops aus dem Land, das auf deinem Gerät als Region eingestellt ist, mit Preisen in der Währung dieses Landes
+- Ein Fehler wurde behoben, durch den die Überschrift und andere Texte im Widget auf dem Home-Bildschirm in einer anderen Sprache als die Tasten erscheinen konnten

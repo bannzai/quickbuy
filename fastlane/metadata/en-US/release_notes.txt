@@ -1,1 +1,1 @@
-- Product search now finds products from stores in the country set as your device's region, with prices in that country's currency
+- Fixed an issue where the heading and other text in the Home Screen widget could appear in a different language from its buttons
